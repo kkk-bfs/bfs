@@ -18,7 +18,7 @@
 
 - **日志与退出：** 修复主程序日志重入与退出期崩溃；恢复 mainV2 退出 FINISH 横幅并保留关停日志。
 - **CameraV2：** 纳入相机 V2 分层架构源码。
-- **安装包：** 本地打出 BullmerFabricScannerV2 精简安装包。
+- **安装包：** 打出 BullmerFabricScannerV2 精简安装包；补入 `customuiv3`（loading/exit/弹窗）与 `send_dingding.exe`，修复安装后启动因缺资源崩溃。
 
 ## 1.26.1127.095131（2026-11-27）
 
