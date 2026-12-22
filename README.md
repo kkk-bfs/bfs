@@ -1,28 +1,26 @@
 # 验布机软件更新说明
 
-## 1.26.1222.095653（2026-12-22）
+## 1.26.1222.154531（2026-12-22）
 
-### 验布与模型
+### 检测图像与预览
 
-- **红灯时禁止开始或继续验布：** 三色灯红灯报警时不再自动复位，弹窗提示按下复位按钮，并阻止开始或继续验布。测试模式不检查红灯。
-- **模型路径保持不变：** 切换 `YoloApiVersion` 或后端启动时，不再自动改写模型路径。
+- 统一传统机型和 Common 流程的检测图像命名、主图保存、跳过推理、归档和预览行为。人工标记忽略的误检图片不再作为检测图片归档。
+- 全图预览标出布头、布尾跳过检测的范围；Common 机型默认关闭跨图疵点聚合，需要时可显式启用。
+- 疵点选择主图遇到 BMP 解码失败时改用 Qt 图像加载回退。
 
-### 疵点设置
+### 自动调光与相机
 
-- **重置需管理员密码：** 重置默认疵点和自定义疵点前需校验管理员密码，并改用 CEF 弹窗打开。
-- **界面调整：** 顶部按钮宽度随文字自适应；点击疵点不再弹出详情。
+- 优化接布后的分通道亮度复查、无布信号防抖和 PI 恢复判断，并在验布报告中分别显示各通道的自动调光模式和亮度。
+- 优化推理门控与 PI 测光区域处理，减少大图缩放数据的重复复制。
+- 完善各机型相机初始化失败时的提示。
 
-### 调试与帮助
+### 验布流程与设置
 
-- 调试页按任务中心、机型、检测等重新分组，多项调试页改为全宽分页工作台，并补充 V1/V1Sp 任务与模块调试。
-- 帮助页去掉静态图片引用，独有设置调试迁移到独立调试页。
-- PLC 系统参数页补充多语言，并统一布局与主题。
-
-## 1.26.1221.143337（2026-12-21）
-
-### 异常退出
-
-- **避免二次崩溃：** 异常退出时先卸载 Qt 日志回调，再结束进程，避免日志组件已释放后再次写日志导致二次崩溃。
+- 统一订单结束后的换卷数据处理。
+- 验布开始或继续时红灯不再自动复位，改为提示操作员按复位按钮。
+- 切换 YoloApiVersion 或启动后端时不再自动改写模型路径。
+- 合泰机型默认开启布边检测，并修正 Web 设置覆盖参数和界面状态不同步的问题。
+- 优化 PLC 模拟器。
 
 ## 1.26.1218.173122（2026-12-18）
 
@@ -95,102 +93,6 @@
 
 - **正反色图片码：** `PrinterDefectMarkMode=2` 走本地 QR 位图打印；疵点默认黑码（`PrinterQRImageInvertDefect=0`），布边默认反色（`PrinterQRImageInvertEdge=1`），均可改。调试页 `debugprinter` 新增「正反色图片码」页。
 
-## 1.26.1210.100620（2026-12-10）
-
-
-
-### 退出
-
-
-
-- **CEF 驻留：** 关闭主界面后强制收尾独立网页视图并清理 CefViewWing，避免进程假退出后仍挂着。
-
-- **关机加速：** 退出时数据库改用快速 WAL 检查点，不再因大库 TRUNCATE 卡住数十秒。
-
-
-
-### 底栏
-
-
-
-- **光源状态：** 底部栏光源图标与状态始终显示，不再依赖「启用光源设置」开关。
-
-
-
-### 报告
-
-
-
-- **report3 备注：** 报告备注与检验单 Remarks 同步，避免报告页改完后单据仍是旧备注。
-
-
-
-### ESC 打印机
-
-
-
-- **正反色图片码：** `PrinterDefectMarkMode=2` 走本地 QR 位图打印；疵点默认黑码（`PrinterQRImageInvertDefect=0`），布边默认反色（`PrinterQRImageInvertEdge=1`），均可改。调试页 `debugprinter` 新增「正反色图片码」页。
-
-
-
-## 1.26.1210.082434（2026-12-10）
-
-
-
-### 底栏
-
-
-
-- **光源亮度：** 光源状态旁同步显示当前亮度，便于现场一眼确认调光结果。
-
-
-
-### ERP / 远东
-
-
-
-- **自动导出：** 补扫昨天未导出数据；按日清理日志与缓存，避免堆积。
-
-
-
-### ERP / 茂路
-
-
-
-- **条码查询：** 按日预热并扩展区间缓存，减少高峰扫码等待。
-
-
-
-### ERP / 子源
-
-
-
-- **订单查询：** 新增高密子源 SQL Server 订单对接，扫码可拉订单信息。
-
-
-
-## 1.26.1209.150802（2026-12-09）
-
-
-
-### 底栏
-
-
-
-- **色差与称重：** 底栏按启用开关显示光源、触摸板、色差 HID、色差 BLE 和称重。连接正常或断开跟随当前主题色，称重显示收卷或放卷模式。
-
-
-
-### 测色仪
-
-
-
-- **独立线程：** 色差 HID 和 BLE 在初始化后各自进入独立线程，主界面起来后再连接，避免蓝牙等待卡住主界面。
-
-- **调试页：** 设备名统一为 colorreaderls 和 colorreaderble，调试页能找到已启用的色差仪。
-
-
-
 ## 1.26.1209.080337（2026-12-09）
 
 ### 检验单
@@ -238,358 +140,6 @@
 ### 检验记录
 
 - **网页表头：** `/newviews/sheets` 与桌面检测记录共用 inspection_keys 显示名和 `ui_records_cols` 列顺序，不再用页面写死的中文对照。
-
-## 1.26.1208.134200（2026-12-08）
-
-
-
-### ERP / 新结度
-
-
-
-- **厂家报告：** 使用新结度自己的报告模板。汇总表补上客户、成分、交货数量、湿度和各项克重，去掉皮重、毛重、净重。实际克重按录入原文显示，例如 166/166/171；平均克重只显示斜杠前的数。启动时报告格式改为厂家汇总。
-
-
-
-### 报告
-
-
-
-- **克重：** 单个克重保留一位小数；166/166/171 这类多值保持原文，报告不再因转不成数字而失败。
-
-
-
-### ERP / 茂路
-
-
-
-- **疵点上传：** 只有瑕疵确认接口真正成功才标记已上传。空疵点跳过，或只传检验记录成功时，不会误标成已上传。
-
-
-
-### 启动 / 退出
-
-
-
-- **加载页与退出页：** 启动页在初始化前提前打开，并等到画面画出来再继续；退出页等画面出来后再拆设备，避免退出时停在空页。
-
-
-
-## 1.26.1208.115600（2026-12-08）
-
-
-
-### 检验单
-
-
-
-- **字段设置：** 录入界面可修改字段显示名称，并勾选该字段是否出现在录入页。保存后写入当前语言的 inspection_keys，不会覆盖其它语言的回退文件。
-
-- **疵点统计名称：** 网页检验单列表和疵点统计把「K编号:数量」显示为当前语言的疵点名称，例如「油污:3」。
-
-
-
-### ERP / 新结度
-
-
-
-- **成分与厂家报告：** 规格改为成分并在建单显示。报告走厂家汇总表，列出交货数量、湿度、标准克重、实际克重和平均克重。启动时关闭触摸板。
-
-
-
-### 启动 / 退出
-
-
-
-- **加载页与退出页：** 启动页在初始化前提前打开，并在初始化过程中持续刷新，避免停在灰底；退出页等画面出来后再拆设备。
-
-- **启动日志：** 多线程写日志加锁，避免启动时灯带与主线程同时打日志把堆写坏。
-
-
-
-## 1.26.1208.090021（2026-12-08）
-
-
-
-### 报警
-
-
-
-- **相机未找到：** 状态栏报警附带处理方法：打开我们的电控箱，把 KM3 空开断电，隔 10 秒左右再上电，让相机重启看下。
-
-
-
-### 检测记录
-
-
-
-- **字段勾选：** 设置弹窗一次按下只切换一次，双击不会连切两次，勾选状态与点选一致。
-
-
-
-### 净幅宽
-
-
-
-- **触摸板轮询：** 串口未打开时改为约 3 秒轮询一次，避免净幅宽页空转刷接口。
-
-
-
-### 设备 / 测色
-
-
-
-- **林上 BLE 重连：** 无回包特征改为无响应写，断开后按已保存地址自动重连，测色中断后更容易恢复。
-
-
-
-### 检测 / 模型
-
-
-
-- **TensorRT 重载：** 模型重载时保留已加载的 TensorRT DLL，避免卸载仍在执行的模块导致闪退。
-
-
-
-### 稳定性
-
-
-
-- **高分屏崩溃：** 界面缩放改为就近整数倍，避免 125%、150% 缩放下字形缓存写坏堆、退出时崩溃。
-
-- **崩溃转储：** Windows 错误报告改为小型转储；已有完整内存转储会自动改为小型。启动时按磁盘剩余空间清理历史 dump，空间紧张时少留几份。
-
-
-
-### ERP / ASI 源通
-
-
-
-- **只称毛重：** 重量模式 3 在开始检验和录入下一卷时可录毛重，跳过皮重，布料重量按毛重计算。报告与标签改为毛重，标签优先使用检验报告中的实际毛重。
-
-
-
-### ERP / 贝德
-
-
-
-- **对接环境：** 更新贝德 ERP 服务器地址与登录账号，按新环境查单。
-
-
-
-### ERP / 茂路
-
-
-
-- **查单兼容：** 接口或缓存把数据返回成 JSON 字符串时仍可登录和查单。
-
-
-
-## 1.26.1207.154626（2026-12-07）
-
-
-
-### 检验单
-
-
-
-- **编辑写回：** 编辑当前检验单时按已改字段写回数据库；逐字段更新失败时回退整单保存，避免界面已改、库里仍是旧值。
-
-
-
-### ERP / 新结度
-
-
-
-- **湿度与克重：** 检验单增加湿度、标准克重、平均克重，布料克重改为实际克重，附加数据改为交货数量，并支持将检验单导出为 xls。
-
-
-
-### ERP / 远东
-
-
-
-- **验布报告自动导出：** 检测记录设置可配置导出目录、间隔或固定时刻，将当日检验统计落到内网共享目录，首列带检验日期。
-
-
-
-
-
-## 1.26.1207.141420（2026-12-07）
-
-
-
-### ERP / 远东
-
-
-
-- **验布报告自动导出：** 周期任务可将当日检验统计导出到内网共享目录（默认 `\\10.17.111.40\排版图\奔马\验布报告`），首列带检验日期，支持按间隔或固定时刻落盘。
-
-
-
-### 设备 / 测色
-
-
-
-- **林上 BLE 稳定性：** 通知回调与连接完成改为排队处理，命令优先无响应写，降低 WinRT 回调重入崩溃风险。
-
-
-
-## 1.26.1207.124941（2026-12-07）
-
-
-
-### ERP / 桑莎
-
-
-
-- **汉印 iT888 产品码单：** sabrina-jbz 支持按检验记录补全字段后直发 ZPL 打印产品码单（不依赖 BarTender）。
-
-
-
-### 设备 / 测色
-
-
-
-- **林上 BLE 防重入：** 扫描/连接/测量本地事件循环进行中禁止重入，避免重复 finished 与忙时误操作。
-
-
-
-### 性能监控
-
-
-
-- **CPU/内存温度：** 与 GPU 一并统一为 PDH 采集，并补充采集单测，底栏温度读数更稳。
-
-
-
-## 1.26.1207.121016（2026-12-07）
-
-
-
-### 安装包
-
-
-
-- **补打 Qt5Bluetooth.dll：** 精简安装包显式包含蓝牙模块 DLL，现场升级后林上 BLE 测色仪可正常加载。
-
-
-
-## 1.26.1207.115900（2026-12-07）
-
-
-
-### 设备 / 测色
-
-
-
-- **林上 BLE 测色仪：** 新增林上蓝牙测色仪设备类与调试接口，便于现场联调色差读数。
-
-
-
-### 检验单 / ERP
-
-
-
-- **新解读克重：** 新解读检验单支持布料克重录入与修改。
-
-- **茂路上传兼容：** 茂路接口兼容缓存/token 为 JSON 字符串的情况，减少解析失败导致无法登录或查单。
-
-
-
-### 性能监控
-
-
-
-- **GPU 监控：** 改为 PDH 采集，默认禁用，降低无关机器上的监控开销。
-
-
-
-## 1.26.1207.090908（2026-12-07）
-
-
-
-### 布料名称 / 多语言
-
-
-
-- **多语言列存储：** 布料名称改按语言列存储，支持新增名称并写入默认翻译，界面与设置页读取更完整。
-
-
-
-### 界面
-
-
-
-- **IO 状态弹窗：** 弹窗尺寸对齐中间内容区，并补全布局头文件，修复编译与显示偏小问题。
-
-- **高级设置表：** 按比例修正参数值/说明列宽，长文案不再被挤扁。
-
-
-
-## 1.26.1205.182110（2026-12-05）
-
-
-
-### 检验单
-
-
-
-- **空单信息显示：** 空单时 CheckInfo 按匹配字段正常显示，检验单配置读取更稳。
-
-- **空单逻辑修正：** 勾选「空单」后禁用录入字段与备注；取消空单恢复可填。默认非空单可直接填写。
-
-- **录入底栏：** 空单开关固定尺寸、底栏对齐与样式优化，避免开关与文案挤在一起。
-
-- **新建不重复弹窗：** 检验记录里点新建时，已有录入窗则置顶复用，避免连点开多个。
-
-- **按布条码查询：** 检验单列表查询条件支持「布条码」，可按条码快速定位卷。
-
-- **编辑当前检验单：** 检验单信息区增加「编辑」，可改当前卷字段并保存，不必整卷重开。
-
-
-
-### 稳定性
-
-
-
-- **开始验布按钮状态：** 同步按钮可用状态时改为控制台日志，避免与写库叠加导致崩溃。
-
-- **录入弹窗标题栏：** 子标题栏不再 `setWindowFlags`，减少嵌在无边框弹窗里 show 时崩溃。
-
-
-
-### 上传
-
-
-
-- **重传先组包：** Bullmer 重新上传时先组装疵点包再探测接口，减少空探测与失败重试。
-
-
-
-### 报告
-
-
-
-- **PDF 打开更稳：** 按清洗后的检验单号匹配报告文件名，带特殊字符的单号也能打开对应 PDF。
-
-
-
-### 检测
-
-
-
-- **布边过滤按中心：** 布边过滤改用疵点框中心判断，减少靠边真实疵点被误滤。
-
-
-
-### ERP / 源通
-
-
-
-- **标签打印补字段：** 修复源通标签打印缺字段，疵点扣分超限时给出截断提示。
-
-
 
 ## 1.26.1205.165825（2026-12-05）
 
@@ -1102,6 +652,31 @@ eutral、灯位变化不足等结果不会写 Seed。设备跳过或硬件未确
 ### 安装包
 
 - **重新编译发布：** 纳入上述强制升级与奔马上传日志清理改动。
+
+## 1.26.1125.141640（2026-11-25）
+
+### ASI 源通 / 结束录入
+
+- **色差与门幅放宽为 1~3 个值：** 不再强制“色差 2 个、门幅 3 个”，统一为 1~3 个非负数值，多个值支持中英文逗号分隔；实际门幅不再要求大于 0。前端录入、Python 校验、报告与上传输出保持一致。
+- **报告与上传改为数值列表：** 色差、实际门幅不再携带“左中右 / 头中尾”标签，报告显示为 `1.2, 1.5`，上传字段为数值数组。
+
+### ASI 源通 / 报告管理
+
+- **新增每卷报告列表：** 默认查询当天，支持日期范围及检验单号 / 包号 / 缸号 / 款号 / 布种 / 颜色模糊筛选，按卷展示码长、扣分、结论、色差、门幅和 PDF 状态。
+- **右键打开 / 修改：** 打开优先使用已有 PDF，缺失时调用现有生成接口补生成；修改只改色差和实际门幅，保留原含水率、霉变，校验规则与结束录入一致。
+- **修改后重新生成：** 只有值实际变化时才写库、删除该卷旧报告（`<检验单号>.pdf` 与 `<检验单号>-*.pdf`）并调用现有接口重新生成；值未变化不删报告、不重新生成。
+- **登录校验：** admin 和普通 user 均可修改，但必须先登录；未登录时点“修改”弹出登录框，复用现有 `/api/v0/realtime/login`。NONSTOP 人工复核未完成的卷禁止打开和修改。
+- **修改留底：** 实际修改写入 `erpinterface/ASI_yuantong/logs/report_modify.log`，JSON Lines，记录登录用户、角色、检验单号、包号、缸号、款号、颜色、修改前后色差 / 门幅、删除的旧报告和预期新报告；5MB 滚动保留 5 份，与主应用日志、`asi_report.log` 分开。
+
+### 通用后台 / 接口
+
+- **客户目录隐藏模块：** `manager.config.json` 新增 `hiddenModules`，客户目录可按名称隐藏通用 / 机型模块；ASI 已隐藏 `review`。
+- **runfunc 登录上下文：** 所有 `runfunc` 调用由服务端统一注入 `__user`、`__authority`、`__inspector`，前端无法覆盖，客户 Python 模块可直接用于登录校验和操作留底。
+- **清理遗留：** 删除 CMT 独立的 `cmt/manager.html`，CMT / ASI 统一通过各自 `manager.config.json` 接入后台。
+
+### 安装包
+
+- **重新编译发布：** 纳入 ASI 结束录入 / 报告列表与修改留底、通用 manager 隐藏模块、runfunc 登录上下文注入。
 
 ## 1.26.1112.144255（2026-11-12）
 
@@ -2759,6 +2334,33 @@ eutral、灯位变化不足等结果不会写 Seed。设备跳过或硬件未确
 
 - **疵点尺寸取整：** report3 疵点列表的位置 Y/X、长度、宽度改为整数显示，不再带一位小数。
 
+## 1.26.0908.150329（2026-09-08）
+
+### 每日运行统计
+
+- **新页面：** 数据页导航增加「运行统计」，打开 Machine Performance 表，按日期和布种汇总当日验布结果。
+- **统计列：** 总匹数、检验长度、检出疵点、检测准确率、停机时间、操作员、备注。
+- **停机时间：** 按当天最早一卷到最晚一卷，把相邻两卷之间的间隔（本卷结束到下一卷开始）加总，单位分钟；同一天多个布种显示同一天停机，底部合计按日期去重。
+
+### 新增疵点本月统计
+
+- **本月卡片：** `debugadddefect` 增加本月份数/标注，并按自然月列出最近收集数量，点击某月即可筛选。
+- **钉钉摘要：** 漏检目录扫描增加本月与按月汇总，和今日/近一周/近三个星期一起写入日报。
+- **堆损坏修复：** 打开新增疵点统计页不再误删栈上参数，避免程序报堆损坏后退出。
+
+### 实时状态按钮
+
+- **按钮皮肤：** 实时状态四个操作按钮缩放时不再冲掉应用级皮肤，避免白底浅灰字几乎看不见。
+
+### ERP 检验单
+
+- **主题对齐：** 新建检验单与完成输入页跟随软件深色/浅色皮肤，控件样式与桌面一致。
+- **五语界面：** 支持中文、英语、越南语、葡语、德语；打开对话框时带入当前系统语言。
+
+### 布尾到位停机
+
+- **多语言提示：** 布尾到位停机 MessageBox 补齐英/越/葡/德语文案，不再显示键名。
+
 ## 1.26.0909.1730（2026-09-08）
 ### 503 CurrentY 实时发布
 
@@ -2788,33 +2390,6 @@ eutral、灯位变化不足等结果不会写 Seed。设备跳过或硬件未确
 - **相机外推兼容：** 相机原有 `yPosFlushTime` 外推公式继续保留，默认不启用历史插值，避免改变既有相机坐标行为。
 - **可选历史插值：** `Camera.YPosinterpolation` 默认关闭；普通 IKap、分时 IKap 和 CameraV2 在打开相机时读取该配置。开启后，相机使用 CurrentYRouter 发布到 `SharedData` 的位置历史进行有限插值/外推；历史无效或超出窗口时自动回退到 `currentYPositionSnapshot()` 提供的 `currentY + speedValue * (captureTime - timestamp)` 公式。
 - **模拟相机一致性：** `DALSASim` 和 `SimCameraSp` 也使用同一位置估算器，便于在 502 回退、503 快速发布和历史插值两种模式下进行模拟回归。
-
-## 1.26.0908.150329（2026-09-08）
-
-### 每日运行统计
-
-- **新页面：** 数据页导航增加「运行统计」，打开 Machine Performance 表，按日期和布种汇总当日验布结果。
-- **统计列：** 总匹数、检验长度、检出疵点、检测准确率、停机时间、操作员、备注。
-- **停机时间：** 按当天最早一卷到最晚一卷，把相邻两卷之间的间隔（本卷结束到下一卷开始）加总，单位分钟；同一天多个布种显示同一天停机，底部合计按日期去重。
-
-### 新增疵点本月统计
-
-- **本月卡片：** `debugadddefect` 增加本月份数/标注，并按自然月列出最近收集数量，点击某月即可筛选。
-- **钉钉摘要：** 漏检目录扫描增加本月与按月汇总，和今日/近一周/近三个星期一起写入日报。
-- **堆损坏修复：** 打开新增疵点统计页不再误删栈上参数，避免程序报堆损坏后退出。
-
-### 实时状态按钮
-
-- **按钮皮肤：** 实时状态四个操作按钮缩放时不再冲掉应用级皮肤，避免白底浅灰字几乎看不见。
-
-### ERP 检验单
-
-- **主题对齐：** 新建检验单与完成输入页跟随软件深色/浅色皮肤，控件样式与桌面一致。
-- **五语界面：** 支持中文、英语、越南语、葡语、德语；打开对话框时带入当前系统语言。
-
-### 布尾到位停机
-
-- **多语言提示：** 布尾到位停机 MessageBox 补齐英/越/葡/德语文案，不再显示键名。
 
 ## 1.26.0908.121728（2026-09-08）
 
@@ -3587,6 +3162,277 @@ devices["devlight1"] = light1;
 
 ## 1.26.617.0（2026-06-17）
 
+### 疵点多语言（defect_i18n / defect_map）
+
+- 新增疵点多语言架构：以 **DefectID** 为稳定主键，名称外置 **defect_map.json**（不再依赖 Language XML 的 DefectSetting 段）
+- C++：PublicClass/I18n/DefectNameResolver + DefectMasterSync；Linguist::getUIText 对 DefectSetting/DefectSettings 内部走 resolver
+- Python：共用 PublicClass/ERP/erpinterface/defect_i18n.py；工厂仅维护 erpinterface/<factory>/defect_map.json
+- 部署：config/defect_map.default.json（CMake 拷贝）+ erpinterface/<factory>/defect_map.json；exe 根目录不含 ResourceAll
+- 存库策略：
+ealdefects.Title / defects.Name 仍存中文；展示、报告、CSV、Web API（lang 参数）再翻译
+- 详细说明见 **PublicClass/I18n/defect_i18n.md**
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+## 1.26.616.0（2026-06-16）
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+### 检测与机型 — bfsmV1Pro 单线模块
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+新增 **bfsmV1Pro** 单线（`MachineType::V1`）检测流水线，作为原 `bfsmV1` 的增强替代方案；**不修改** legacy `bfsmV1`、`task_detector`、`Detect` 等原有源码，Pro 逻辑独立在 `PublicFabricScanner/bfsmV1Pro/` 目录。
+
+**启用方式：** 数据库参数 `bfsmV1.usePro = 1`（`MachineType` 仍为 `V1`）；启动日志关键字：`start bfsmV1Pro====单线检测多检测器 pro=========`。
+
+**流水线架构（edge → detect → merge）：**
+
+| 阶段 | 组件                                 | 职责                                                             |
+| ---- | ------------------------------------ | ---------------------------------------------------------------- |
+| 入队 | `task_camera_feed_pro`               | IKap（camtype=8）或 datamode=2 相机帧写入 `Line{N}`              |
+| 布边 | `task_edge_detect_pro`               | 计算 `edgeLeft`/`edgeRight`，线程池执行自动调光缩略图            |
+| 检测 | `Detect_*_pro` + `task_detector_pro` | 推理 + `DefectFilter` 过滤 + 异步存图，结果写入 `Line{N}Temp{i}` |
+| 归并 | `task_merge_detect_pro`              | 按 `yHead` 合并多 worker，**不在此阶段过滤**                     |
+| 下游 | `TryLabelling` / `ImageSave`         | 贴标、落库、PLC/ERP（与 V1 一致）                                |
+
+**核心改进：**
+
+- **Topic 平台化**（`pipeline_topics.h`）：`Line{N}` / `Line{N}Edge` / `Line{N}Temp{W}` / 合并结果 topic，单机默认 `bfsmV1Pro.lineId = 0`，便于后续扩展多线。
+- **在飞帧屏障（FrameInflightTracker）**：merge 仅当 `targetYHead < min(inflight)` 时 emit，避免多 worker 并行导致贴标乱序。
+- **DefectFilter 独立模块**（`defect_filter.h/.cpp`）：从 drawBox 抽离疵点过滤规则（布边、黑布 K8-1、边缘大框等），与 legacy `Detect::drawBoxAndGetLocalImg` 对齐。
+- **DetectProMixin**：线程池处理 raw 1/8 缓存、色差、全帧存图；主线程推理 + 过滤；局部裁图/标注图异步落盘。
+- **优雅停机**：`stop()` 时先 `stopCameraIntake`，再 `waitInflightIdle` → `drainProTempQueuesToOutput` → `waitBackgroundWorkDone`，避免 temp 队列尾部疵点丢失。
+- **背压**：图像队列超过 `bfsmV1Pro.detectBacklogLimit` 时丢弃最旧帧，缓解多 detector OOM。
+
+**主要参数：**
+
+| 参数                           | 默认  | 说明                                          |
+| ------------------------------ | ----- | --------------------------------------------- |
+| `bfsmV1.usePro`                | 0     | 1 启用 bfsmV1Pro                              |
+| `bfsmV1Pro.lineId`             | 0     | 流水线线号                                    |
+| `bfsmV1Pro.detectorNum`        | 1     | 并行 worker 数（1–8）                         |
+| `bfsmV1Pro.stopInflightWaitMs` | 15000 | 停机等待 inflight 清空超时（ms）              |
+| `bfsmV1Pro.inflightStaleMs`    | 0     | merge 被 inflight 卡住时的 watchdog（0=关闭） |
+
+详细设计见 `PublicFabricScanner/bfsmV1Pro/bfsmV1Pro.md`。
+
+---
+
+### 检测与机型 — bfsmV1 多 detector 疵点归并优化
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+在 **仍使用 legacy `bfsmV1`**（`bfsmV1.usePro = 0`）且 **`detectorNum > 1`** 时，自动启用 **temp 队列 + merge + inflight** 归并链路，复用 Pro 侧 `task_merge_detect_pro` 与 `MergeRuntime`，解决多检测器并行时结果乱序、停机丢批等问题。
+
+**工作机制：**
+
+1. **自动开关：** `init()` 中 `m_useMergeInflight = (detectorNum > 1)`；`MergeRuntime::setup` 为每个 worker 绑定 `Line0Temp{i}` 物理队列，失败则回退为直接 push（无顺序保障）。
+2. **检测输出分流：** 各 `Detect` 的 `outputDetectionResultQueue` 指向对应 temp 队列；`task_detector` 在推理作用域内通过 `FrameInflightGuard` 维护在飞 `yHead` 集合。
+3. **有序归并：** `task_merge_detect_pro` 读取各 temp 队列队首，取最小 `yHead` 作为本批帧号；仅当该帧已全部 worker 出队且满足 inflight 屏障时，合并并按 `ty` 排序后 `pushSorted` 到 `DetectionResultQueue`（topic `Line0`）。
+4. **inflight watchdog：** 参数 `bfsmV1.inflightStaleMs`（默认 0）> 0 时，若 merge 长期被 inflight 阻塞，超时后清空 inflight 状态使归并继续，避免贴标线程永久卡住（不删除队列内疵点 batch）。
+5. **停机排空：** `stop()` Phase1 调用 `waitInflightIdle` + `drainToMergedOutput`，将 temp 中剩余批次按 `yHead` 顺序写入输出队列后再停止 task。
+
+**主要参数：**
+
+| 参数                        | 默认  | 说明                                             |
+| --------------------------- | ----- | ------------------------------------------------ |
+| `bfsmV1.stopInflightWaitMs` | 10000 | 停机等待在飞检测结束超时（ms）                   |
+| `bfsmV1.inflightStaleMs`    | 0     | merge 被 inflight 卡住时的兜底超时（ms），0=关闭 |
+
+**与 bfsmV1Pro 的关系：** 归并算法与 Pro 共用 `task_merge_detect_pro`；legacy 路径仍使用原 `Detect`/`task_detector` 全链路，仅多 worker 时在检测与贴标之间插入 temp+merge 层。
+
+---
+
+### 打印与设备报警 — ESC 打印机状态报警
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+新增 **ESC 标签打印机软件报警位** `ESC_PRINTER_ERROR`，与 PLC/设备报警体系统一展示，便于现场及时发现打印机离线、缺纸、卡纸等异常。
+
+**实现要点：**
+
+- **状态轮询：** `SharedData::refreshEscPrinterAlarm()`（`SharedMemoryData_esc_printer_alarm.cpp`）在报警刷新周期内查找设备 `ESC_Printer`，调用 `dev_esc_printer::queryPlcAlarmState()`。
+- **报警判定：** 设备未 enable 时不报警；未连接 → 报警并提示「打印机未连接」；`getPrinterState` 失败 → 报警并附带 SDK 错误；`status != 0` → 报警并输出 `describeEscPrinterStatus` 解析的具体状态（缺纸、开盖等）；正常 Ready 时清除报警。
+- **配置注册：** `configs/plc_alarm.json` 增加 `ESC_PRINTER_ERROR`（中/英/越：`标签打印机状态异常` / `Label printer status abnormal`），类型 `device_error`。
+- **展示与 API：** `SharedData::get_plc_alarm()` / `get_plc_alarm_json()` 聚合该位；报警文案支持附加 `ESC_PRINTER_ERROR_DETAIL` 明细（如「缺纸」）；状态栏 `RecentAlarm` 由 `refreshStatusBarRecentAlarm()` 每秒刷新（`MainUI` 定时器 + PLC 周期读共用，与 Web API 同源）；`PLCMessageHandler` 轮播展示。
+- **全局变量：** 同步写入 `global.escPrinter.alarm`、`global.escPrinter.statusDetail`，供 Web/脚本读取。
+- **bfsmV1Pro 集成：** Pro 机型 `init()` 中注册 `dev_esc_printer` 设备，与 legacy 机型一致。
+
+---
+
+### 界面与 Web — CEF 退出流程优化
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+针对 **关闭主窗口时 CEF 后台线程（`CrBrowserMain`）仍在运行、主线程阻塞于模态框** 导致的 `libcef.dll` 断言崩溃（如 `0x80000003`），优化 CEF 与 Qt 主窗口的协同退出顺序。
+
+**核心改动：**
+
+- **`MainUI::closeEvent` 调整：** 运行中（`machine_state == 1`）仍禁止退出；用户确认退出后、调用 `event->accept()` 之前，先执行 `BCefDialog::prepareApplicationExit()`，避免主窗口已关闭而 CEF 浏览器进程/弹窗未收尾。
+- **`BCefDialog::prepareApplicationExit()`（新增静态入口）：** 遍历所有顶层 `BCefDialog`；`ManagedPopup` 弹窗走 `requestCloseFromWeb(0)` 统一关闭；`EmbeddedMain` 整页先 `browserStopLoad()` 再 hide；随后 `processEvents` + 短等待（默认 600 ms），给 CEF native 线程收尾时间。
+- **生命周期区分（`LifetimeMode`）：** ERP/帮助/漏检等为 `ManagedPopup`（延迟销毁）；主界面整页 CEF 为 `EmbeddedMain`，退出时不误触发 `deleteLater` 链式销毁。
+
+**适用场景：** `layout >= 3` 使用 CEF 主界面，或现场启用 Web 弹窗（ERP、帮助页等）的机型；与 `DISABLE_CEF` 编译开关兼容（未定义 CEF 时不编译上述调用）。
+
+---
+
+### 稳定性与诊断 — CrashSEH / Minidump 生成优化
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+增强未处理 SEH 异常时的 **minidump 信息密度** 与 **旁路可读报告**，便于现场快速定位崩溃线程、模块与业务状态，并改善钉钉/服务端告警内容。
+
+**Minidump 加厚：**
+
+- 写 dump 时使用组合类型：`MiniDumpWithDataSegs | MiniDumpWithHandleData | MiniDumpWithThreadInfo | MiniDumpWithUnloadedModules | MiniDumpWithIndirectlyReferencedMemory`，提升 WinDbg/Visual Studio 栈还原能力。
+- **`MINIDUMP_EXCEPTION_INFORMATION.ThreadId` 与故障线程一致**（传入真实 `faultTid`，非 worker 线程 tid），避免 dump 中异常上下文错位。
+- 独立工作线程写 dump（4 MB 栈），降低 SEH 回调栈溢出风险。
+
+**旁路报告（与 `.dmp` 同目录）：**
+
+| 文件                         | 内容                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `{timestamp}.dmp.crash.json` | 异常码/地址、故障线程名、进程线程列表（含是否主线程）、已加载模块、业务快照 |
+| `{timestamp}.dmp.crash.txt`  | 上述信息的纯文本摘要，便于现场直接打开                                      |
+
+**业务快照（`business` 字段）包括：** `machine_state`、`CurrentY`、`quitapp`、`ImageObjectPool` 池状态（key 数量/占用）、模型状态等，辅助区分「CEF/检测/内存池」类问题。
+
+**崩溃处置流程优化：**
+
+- `installCatchExceptionAndGenDump()` 启动时记录 `s_mainThreadId`，sidecar 中标注主线程与故障线程。
+- SEH 回调中：`quitapp = true` → `releaseAllImageCaches()` 释放 raw 预览/色差/调光等 QImage 缓存 → `save_all()` / `global_save()`，减少崩溃时残留大块图像内存。
+- `buildCrashNotifyText()` 生成结构化钉钉文案（异常、线程、sidecar 路径）；minidump 失败时仍尝试写 sidecar。
+- 正常退出 `appShutdown()` 同样调用 `releaseAllImageCaches()`，与崩溃路径一致释放图像缓存。
+
+**依赖头文件：** `catchExceptionAndGenerateDump.h` 增加 `tlhelp32.h`（线程枚举）、`Psapi.lib`（模块信息）。
+
+---
+
+## 1.26.528.0（2026-05-28）
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+### 相机与采集
+- 新增移动中相机触发超时报警：布面移动时若超过 1 秒无采集回调，触发 PLC 报警 `CAM_TRIGGER_TIMEOUT`，恢复回调后自动清除。
+- 新增 `SimCameraCrop` 仿真裁切相机；四相机机型 testmode=2 且 `CameraDeviceType=88` 时可离线测试 `IKapCamera2Crop` 四分割回调。
+- 统一 IKap / DALSA 相机 open·close 线程归属与触发自检逻辑。
+- 新增系统参数 `IKapCameraTriggerSelfcheckIntervalMs`（触发自检间隔，默认 200 ms）。
+
+### 打印
+- ESC 打印机打印二维码前校验连接与硬件就绪状态，失败时返回明确错误。
+- 打印机状态与错误提示支持中/英/越三语。
+- `debugprinter` 调试页增加内联错误展示；PLCTest 提示框支持自动关闭。
+
+### 界面与调试
+- 重构 `debugsheet` 检验单字段配置页：搜索过滤、拖拽排序与字段管理交互优化。
+
+### 数据库
+- SQLite 增加 `busy_timeout=30000`，降低与 ERP 上传脚本并发访问时的锁冲突。
+
+### ERP 与客户
+- 福德士 ERP：更新上传脚本、`init_db`、检验键映射及 `erpinput` 录入界面。
+- Bullmer 云平台上传脚本优化：自动向上查找 `FabricInspectionSystemNew.db`、只读连接查询、CSV 上传日志。
+
+---
+
+## 1.26.526.0（2026-05-26）
+
+
+## 1.26.617.0（2026-06-17）
+
+### bfsmV1Pro — ImageSavePro + 共享原图管线
+
+- 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
+- `pro_image_handle`：边界 adopt + ProFrameRef 归还 IOP
+- IsSaveAllImage 全图由 edge 后台 `dispatchEdgeArchiveSave` 归档；疵点全图仍由 detect 后台 hooks 投递
+- `bindImageSavePro(m_imgSavePro)`；监控 `global.savePlan=ImageSavePro`
+### 相机与采集
+- 新增海康相机 HkCamera2 采集链路，优化多相机取图稳定性。
+- 重构 MVS 相机封装（CMvCamera），提升相机初始化与异常处理。
+- 优化 IKapCamera2 裁剪取图与 ImageObjectPool 内存池管理。
+
+### 检验记录
+- 修复检验记录查询字段后缀解析问题，保障自定义表头筛选与刷新正确。
+
+### 界面与多语言
+- 完善越南语界面翻译与 StyleSheet_vi / StyleSheet_white_vi 样式适配。
+- 标题栏支持语言切换，Linguist 加载逻辑优化。
+- 优化疵点设置、疵点辅助选择等界面交互。
+
+### ERP 与客户
+- 更新福德士、苏美达等 ERP 接口脚本与数据库维护脚本。
+
+---
+
+## 1.26.521.0（2026-05-21）
+
+
+## 1.26.617.0（2026-06-17）
+
 ### bfsmV1Pro — ImageSavePro + 共享原图管线
 
 - 新增 `bfsmV1Pro/save/ImageSavePro.*`：全图 `PooledConstImage`，复用 MainImageSaveV2 / AsyncImageWriter
@@ -3610,15 +3456,3 @@ devices["devlight1"] = light1;
 ---
 
 > 完整功能说明见帮助文档，或访问 `http://localhost:1234/views/newhelp`。
-## 1.26.616.0（2026-06-16）
-
-
-## 1.26.528.0（2026-05-28）
-
-
-## 1.26.526.0（2026-05-26）
-
-
-## 1.26.521.0（2026-05-21）
-
-
