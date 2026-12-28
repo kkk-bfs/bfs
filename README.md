@@ -1,5 +1,13 @@
 # 验布机软件更新说明
 
+## 1.26.1228.124000（2026-12-28）
+
+### 面阵相机与检测流程（Pre-release）
+
+- **面阵机型 `bfsmAreaV1`：** 参考 `bfsmV1` 建立完整的面阵拼接与检测流程，补全六段生命周期、外设槽位、停机排空与倒卷缓存清理。
+- **定时采集与 PLC 触发模式：** `IKapCamera2AreaV2` 与 `SimCameraAreaV2` 支持定时采集（`IKapCamera2Area.CaptureMode=0`，默认 `200ms` 定时采集拼接返回）与 PLC 触发信号回调采集（`CaptureMode=1`，`onPlcTriggerSignal` 回调驱动）。
+- **布边与检测衔接：** `task_edge_detect` 支持直接订阅 `imageDispatcher` 的 `Line0` 主题，并与 `task_display`、`task_detector` 衔接完成预览、布边和疵点检测。
+
 ## 1.26.1228.104926（2026-12-28）
 
 ### 贴标
