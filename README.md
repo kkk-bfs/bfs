@@ -1,5 +1,18 @@
 # 验布机软件更新说明
 
+## 1.26.1228.155500（2026-12-28）
+
+### IKap SDK 运行时多版本切换（Pre-release）
+
+- **运行时版本切换：** 通过 `/DELAYLOAD` 与 `IKapSdkLoader` 将 IKap SDK 改为运行时按需加载，不再在程序根目录平铺冲突 DLL；内置 `ikap_sdk/1_8_3`、`1_11_3`、`1_13_6` 三个版本，默认 `IKapSdkMode=auto` 优先加载本机已安装的 `IKapLibrary`（如现场 1.13.6），未安装时自动回退内置版本，并支持在面阵调试页与机型配置页切换版本或指定 `IKapSdkDir`。
+- **面阵相机初始化与调试修复：** 修复首次启动自动生成 `configs/ikapcamera2area.json` 后未立即重载导致找不到相机的问题；修复 `debugcameraarea.html` 解析相机列表接口返回格式异常的问题；`ItkManGetStatusText` 补充可读错误描述。
+
+### 界面更新与配置保存
+
+- **关于页「更新界面」：** 在关于页新增云端界面增量同步功能（按 SHA-256 校验更新 `views` 目录），方便现场快速同步调试与业务页面。
+- **SQLite 保存锁冲突修复：** 为 `updateSystemParaVaule` 与 `update_advanced_settings` 增加互斥锁与 `SQLITE_BUSY` 自动重试，失败时明确返回 HTTP 500 及错误信息；`newhelp.html` 高级参数保存改为顺序提交并提示失败项，同时补全光源与灯带启用开关。
+- **v1area 维护脚本精简：** 精简 `erpinterface/v1area/database_maintain.sql`，仅保留必要机型与面阵默认参数。
+
 ## 1.26.1228.124100（2026-12-28）
 
 ### 面阵相机与检测流程（Pre-release）
