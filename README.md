@@ -12,7 +12,8 @@
 ### 面阵实机采图与触发修复（Pre-release）
 
 - **保存 JSON 后重开相机不出图修复：** 修复 `IKapCamera2::refreshSettings()` 重载配置文件后 `m_devGroupPtr->contexts` 中 `cameraIndex` 被置为 `-1` 导致后续 `grab()`/`freeze()` 跳过真实相机的问题；同步回填有效设备索引并优先使用 `m_openedCameraContexts`。
-- **单次触发采图修复：** `IKapCamera2AreaV2::execcmd("trigger")` 改为调用 `virtual triggerOnce()`（`SimCameraAreaV2` 同步重写），定时采集与 PLC 触发模式下均可单次触发；相机未打开时明确返回失败并在调试页提示先点击「打开」。
+- **单次触发采图与曝光修复：** `IKapCamera2AreaV2::execcmd("trigger")` 改为调用 `virtual triggerOnce()`，未开流时自动 `open()` 并旁路运行态过滤，确保调试页点击「单次触发采图」立即采图刷新；`runSetExposureImpl()` 写入曝光前自动关闭自动曝光（`ExposureAuto=Off`、`ExposureMode=Timed`）并兼容 `ExposureTimeAbs`。
+- **单相机调节实时生效与 API 日志：** `onImageGrabbed()` 缓存原始回调图，`getSubCameraImage()` 与 `refreshSettings()` 实时叠加旋转/翻转/裁剪/顺序参数并立即重算拼接预览；`debugcameraarea.html` 修改单相机参数自动保存并立即刷新画面，所有 API 请求统一输出耗时与状态日志。
 
 ## 1.26.1229.103500（2026-12-29）
 
