@@ -1,0 +1,24 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CustomUIV3 · erpEditSheet</title>
+  <script>
+    (function () {
+      try {
+        var u = new URL(location.href);
+        u.pathname = u.pathname.replace(/erpEditSheet\.html$/i, "erpNewSheet.html");
+        u.searchParams.set("mode", "edit");
+        u.searchParams.set("embedPopup", "erpEditSheet");
+        location.replace(u.toString());
+      } catch (e) {
+        location.replace("./erpNewSheet.html?mode=edit&embedPopup=erpEditSheet");
+      }
+    })();
+  </script>
+</head>
+<body style="background:#0B0E12;color:#C9D0DC;font:14px sans-serif;padding:16px;">
+  正在打开检验单信息…
+</body>
+</html>

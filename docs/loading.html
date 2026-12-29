@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BULLMER · Loading</title>
+  <link rel="icon" type="image/x-icon" href="/views/favicon.ico" />
+  <link rel="stylesheet" href="./spacex-theme.css" />
+  <script>
+    (function () {
+      function qs(name) {
+        try { return new URLSearchParams(location.search).get(name); }
+        catch (_) {
+          var m = location.search.match(new RegExp("[?&]" + name + "=([^&]*)"));
+          return m ? decodeURIComponent(m[1]) : null;
+        }
+      }
+      function hexRgb(hex) {
+        var m = String(hex || "").trim().replace("#", "");
+        if (m.length !== 6) return null;
+        var n = parseInt(m, 16);
+        if (!Number.isFinite(n)) return null;
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function normalizePreset(raw) {
+        var p = String(raw || "dark").toLowerCase();
+        if (p === "light" || p === "day" || p === "white") return "light";
+        if (p === "high_contrast" || p === "high-contrast" || p === "hc" || p === "contrast"
+          || p === "launch" || p === "black") return "high_contrast";
+        return "dark";
+      }
+      function themeFromParts(presetRaw, accentRaw) {
+        var preset = normalizePreset(presetRaw);
+        var accent = String(accentRaw || "").trim();
+        if (accent && accent.charAt(0) !== "#") accent = "#" + accent;
+        var presets = {
+          dark: {
+            canvas: "#0B0E12", ink: "#C9D0DC", muted: "#8B93A7",
+            ghostSurface: "rgba(201,208,220,0.06)", ghostBorder: "rgba(201,208,220,0.16)",
+            panelBorder: "#2A3140", overlay: "rgba(11,14,18,0.55)", hudPanel: "rgba(14,18,26,0.88)",
+            accent: "#5B8CFF", accentSoft: "rgba(91,140,255,0.18)", progressTrack: "rgba(201,208,220,0.14)",
+            ok: "#3DDC97", warn: "#E0B84A", bad: "#E85A5C"
+          },
+          light: {
+            canvas: "#F4F6FA", ink: "#1A1F2A", muted: "#5A6478",
+            ghostSurface: "rgba(26,31,42,0.04)", ghostBorder: "rgba(26,31,42,0.12)",
+            panelBorder: "#D0D5DE", overlay: "rgba(244,246,250,0.72)", hudPanel: "rgba(255,255,255,0.92)",
+            accent: "#3B6FE8", accentSoft: "rgba(59,111,232,0.16)", progressTrack: "rgba(26,31,42,0.12)",
+            ok: "#1FA971", warn: "#C9971A", bad: "#D64545"
+          },
+          high_contrast: {
+            canvas: "#000000", ink: "#FFFFFF", muted: "#C8CDD8",
+            ghostSurface: "rgba(255,255,255,0.10)", ghostBorder: "rgba(255,255,255,0.36)",
+            panelBorder: "#6A7388", overlay: "rgba(0,0,0,0.55)", hudPanel: "rgba(8,10,14,0.96)",
+            accent: "#7EB0FF", accentSoft: "rgba(126,176,255,0.22)", progressTrack: "rgba(255,255,255,0.22)",
+            ok: "#3DDC97", warn: "#E0B84A", bad: "#E85A5C"
+          }
+        };
+        var out = Object.assign({ preset: preset }, presets[preset] || presets.dark);
+        if (accent && /^#[0-9A-Fa-f]{6}$/.test(accent)) {
+          out.accent = accent.toUpperCase();
+          var rgb = hexRgb(accent);
+          if (rgb) out.accentSoft = "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + ",0.18)";
+        }
+        return out;
+      }
+      function applySpxThemeVars(vars) {
+        if (!vars || typeof vars !== "object") return;
+        var root = document.documentElement;
+        if (!root || !root.style) return;
+        window.__spxLastThemeVars = vars;
+        var map = {
+          "--space-black": vars.canvas || vars.spaceBlack,
+          "--spectral": vars.ink || vars.spectral,
+          "--muted": vars.muted,
+          "--ghost-surface": vars.ghostSurface,
+          "--ghost-border": vars.ghostBorder,
+          "--ghost-border-strong": vars.ghostBorderStrong || vars.ghostBorder,
+          "--panel-border": vars.panelBorder,
+          "--overlay": vars.overlay,
+          "--hud-panel": vars.hudPanel,
+          "--hud-panel-hover": vars.accentSoft,
+          "--accent": vars.accent,
+          "--accent-soft": vars.accentSoft,
+          "--progress-fill": vars.accent || vars.progressFill,
+          "--progress-track": vars.progressTrack,
+          "--ok": vars.ok,
+          "--warn": vars.warn,
+          "--bad": vars.bad,
+          "--ink-rgb": vars.inkRgb,
+          "--panel-rgb": vars.panelRgb,
+          "--accent-rgb": vars.accentRgb
+        };
+        if (!map["--ink-rgb"]) {
+          var ir = hexRgb(map["--spectral"]);
+          if (ir) map["--ink-rgb"] = ir.join(",");
+        }
+        if (!map["--accent-rgb"]) {
+          var ar = hexRgb(map["--accent"]);
+          if (ar) map["--accent-rgb"] = ar.join(",");
+        }
+        if (!map["--panel-rgb"]) {
+          var pr = hexRgb(map["--space-black"]);
+          if (pr) {
+            if ((vars.preset || "") === "light") map["--panel-rgb"] = "255,255,255";
+            else map["--panel-rgb"] = Math.min(255, pr[0] + 9) + "," + Math.min(255, pr[1] + 10) + "," + Math.min(255, pr[2] + 14);
+          }
+        }
+        Object.keys(map).forEach(function (k) { if (map[k]) root.style.setProperty(k, map[k]); });
+        var themeId = String(vars.preset || "dark").toLowerCase();
+        if (themeId === "ops") themeId = "dark";
+        if (themeId === "launch") themeId = "high_contrast";
+        root.setAttribute("data-spx-theme", themeId);
+        var scheme = themeId === "light" ? "light" : "dark";
+        root.style.colorScheme = scheme;
+        if (document.body) {
+          document.body.style.background = map["--space-black"] || "";
+          document.body.style.color = map["--spectral"] || "";
+          document.body.style.colorScheme = scheme;
+        }
+      }
+      window.__spxApplyThemeVars = applySpxThemeVars;
+      function bootTheme() {
+        try { applySpxThemeVars(themeFromParts(qs("spxPreset"), qs("spxAccent"))); }
+        catch (e) { console.warn("spx-loading theme", e); }
+      }
+      bootTheme();
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", bootTheme);
+      }
+      window.__spxResolveThemeFromSettings = async function () {
+        if (qs("spxPreset")) return; // URL 已指定，不覆盖
+        var preset = null, accent = null;
+        function pickFromObj(data) {
+          if (!data || typeof data !== "object") return;
+          if (data.UI_THEME_PRESET) preset = data.UI_THEME_PRESET;
+          if (data.UI_THEME_ACCENT) accent = data.UI_THEME_ACCENT;
+        }
+        function pickFromArr(arr) {
+          if (!Array.isArray(arr)) return;
+          for (var i = 0; i < arr.length; i++) {
+            var it = arr[i];
+            if (!it) continue;
+            if (it.KeyName === "UI_THEME_PRESET" && it.KeyValue) preset = it.KeyValue;
+            if (it.KeyName === "UI_THEME_ACCENT" && it.KeyValue) accent = it.KeyValue;
+          }
+        }
+        try {
+          var r = await fetch("/api/v0/settings/syssettings");
+          if (r.ok) pickFromObj(await r.json());
+        } catch (_) { /* ignore */ }
+        if (!preset) {
+          try {
+            var r2 = await fetch("/api/v0/settings/advanced");
+            if (r2.ok) pickFromArr(await r2.json());
+          } catch (_) { /* ignore */ }
+        }
+        if (preset || accent) applySpxThemeVars(themeFromParts(preset || "dark", accent));
+      };
+    })();
+  </script>
+  <style>
+    html[data-spx-theme="light"], html[data-spx-theme="light"] body { color-scheme: light; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      color-scheme: dark;
+      background: var(--space-black);
+      color: var(--spectral);
+      font-family: var(--font);
+    }
+
+    .spx-boot {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      background: var(--space-black);
+      animation: spx-fade-in 0.55s ease-out;
+    }
+
+    /* ambient scanline */
+    .spx-boot::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 3px,
+        rgba(var(--ink-rgb, 201, 208, 220), 0.015) 3px,
+        rgba(var(--ink-rgb, 201, 208, 220), 0.015) 4px
+      );
+      opacity: 0.7;
+    }
+
+    .spx-boot::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 28%;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse 60% 80% at 50% 100%,
+        rgba(var(--ink-rgb, 201, 208, 220), 0.06) 0%,
+        transparent 70%
+      );
+      animation: spx-breathe 3.2s ease-in-out infinite;
+    }
+
+    .brand {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .brand-logo {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+      color: var(--spectral);
+      margin-bottom: 12px;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 3.2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .brand-ver {
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      color: rgba(var(--ink-rgb, 201, 208, 220), 0.4);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .boot-status {
+      position: relative;
+      z-index: 1;
+      width: min(360px, 78vw);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .boot-track {
+      width: 100%;
+      height: 2px;
+      background: var(--progress-track);
+      border-radius: 1px;
+      overflow: hidden;
+    }
+
+    .boot-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--progress-fill);
+      border-radius: 1px;
+      transition: width 0.35s ease;
+      position: relative;
+    }
+
+    .boot-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.35) 50%,
+        transparent 100%
+      );
+      animation: spx-shimmer 1.8s linear infinite;
+    }
+
+    .boot-text {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1.6px;
+      color: var(--spectral);
+      text-align: center;
+      min-height: 1.4em;
+    }
+
+    .boot-label {
+      font-size: 12px;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    @keyframes spx-fade-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes spx-breathe {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes spx-shimmer {
+      from { transform: translateX(-100%); }
+      to { transform: translateX(100%); }
+    }
+  </style>
+</head>
+<body>
+  <div class="spx-boot">
+    <div class="brand">
+      <div class="brand-logo">BULLMER</div>
+      <div class="brand-sub" data-i18n="systemName">验布机系统</div>
+      <div class="brand-ver" id="version">v—</div>
+    </div>
+    <div class="boot-status">
+      <div class="boot-label" data-i18n="phaseLabel">SYSTEM INIT</div>
+      <div class="boot-track">
+        <div class="boot-fill" id="progressFill"></div>
+      </div>
+      <div class="boot-text" id="loadingText" data-i18n="loadingStep1">系统初始化中...</div>
+    </div>
+  </div>
+
+  <script>
+    let currentLanguage = 'zh-CN';
+
+    const fallbackTranslations = {
+      'zh-CN': {
+        docTitle: 'BULLMER · 加载中',
+        systemName: '验布机系统',
+        phaseLabel: 'SYSTEM INIT',
+        loadingStep1: '系统初始化中...',
+        loadingStep2: '连接数据库...',
+        loadingStep3: '初始化相机设备...',
+        loadingStep4: '加载检测算法...',
+        loadingStep5: '启动Web服务...',
+        loadingStep6: '系统就绪...',
+        loadingRedirect: '系统就绪，正在跳转...'
+      },
+      'en-US': {
+        docTitle: 'BULLMER · Loading',
+        systemName: 'Fabric Inspection',
+        phaseLabel: 'SYSTEM INIT',
+        loadingStep1: 'Initializing system...',
+        loadingStep2: 'Connecting to database...',
+        loadingStep3: 'Initializing cameras...',
+        loadingStep4: 'Loading detection algorithm...',
+        loadingStep5: 'Starting web service...',
+        loadingStep6: 'System ready...',
+        loadingRedirect: 'System ready, redirecting...'
+      }
+    };
+    fallbackTranslations['vi-VN'] = Object.assign({}, fallbackTranslations['en-US'], {
+      docTitle: 'BULLMER · Đang tải',
+      systemName: 'Kiểm vải',
+      loadingStep1: 'Đang khởi tạo hệ thống...',
+      loadingStep2: 'Đang kết nối cơ sở dữ liệu...',
+      loadingStep3: 'Đang khởi tạo thiết bị camera...',
+      loadingStep4: 'Đang tải thuật toán phát hiện...',
+      loadingStep5: 'Đang khởi động dịch vụ Web...',
+      loadingStep6: 'Hệ thống sẵn sàng...',
+      loadingRedirect: 'Hệ thống sẵn sàng, đang chuyển trang...'
+    });
+    fallbackTranslations['pt-PT'] = Object.assign({}, fallbackTranslations['en-US'], {
+      docTitle: 'BULLMER · A carregar',
+      systemName: 'Inspeção de tecidos',
+      loadingStep1: 'A inicializar o sistema...',
+      loadingStep2: 'A ligar à base de dados...',
+      loadingStep3: 'A inicializar as câmaras...',
+      loadingStep4: 'A carregar o algoritmo de deteção...',
+      loadingStep5: 'A iniciar o serviço Web...',
+      loadingStep6: 'Sistema pronto...',
+      loadingRedirect: 'Sistema pronto, a redirecionar...'
+    });
+    fallbackTranslations['de-DE'] = Object.assign({}, fallbackTranslations['en-US'], {
+      docTitle: 'BULLMER · Laden',
+      systemName: 'Stoffprüfung',
+      loadingStep1: 'System wird initialisiert...',
+      loadingStep2: 'Datenbank wird verbunden...',
+      loadingStep3: 'Kameras werden initialisiert...',
+      loadingStep4: 'Erkennungsalgorithmus wird geladen...',
+      loadingStep5: 'Webdienst wird gestartet...',
+      loadingStep6: 'System bereit...',
+      loadingRedirect: 'System bereit, Weiterleitung...'
+    });
+
+    function normalizeUiLanguage(raw) {
+      if (!raw) return 'zh-CN';
+      const s = String(raw).trim().toLowerCase().replace(/_/g, '-');
+      if (s === 'zh' || s === 'zh-cn' || s === 'zh-tw') return 'zh-CN';
+      if (s === 'en' || s.startsWith('en-')) return 'en-US';
+      if (s === 'vi' || s.startsWith('vi-')) return 'vi-VN';
+      if (s === 'pt' || s.startsWith('pt-')) return 'pt-PT';
+      if (s === 'de' || s.startsWith('de-')) return 'de-DE';
+      return 'en-US';
+    }
+
+    function t(key) {
+      const table = fallbackTranslations[currentLanguage]
+        || fallbackTranslations['en-US']
+        || fallbackTranslations['zh-CN'];
+      return table[key]
+        || (fallbackTranslations['en-US'] && fallbackTranslations['en-US'][key])
+        || (fallbackTranslations['zh-CN'] && fallbackTranslations['zh-CN'][key])
+        || key;
+    }
+
+    function applyI18n() {
+      const htmlLangMap = { 'zh-CN': 'zh-CN', 'en-US': 'en', 'vi-VN': 'vi', 'pt-PT': 'pt', 'de-DE': 'de' };
+      document.documentElement.lang = htmlLangMap[currentLanguage] || 'en';
+      document.title = t('docTitle');
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {
+        const key = el.getAttribute('data-i18n');
+        if (key) el.textContent = t(key);
+      });
+    }
+
+    async function resolvePageLang() {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('lang');
+      if (q) return normalizeUiLanguage(q);
+
+      try {
+        const r = await fetch('/api/v0/settings/syssettings');
+        if (r.ok) {
+          const data = await r.json();
+          if (data && data.CurrentLanguage) {
+            return normalizeUiLanguage(data.CurrentLanguage);
+          }
+        }
+      } catch (e) {
+        console.warn('spx-loading: syssettings failed', e);
+      }
+
+      try {
+        const r = await fetch('/api/v0/settings/advanced');
+        if (r.ok) {
+          const arr = await r.json();
+          const found = Array.isArray(arr) && arr.find(function (i) { return i.KeyName === 'CurrentLanguage'; });
+          if (found && found.KeyValue) {
+            return normalizeUiLanguage(found.KeyValue);
+          }
+        }
+      } catch (e) {
+        console.warn('spx-loading: advanced CurrentLanguage failed', e);
+      }
+
+      const stored = localStorage.getItem('preferred-language');
+      if (stored) return normalizeUiLanguage(stored);
+      return 'zh-CN';
+    }
+
+    async function getVersion() {
+      try {
+        const response = await fetch('/api/v0/system/info');
+        const r = await response.json();
+        if (r.success) {
+          const versionEl = document.getElementById('version');
+          if (versionEl) versionEl.textContent = r.version;
+        }
+      } catch (error) {
+        console.error('spx-loading: version failed', error);
+      }
+    }
+
+    function simulateLoading() {
+      const loadingTexts = [
+        t('loadingStep1'),
+        t('loadingStep2'),
+        t('loadingStep3'),
+        t('loadingStep4'),
+        t('loadingStep5'),
+        t('loadingStep6')
+      ];
+      let currentStep = 0;
+      const totalSteps = loadingTexts.length;
+
+      const interval = setInterval(function () {
+        if (currentStep < totalSteps) {
+          const loadingText = document.getElementById('loadingText');
+          if (loadingText && loadingTexts[currentStep]) {
+            loadingText.textContent = loadingTexts[currentStep];
+          }
+          const progress = ((currentStep + 1) / totalSteps) * 100;
+          const progressFill = document.getElementById('progressFill');
+          if (progressFill) progressFill.style.width = progress + '%';
+          currentStep++;
+        } else {
+          clearInterval(interval);
+          setTimeout(function () {
+            const loadingText = document.getElementById('loadingText');
+            if (loadingText) loadingText.textContent = t('loadingRedirect');
+          }, 500);
+        }
+      }, 800);
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      getVersion();
+      if (typeof window.__spxResolveThemeFromSettings === 'function') {
+        window.__spxResolveThemeFromSettings().catch(function () { /* ignore */ });
+      }
+      resolvePageLang().then(function (lang) {
+        currentLanguage = lang;
+        applyI18n();
+        setTimeout(simulateLoading, 400);
+      });
+    });
+  </script>
+</body>
+</html>

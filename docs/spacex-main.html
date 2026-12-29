@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./spacex-theme.css" />
   <style>
     :root {
-      /* Ops Console：长时盯屏 — 深炭灰 + 柔对比 + 冷静蓝 */
+      /* dark（默认）：深炭灰 + 柔对比 + 冷静蓝；与 SpxTheme::palette 对齐 */
       --space-black: #0b0e12;
       --spectral: #c9d0dc;
       --muted: #8b93a7;
@@ -26,6 +26,12 @@
       --bad: #e85a5c;
       --progress-track: rgba(201, 208, 220, 0.14);
       --progress-fill: #5b8cff;
+      --ink-rgb: 201, 208, 220;
+      --panel-rgb: 14, 18, 26;
+      --accent-rgb: 91, 140, 255;
+      --ok-rgb: 61, 220, 151;
+      --warn-rgb: 224, 184, 74;
+      --bad-rgb: 232, 90, 92;
       /* 系统字体 + 统一字号阶梯 */
       --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
       --font-mono: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
@@ -135,8 +141,11 @@
     }
     .minimal-mode #SpxHeaderBar .header-right .ghost-btn[data-popup="login"]::before { content: "👤"; }
     .minimal-mode #SpxHeaderBar .header-right .ghost-btn[data-popup="systemSettings"]::before { content: "⚙"; }
+    .minimal-mode #SpxHeaderBar .header-right .ghost-btn[data-popup="debug"]::before { content: "⌘"; }
     .minimal-mode #SpxHeaderBar .header-right .ghost-btn[data-popup="about"]::before { content: "ⓘ"; }
     .minimal-mode #SpxHeaderBar .header-right #btnExit::before { content: "✕"; }
+    .minimal-mode #SpxHeaderBar .header-right .ghost-btn[data-popup="debug"][hidden] { display: none !important; }
+    #SpxViewToggleBar.compact #spxViewBtnAccent { display: none; }
 
     .header-left,
     .header-center,
@@ -594,23 +603,26 @@
 
     .minimal-mode #SpxBottomHud.bottom {
       background: transparent;
-      border-top-color: rgba(201, 208, 220, 0.1);
-      min-height: 75px;
-      max-height: 75px;
+      border-top-color: rgba(var(--ink-rgb), 0.1);
+      /* 对齐 Qt compactChrome：pad 2 + meter 36 + gap 2 + btn 56 + gap 2 + prog 3 ≈ 101 */
+      min-height: 101px;
+      max-height: 101px;
       gap: 8px;
       padding: 2px 6px;
       align-items: flex-end;
       justify-content: flex-start; /* 紧凑：左|中(拉伸)|右，无 33% 留白 */
     }
-    /* 全屏极简：对齐 SpxBottomHud 紧凑常量
-       码表 24 · 左右 chip 28 · 操作钮 40 · 进度 3 · 栏高 75 */
+    /* 全屏极简：对齐 SpxBottomHud compactChrome
+       码表 36 · 左右 chip 48 · 操作钮 56 · 进度 3 · 栏高 101 */
     .minimal-mode #SpxBottomHud .meter {
-      min-height: 24px;
-      max-height: 24px;
+      min-height: 36px;
+      max-height: 36px;
       padding: 0 4px;
       gap: 2px;
       flex-direction: row;
       align-items: center;
+      background: rgb(var(--panel-rgb));
+      border: 1px solid var(--panel-border);
     }
     .minimal-mode #SpxBottomHud .side-col {
       align-self: flex-end;
@@ -631,13 +643,15 @@
       display: none !important;
     }
     .minimal-mode #SpxBottomHud .side-col .chip {
-      min-height: 28px;
-      max-height: 28px;
-      height: 28px;
+      min-height: 48px;
+      max-height: 48px;
+      height: 48px;
       padding: 2px 6px;
       flex-direction: row;
       width: auto;
-      min-width: 0;
+      min-width: 48px;
+      background: rgb(var(--panel-rgb));
+      border: 1px solid var(--panel-border);
     }
     .minimal-mode #SpxBottomHud .meter .label,
     .minimal-mode #SpxBottomHud .side-col .chip .label { display: none; }
@@ -655,9 +669,9 @@
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="defectSettings"],
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="records"],
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="unwind"] {
-      width: 28px;
-      min-width: 28px;
-      max-width: 28px;
+      width: 48px;
+      min-width: 48px;
+      max-width: 48px;
       padding: 0;
       font-size: 0;
       position: relative;
@@ -670,9 +684,9 @@
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="defectSettings"]::before,
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="records"]::before,
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="unwind"]::before {
-      font-size: 13px;
-      line-height: 28px;
-      color: rgba(220, 226, 236, 0.92);
+      font-size: 16px;
+      line-height: 48px;
+      color: rgba(var(--ink-rgb), 0.92);
     }
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="defectSettings"]::before { content: "✦"; }
     .minimal-mode #SpxBottomHud .side-right .chip[data-popup="records"]::before { content: "☰"; }
@@ -684,26 +698,106 @@
       flex: 0 0 auto;
     }
     .minimal-mode #SpxBottomHud .alarm-chip {
-      min-height: 28px;
-      max-height: 28px;
-      height: 28px;
+      min-height: 48px;
+      max-height: 48px;
+      height: 48px;
       padding: 2px 8px;
       flex: 1 1 auto;
       min-width: 96px;
+      background: rgb(var(--panel-rgb));
+      border: 1px solid var(--panel-border);
     }
     .minimal-mode #SpxBottomHud .alarm-chip .label { display: inline; font-size: 11px; }
     .minimal-mode #SpxBottomHud .chip-value,
-    .minimal-mode #SpxBottomHud .meter-value { font-size: 12px; }
+    .minimal-mode #SpxBottomHud .meter-value { font-size: 14px; }
+
+    /* 全屏三主钮：实色 panel 底板 + 语义描边/字色（对齐 SpxTheme compact） */
     .minimal-mode #SpxBottomHud .run-btn,
     .minimal-mode #SpxBottomHud .ghost-btn.act-new,
     .minimal-mode #SpxBottomHud .ghost-btn.act-finish {
-      min-height: 40px;
-      max-height: 40px;
-      padding: 4px 12px;
+      min-height: 56px;
+      max-height: 56px;
+      height: 56px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: rgb(var(--panel-rgb));
+      box-sizing: border-box;
     }
     .minimal-mode #SpxBottomHud .ghost-btn.act-new,
-    .minimal-mode #SpxBottomHud .ghost-btn.act-finish { min-width: 108px; }
-    .minimal-mode #SpxBottomHud .run-btn { min-width: 216px; }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish { min-width: 56px; }
+    .minimal-mode #SpxBottomHud .run-btn { min-width: 112px; }
+
+    .minimal-mode #SpxBottomHud .ghost-btn.act-new {
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-new:hover:not(:disabled) {
+      border-width: 2px;
+      padding: 0 13px;
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-new.busy {
+      border: 2px solid var(--accent);
+      padding: 0 13px;
+      filter: none;
+    }
+
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish {
+      border: 1px solid var(--bad);
+      color: var(--bad);
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish:hover:not(:disabled) {
+      border-width: 2px;
+      padding: 0 13px;
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish.as-start {
+      border: 1px solid var(--ok);
+      color: var(--ok);
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish.as-start:hover:not(:disabled) {
+      border-width: 2px;
+      padding: 0 13px;
+    }
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish.busy {
+      border-width: 2px;
+      padding: 0 13px;
+      filter: none;
+    }
+
+    .minimal-mode #SpxBottomHud .run-btn {
+      border: 1px solid var(--ok);
+      color: var(--ok);
+      background: rgb(var(--panel-rgb));
+    }
+    .minimal-mode #SpxBottomHud .run-btn:hover:not(:disabled) {
+      border-width: 2px;
+      padding: 0 13px;
+      background: rgb(var(--panel-rgb));
+    }
+    .minimal-mode #SpxBottomHud .run-btn.running {
+      border: 1px solid var(--warn);
+      color: var(--warn);
+      background: rgb(var(--panel-rgb));
+    }
+    .minimal-mode #SpxBottomHud .run-btn.running:hover:not(:disabled) {
+      border-width: 2px;
+      padding: 0 13px;
+      background: rgb(var(--panel-rgb));
+    }
+    .minimal-mode #SpxBottomHud .run-btn.busy,
+    .minimal-mode #SpxBottomHud .run-btn.running.busy {
+      border-width: 2px;
+      padding: 0 13px;
+      background: rgb(var(--panel-rgb));
+    }
+
+    .minimal-mode #SpxBottomHud .ghost-btn.act-new:disabled,
+    .minimal-mode #SpxBottomHud .ghost-btn.act-finish:disabled,
+    .minimal-mode #SpxBottomHud .run-btn:disabled {
+      background: rgb(var(--panel-rgb));
+      color: rgba(var(--ink-rgb), 0.38);
+      border: 1px solid rgba(var(--ink-rgb), 0.18);
+    }
+
     .minimal-mode #SpxBottomHud .progress-wrap { height: 3px; }
     .minimal-mode #SpxBottomHud .progress-text { display: none; }
     .minimal-mode #SpxBottomHud .center-col {
@@ -1074,89 +1168,121 @@
 
     .action-row .ghost-btn,
     .action-row .run-btn {
-      min-width: 108px;
-      min-height: 40px;
-      padding: 8px 16px;
+      /* 外高 56 = 内容 40 + 上下 pad 8（对齐 Qt bActH） */
+      min-width: 56px;
+      min-height: 56px;
+      max-height: 56px;
+      padding: 0 14px;
       border-radius: 10px;
       font-family: var(--font);
       font-size: var(--fs-lg);
       font-weight: 600;
       letter-spacing: 0;
+      box-sizing: border-box;
+      transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
     }
 
     .action-row .run-btn,
     .action-row #btnRun {
-      min-width: 216px;
+      min-width: 112px;
     }
 
-    /* 主操作语义色：新建 Accent / 启动绿·暂停黄 / 开始绿·结束红 */
+    /* 主操作语义色：新建 Accent / 启动绿·暂停黄 / 开始绿·结束红（随主题 token） */
     .action-row .act-new {
-      background: rgba(91, 140, 255, 0.12);
-      border-color: rgba(91, 140, 255, 0.4);
+      background: rgba(var(--accent-rgb), 0.12);
+      border: 1px solid rgba(var(--accent-rgb), 0.45);
+      color: var(--accent);
     }
-    .action-row .act-new:hover {
-      background: rgba(91, 140, 255, 0.2);
+    .action-row .act-new:hover:not(:disabled) {
+      background: rgba(var(--accent-rgb), 0.22);
+      border-color: rgba(var(--accent-rgb), 0.7);
+    }
+    .action-row .act-new.busy {
+      background: rgba(var(--accent-rgb), 0.30);
+      border-color: rgba(var(--accent-rgb), 0.78);
+      color: var(--accent);
+      pointer-events: none;
+      animation: spx-act-pulse 180ms ease-out;
     }
 
     .action-row .act-finish {
-      background: rgba(232, 90, 92, 0.14);
-      border-color: rgba(232, 90, 92, 0.55);
-      color: #f0a8a8;
+      background: rgba(var(--bad-rgb), 0.14);
+      border: 1px solid rgba(var(--bad-rgb), 0.55);
+      color: var(--bad);
     }
-    .action-row .act-finish:hover {
-      background: rgba(232, 90, 92, 0.24);
+    .action-row .act-finish:hover:not(:disabled) {
+      background: rgba(var(--bad-rgb), 0.24);
+      border-color: rgba(var(--bad-rgb), 0.75);
     }
     .action-row .act-finish.as-start {
-      background: rgba(61, 220, 151, 0.12);
-      border-color: rgba(61, 220, 151, 0.5);
-      color: #8fe0bc;
+      background: rgba(var(--ok-rgb), 0.12);
+      border: 1px solid rgba(var(--ok-rgb), 0.5);
+      color: var(--ok);
     }
-    .action-row .act-finish.as-start:hover {
-      background: rgba(61, 220, 151, 0.22);
+    .action-row .act-finish.as-start:hover:not(:disabled) {
+      background: rgba(var(--ok-rgb), 0.22);
+      border-color: rgba(var(--ok-rgb), 0.7);
+    }
+    .action-row .act-finish.busy {
+      background: rgba(var(--bad-rgb), 0.30);
+      border-color: rgba(var(--bad-rgb), 0.82);
+      color: var(--bad);
+      pointer-events: none;
+      animation: spx-act-pulse 180ms ease-out;
+    }
+    .action-row .act-finish.as-start.busy {
+      background: rgba(var(--ok-rgb), 0.28);
+      border-color: rgba(var(--ok-rgb), 0.82);
+      color: var(--ok);
     }
 
     .run-btn {
-      background: rgba(61, 220, 151, 0.12);
-      border: 1px solid rgba(61, 220, 151, 0.5);
-      color: #8fe0bc;
+      background: rgba(var(--ok-rgb), 0.12);
+      border: 1px solid rgba(var(--ok-rgb), 0.5);
+      color: var(--ok);
       font-family: var(--font);
       font-size: var(--fs-lg);
       font-weight: 600;
       letter-spacing: 0;
     }
 
-    .run-btn:hover { background: rgba(61, 220, 151, 0.22); }
-    .run-btn:active { transform: translateY(1px) scale(0.99); }
+    .run-btn:hover:not(:disabled) { background: rgba(var(--ok-rgb), 0.22); border-color: rgba(var(--ok-rgb), 0.7); }
+    .run-btn:active:not(:disabled) { transform: translateY(1px); }
     .run-btn.busy {
-      background: rgba(61, 220, 151, 0.26);
-      border-color: rgba(61, 220, 151, 0.8);
+      background: rgba(var(--ok-rgb), 0.28);
+      border-color: rgba(var(--ok-rgb), 0.82);
+      color: var(--ok);
       pointer-events: none;
       animation: spx-act-pulse 180ms ease-out;
     }
 
     .run-btn.running {
-      background: rgba(224, 184, 74, 0.14);
-      border-color: rgba(224, 184, 74, 0.55);
-      color: #e8d08a;
+      background: rgba(var(--warn-rgb), 0.14);
+      border-color: rgba(var(--warn-rgb), 0.55);
+      color: var(--warn);
     }
-    .run-btn.running:hover {
-      background: rgba(224, 184, 74, 0.24);
+    .run-btn.running:hover:not(:disabled) {
+      background: rgba(var(--warn-rgb), 0.24);
+      border-color: rgba(var(--warn-rgb), 0.75);
     }
     .run-btn.running.busy {
-      background: rgba(224, 184, 74, 0.28);
-      border-color: rgba(224, 184, 74, 0.8);
+      background: rgba(var(--warn-rgb), 0.30);
+      border-color: rgba(var(--warn-rgb), 0.82);
+      color: var(--warn);
       animation: spx-act-pulse 180ms ease-out;
     }
 
-    .action-row .act-new:active,
-    .action-row .act-finish:active {
-      transform: translateY(1px) scale(0.99);
+    .action-row .act-new:active:not(:disabled),
+    .action-row .act-finish:active:not(:disabled) {
+      transform: translateY(1px);
     }
-    .action-row .act-new.busy,
-    .action-row .act-finish.busy {
-      filter: brightness(1.08);
-      pointer-events: none;
-      animation: spx-act-pulse 180ms ease-out;
+
+    .action-row .act-new:disabled,
+    .action-row .act-finish:disabled,
+    .action-row .run-btn:disabled {
+      background: rgba(var(--ink-rgb), 0.06);
+      color: rgba(var(--ink-rgb), 0.34);
+      border: 1px solid rgba(var(--ink-rgb), 0.14);
     }
     @keyframes spx-act-pulse {
       0% { opacity: 1; transform: scale(1); }
@@ -1282,6 +1408,121 @@
       letter-spacing: 0;
     }
 
+    /* ── preview only: V3 主题切换（对齐 SpxTheme::palette / cssRootOverride） ── */
+    .theme-pop {
+      position: absolute;
+      right: 16px;
+      bottom: 150px;
+      z-index: 24;
+      width: 326px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--hud-panel);
+      border: 1px solid var(--ghost-border-strong);
+      border-radius: 6px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+      pointer-events: auto;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .theme-pop[hidden] { display: none !important; }
+
+    .theme-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .theme-pop-head .mono { color: var(--accent); font-size: var(--fs-sm); }
+
+    .theme-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .theme-row .theme-label {
+      min-width: 44px;
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .theme-preset {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 5px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--ghost-border);
+      background: var(--ghost-surface);
+      color: var(--spectral);
+      font-family: var(--font);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 160ms ease, border-color 160ms ease;
+    }
+    .theme-preset:hover { background: rgba(201, 208, 220, 0.16); }
+    .theme-preset.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .theme-swatch {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      border-radius: 4px;
+      border: 1px solid var(--ghost-border-strong);
+      background: var(--sw, transparent);
+    }
+    .theme-swatch.active {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .theme-pop input[type="color"] {
+      width: 32px;
+      height: 24px;
+      padding: 0;
+      border: 1px solid var(--ghost-border);
+      border-radius: 4px;
+      background: transparent;
+    }
+
+    .theme-hint {
+      flex: 1 1 60px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      user-select: text;
+    }
+
+    .theme-reset {
+      flex: 0 0 auto;
+      padding: 4px 10px;
+      border-radius: 4px;
+      border: 1px solid var(--ghost-border);
+      background: var(--ghost-surface);
+      color: var(--spectral);
+      font-family: var(--font);
+      font-size: var(--fs-xs);
+      font-weight: 600;
+    }
+    .theme-reset:hover { background: rgba(201, 208, 220, 0.16); }
+
+    /* 全屏极简：视图条保持与 Qt 一致，不额外挂主题入口 */
+    #SpxViewToggleBar.compact #spxViewBtnTheme { display: none; }
+
     /* ── log playback bar ── */
     .log-bar {
       position: absolute;
@@ -1343,11 +1584,11 @@
           <span class="label" id="listTitle">Defect List</span>
           <span class="mono" id="listMeta">5</span>
         </div>
+        <ul class="defect-list" id="defectList"></ul>
         <div class="list-actions">
           <button class="ghost-btn" type="button" id="btnDefectAdd" data-i18n="add_defect">新增</button>
           <button class="ghost-btn" type="button" id="btnDefectEdit" data-i18n="edit_defect">编辑</button>
         </div>
-        <ul class="defect-list" id="defectList"></ul>
       </aside>
 
       <header class="header" id="SpxHeaderBar">
@@ -1358,28 +1599,28 @@
         <div class="header-center">
           <button class="device-chip" type="button" data-popup="plc" title="x y ty">
             <span class="dot ok" id="plcDot"></span>
-            <span class="label">PLC</span>
+            <span class="label" data-i18n="plc">PLC</span>
             <span class="value" id="plcVal">120 12400 100000</span>
           </button>
           <button class="device-chip" type="button" data-popup="camera" title="frames">
             <span class="dot ok" id="camDot"></span>
-            <span class="label">Camera</span>
+            <span class="label" data-i18n="camera">Camera</span>
             <span class="value" id="camVal">1280</span>
           </button>
           <button class="device-chip" type="button" data-popup="light" title="auto / brightness">
             <span class="dot ok" id="lightDot"></span>
-            <span class="label">Light</span>
+            <span class="label" data-i18n="light">Light</span>
             <span class="value" id="lightVal">180</span>
             <span class="light-mode-ico" id="lightModeIco" data-auto="1" aria-hidden="true"></span>
           </button>
           <button class="device-chip" type="button" data-popup="widthSensor" title="width · crop L/R">
             <span class="dot ok" id="widthSnsDot"></span>
-            <span class="label" id="widthSnsLab">Width</span>
+            <span class="label" id="widthSnsLab" data-i18n="width_sensor">幅宽检测</span>
             <span class="value" id="widthSnsVal">152.0 · 20/20</span>
           </button>
           <button class="device-chip" type="button" data-popup="alarm">
             <span class="dot ok" id="alarmDot"></span>
-            <span class="label">Alarm</span>
+            <span class="label" data-i18n="alarm">Alarm</span>
             <span class="value" id="alarmVal">0</span>
           </button>
         </div>
@@ -1391,10 +1632,11 @@
             <option value="pt-PT">Português</option>
             <option value="de-DE">Deutsch</option>
           </select>
-          <button class="ghost-btn" type="button" data-popup="login">Login</button>
-          <button class="ghost-btn" type="button" data-popup="systemSettings">Settings</button>
-          <button class="ghost-btn" type="button" data-popup="about">About</button>
-          <button class="ghost-btn" type="button" id="btnExit">Exit</button>
+          <button class="ghost-btn" type="button" data-popup="login" data-i18n="login">Login</button>
+          <button class="ghost-btn" type="button" data-popup="systemSettings" data-i18n="settings">Settings</button>
+          <button class="ghost-btn" type="button" id="btnDebug" data-popup="debug" data-i18n="debug" hidden>Debug</button>
+          <button class="ghost-btn" type="button" data-popup="about" data-i18n="about">About</button>
+          <button class="ghost-btn" type="button" id="btnExit" data-popup="exitConfirm" data-i18n="exit">Exit</button>
         </div>
       </header>
 
@@ -1402,6 +1644,35 @@
         <svg viewBox="0 0 24 28" fill="currentColor" aria-hidden="true"><path d="M12 24 L22 8 H14 V2 H10 V8 H2 Z"/></svg>
       </div>
       <div id="SpxViewToggleBar" role="toolbar" aria-label="View toggles"></div>
+
+      <!-- preview only：V3 主题切换面板（dark / light / high_contrast + 强调色） -->
+      <div class="theme-pop" id="spxThemePop" hidden role="dialog" aria-label="V3 theme preset">
+        <div class="theme-pop-head">
+          <span data-i18n="theme_title">V3 主题</span>
+          <span class="mono" id="themePopMeta">dark</span>
+        </div>
+        <div class="theme-row">
+          <span class="theme-label" data-i18n="theme_preset">预设</span>
+          <button class="theme-preset" type="button" data-preset="dark" title="Dark：深炭灰 + 冷静蓝（默认）">dark</button>
+          <button class="theme-preset" type="button" data-preset="light" title="Light：浅灰白 + 深蓝强调">light</button>
+          <button class="theme-preset" type="button" data-preset="high_contrast" title="High contrast：更亮文字 / 更硬边框">high contrast</button>
+        </div>
+        <div class="theme-row">
+          <span class="theme-label" data-i18n="theme_accent">强调色</span>
+          <button class="theme-swatch" type="button" data-accent="#5B8CFF" style="--sw:#5B8CFF" title="#5B8CFF"></button>
+          <button class="theme-swatch" type="button" data-accent="#35D0FF" style="--sw:#35D0FF" title="#35D0FF"></button>
+          <button class="theme-swatch" type="button" data-accent="#3DDC97" style="--sw:#3DDC97" title="#3DDC97"></button>
+          <button class="theme-swatch" type="button" data-accent="#E0B84A" style="--sw:#E0B84A" title="#E0B84A"></button>
+          <button class="theme-swatch" type="button" data-accent="#E85A5C" style="--sw:#E85A5C" title="#E85A5C"></button>
+          <button class="theme-swatch" type="button" data-accent="#F0F0FA" style="--sw:#F0F0FA" title="#F0F0FA"></button>
+          <input type="color" id="themeAccentPicker" value="#5b8cff" aria-label="accent color" />
+        </div>
+        <div class="theme-row">
+          <code class="theme-hint" id="themeHint">?spxPreset=dark</code>
+          <button class="theme-reset" type="button" id="btnThemeReset" data-i18n="theme_reset"
+            title="清除记忆，恢复 dark">重置</button>
+        </div>
+      </div>
       <div id="SpxFpsHud">显示 30.0  入 28.5</div>
       <div id="SpxCoordHud" hidden></div>
 
@@ -1427,11 +1698,18 @@
         <button class="ghost-btn" type="button" data-popup="width_sample_stop">width_sample</button>
         <button class="ghost-btn" type="button" data-popup="netWidthNeedStart">net_start</button>
         <button class="ghost-btn" type="button" data-popup="netWidthNeedStop">net_stop</button>
+        <button class="ghost-btn" type="button" data-popup="editNeedStop">edit_need_stop</button>
         <button class="ghost-btn" type="button" data-popup="colordiffalarm">colordiff</button>
+        <button class="ghost-btn" type="button" data-popup="exitConfirm">exitConfirm</button>
+        <button class="ghost-btn" type="button" data-popup="finishSheet">finishSheet</button>
         <span class="demo-label">tools</span>
         <button class="ghost-btn" type="button" data-popup="defectAidedSelection">aided</button>
         <button class="ghost-btn" type="button" data-popup="artificalAddDefect">add_defect</button>
         <button class="ghost-btn" type="button" data-popup="artificalAddWidth">add_width</button>
+        <button class="ghost-btn" type="button" data-popup="defectDetail">detail</button>
+        <button class="ghost-btn" type="button" data-popup="defectAdd">defectAdd</button>
+        <button class="ghost-btn" type="button" data-popup="defectEdit">defectEdit</button>
+        <button class="ghost-btn" type="button" data-popup="debug">debug</button>
       </div>
 
     <footer class="bottom" id="SpxBottomHud">
@@ -1521,9 +1799,9 @@
           </button>
         </div>
         <div class="action-row">
-          <button class="ghost-btn act-new" type="button" data-popup="erpNewSheet" data-i18n="new_sheet">New</button>
+          <button class="ghost-btn act-new" type="button" id="spxActNewBtn" data-popup="erpNewSheet" data-i18n="new_sheet">New</button>
           <button class="run-btn" type="button" id="btnRun" data-i18n="start">Start</button>
-          <button class="ghost-btn act-finish" type="button" data-popup="finishSheet" data-i18n="finish_sheet">Finish</button>
+          <button class="ghost-btn act-finish" type="button" id="spxActFinishBtn" data-i18n="finish_sheet">Finish</button>
         </div>
         <div class="progress-wrap" aria-label="progress">
           <div class="progress-fill" id="progressFill"></div>
@@ -1573,15 +1851,17 @@
   <script>
     const I18N = {
       "zh-CN": {
-        check_id: "检验单", lot: "缸号", roll: "卷号", color: "颜色", fabric_name: "布料",
+        check_id: "检验单号", lot: "缸号", roll: "卷号", color: "颜色", fabric_name: "布料名称",
         length: "码长", width: "幅宽", gross_width: "毛幅宽", net_width: "净幅宽",
         speed: "速度", color_diff: "色差", weight: "重量",
         new_sheet: "新建", start: "启动", pause: "暂停", resume: "继续", start_check: "开始", finish_sheet: "结束",
         defect_settings: "疵点设置", records: "检验记录", tension: "张力", unwind: "放卷",
-        map: "疵点地图", list: "疵点列表", fabric_hint: "布料实时画面",
+        defect_map: "疵点地图", defect_list: "疵点列表", map: "疵点地图", list: "疵点列表",
+        fabric_hint: "布料实时画面",
         fp_per100sq: "百平方码扣分",
         add_defect: "新增", edit_defect: "编辑",
-        login: "登录", settings: "设置", about: "关于", exit: "退出",
+        plc: "PLC", camera: "相机", light: "光源", alarm: "报警", width_sensor: "幅宽检测",
+        login: "登录", settings: "设置", about: "关于", exit: "退出", debug: "调试",
         log_playback: "日志回放", log_exit: "退出", log_playing: "开始播放", log_finished: "播放完成",
         log_stopped: "已退出播放", log_hint_ready: "按「启动」播放", log_sim: "演示仿真",
         ok: "通", offline: "断",
@@ -1595,7 +1875,11 @@
         view_show_grid: "显示像素网格", view_fit_width: "适配宽度", view_fit_height: "适配高度",
         view_reset_zoom: "重置缩放",
         fullscreen: "全屏", exit_fullscreen: "退出全屏",
-        run_dir_forward: "前进方向", run_dir_reverse: "后退方向"
+        view_cycle_theme: "切换主题", view_cycle_accent: "切换强调色",
+        theme_dark: "深色", theme_light: "浅色", theme_high_contrast: "高对比度",
+        theme_accent_default: "预设默认",
+        run_dir_forward: "前进方向", run_dir_reverse: "后退方向",
+        theme_title: "V3 主题", theme_preset: "预设", theme_accent: "强调色", theme_reset: "重置"
       },
       en: {
         check_id: "Check ID", lot: "Lot", roll: "Roll", color: "Color", fabric_name: "Fabric",
@@ -1603,10 +1887,12 @@
         speed: "Speed", color_diff: "ΔE", weight: "Weight",
         new_sheet: "New", start: "Start", pause: "Pause", resume: "Resume", start_check: "Begin", finish_sheet: "Finish",
         defect_settings: "Defect Settings", records: "Records", tension: "Tension", unwind: "Unwind",
-        map: "Defect Map", list: "Defect List", fabric_hint: "Fabric Live View",
+        defect_map: "Defect Map", defect_list: "Defect List", map: "Defect Map", list: "Defect List",
+        fabric_hint: "Fabric Live View",
         fp_per100sq: "/100 yd²",
         add_defect: "Add", edit_defect: "Edit",
-        login: "Login", settings: "Settings", about: "About", exit: "Exit",
+        plc: "PLC", camera: "Camera", light: "Light", alarm: "Alarm", width_sensor: "Width sensor",
+        login: "Login", settings: "Settings", about: "About", exit: "Exit", debug: "Debug",
         log_playback: "Playback", log_exit: "Exit", log_playing: "Playing", log_finished: "Playback finished",
         log_stopped: "Playback stopped", log_hint_ready: "Press Start to play", log_sim: "Demo simulation",
         ok: "OK", offline: "OFF",
@@ -1620,7 +1906,11 @@
         view_show_grid: "Show pixel grid", view_fit_width: "Fit width", view_fit_height: "Fit height",
         view_reset_zoom: "Reset zoom",
         fullscreen: "Fullscreen", exit_fullscreen: "Exit fullscreen",
-        run_dir_forward: "Forward", run_dir_reverse: "Reverse"
+        view_cycle_theme: "Cycle theme", view_cycle_accent: "Cycle accent",
+        theme_dark: "Dark", theme_light: "Light", theme_high_contrast: "High contrast",
+        theme_accent_default: "Preset default",
+        run_dir_forward: "Forward", run_dir_reverse: "Reverse",
+        theme_title: "V3 theme", theme_preset: "Preset", theme_accent: "Accent", theme_reset: "Reset"
       },
       "vi-VN": {
         check_id: "Phiếu", lot: "Lô", roll: "Cuộn", color: "Màu", fabric_name: "Vải",
@@ -1721,6 +2011,14 @@
 
     const state = {
       lang: "zh-CN",
+      /** 对齐 SpxUiModel：1 运行 / 2 暂停 / 其它未开检；isStop=物理停机 */
+      machineState: 1,
+      isStop: false,
+      isFinished: 0,
+      isEmptySheet: false,
+      isAdmin: true,
+      selectClothName: "Twill 280GSM",
+      /** 派生：machineState==1 && !isStop（布面动画 / 回放兼容） */
       running: true,
       minimalMode: false,
       isReversal: false,
@@ -1746,17 +2044,18 @@
         DetectEdgeGap: "0",
         DetectEdgeROIHeight: "0",
         DetectEdgeThreshold: "0",
+        // 与 SpxPopupHost::computeGeometry / spacex-api 默认一致（相对中间区 %）
         UI_POPUP_SIZE_LOGIN_W_PCT: 30,
-        UI_POPUP_SIZE_LOGIN_H_PCT: 50,
+        UI_POPUP_SIZE_LOGIN_H_PCT: 60,
         UI_POPUP_SIZE_ABOUT_W_PCT: 40,
         UI_POPUP_SIZE_ABOUT_H_PCT: 70,
-        UI_POPUP_SIZE_SYSMSG_W_PCT: 50,
-        UI_POPUP_SIZE_SYSMSG_H_PCT: 50,
-        UI_POPUP_SIZE_SHEET_W_PCT: 40,
+        UI_POPUP_SIZE_SYSMSG_W_PCT: 40,
+        UI_POPUP_SIZE_SYSMSG_H_PCT: 80,
+        UI_POPUP_SIZE_SHEET_W_PCT: 30,
         UI_POPUP_SIZE_SHEET_H_PCT: 80,
-        UI_POPUP_SIZE_INFO_W_PCT: 60,
+        UI_POPUP_SIZE_INFO_W_PCT: 40,
         UI_POPUP_SIZE_INFO_H_PCT: 60,
-        UI_POPUP_SIZE_SETTINGS_W_PCT: 60,
+        UI_POPUP_SIZE_SETTINGS_W_PCT: 55,
         UI_POPUP_SIZE_SETTINGS_H_PCT: 100,
       },
       colorDiff: 0.42,
@@ -1983,6 +2282,303 @@
       return Math.max(lo, Math.min(hi, n));
     }
 
+    /* ── preview only: V3 主题（与 SpxTheme::palette / cssRootOverride 同规则） ──
+       C++ 侧读 SystemSetting：UI_THEME_PRESET（dark / light / high_contrast）
+       + UI_THEME_ACCENT（#RRGGBB，空则用预设默认），前端弹窗 URL 带 ?spxPreset=&spxAccent=。
+       此处：改 :root CSS 变量 + 按 Qt 同样的字面量替换重写整份样式，覆盖不走 var() 的写法。 */
+    const SPX_THEME_LS = { preset: "spxPreviewThemePreset", accent: "spxPreviewThemeAccent" };
+
+    /** 三套预设令牌，对应 makeDarkPalette / makeLightPalette / makeHighContrastPalette */
+    const SPX_THEME_PRESETS = {
+      dark: {
+        canvas: "#0B0E12", ink: "#C9D0DC", muted: "#8B93A7",
+        ghostSurface: "rgba(201,208,220,0.06)", ghostBorder: "rgba(201,208,220,0.16)",
+        panelBorder: "#2A3140", overlay: "rgba(11,14,18,0.55)", hudPanel: "rgba(14,18,26,0.88)",
+        accent: "#5B8CFF", accentSoft: "rgba(91,140,255,0.18)", progressTrack: "rgba(201,208,220,0.14)",
+        ok: "#3DDC97", warn: "#E0B84A", bad: "#E85A5C",
+      },
+      light: {
+        canvas: "#F4F6FA", ink: "#1A1F2A", muted: "#5A6478",
+        ghostSurface: "rgba(26,31,42,0.04)", ghostBorder: "rgba(26,31,42,0.12)",
+        panelBorder: "#D0D5DE", overlay: "rgba(244,246,250,0.72)", hudPanel: "rgba(255,255,255,0.92)",
+        accent: "#3B6FE8", accentSoft: "rgba(59,111,232,0.16)", progressTrack: "rgba(26,31,42,0.12)",
+        ok: "#1FA971", warn: "#C9971A", bad: "#D64545",
+      },
+      high_contrast: {
+        canvas: "#000000", ink: "#FFFFFF", muted: "#C8CDD8",
+        ghostSurface: "rgba(255,255,255,0.10)", ghostBorder: "rgba(255,255,255,0.36)",
+        panelBorder: "#6A7388", overlay: "rgba(0,0,0,0.55)", hudPanel: "rgba(8,10,14,0.96)",
+        accent: "#7EB0FF", accentSoft: "rgba(126,176,255,0.22)", progressTrack: "rgba(255,255,255,0.22)",
+        ok: "#3DDC97", warn: "#E0B84A", bad: "#E85A5C",
+      },
+    };
+
+    let spxTheme = { preset: "dark", accent: "" };
+    let spxThemeCssSource = null;
+
+    function spxHexRgb(hex) {
+      const m = String(hex || "").trim().replace("#", "");
+      if (m.length !== 6) return null;
+      const n = parseInt(m, 16);
+      if (!Number.isFinite(n)) return null;
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+
+    function spxNormalizePreset(raw) {
+      const v = String(raw || "").trim().toLowerCase();
+      if (v === "light" || v === "day" || v === "white") return "light";
+      if (v === "high_contrast" || v === "high-contrast" || v === "hc" || v === "contrast"
+          || v === "launch" || v === "spacex black" || v === "black")
+        return "high_contrast";
+      // dark / ops / 缺省
+      return "dark";
+    }
+
+    function spxNormalizeAccent(raw) {
+      let v = String(raw || "").trim();
+      if (!v) return "";
+      if (v.charAt(0) !== "#") v = "#" + v;
+      return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : "";
+    }
+
+    /** 复刻 SpxTheme::palette()：预设 → 强调色覆盖 → 派生 panel/ghost/overlay */
+    function spxBuildPalette(presetRaw, accentRaw) {
+      const key = spxNormalizePreset(presetRaw);
+      const p = Object.assign({ preset: key }, SPX_THEME_PRESETS[key]);
+      p.preset = key;
+      const accent = spxNormalizeAccent(accentRaw) || p.accent;
+      const accRgb = spxHexRgb(accent) || [91, 140, 255];
+      p.accent = accent;
+      p.accentRgb = accRgb.join(",");
+      p.accentSoft = `rgba(${p.accentRgb},0.18)`;
+      p.progressFill = accent;
+      p.inkRgb = (spxHexRgb(p.ink) || [201, 208, 220]).join(",");
+      p.okRgb = (spxHexRgb(p.ok) || [61, 220, 151]).join(",");
+      p.warnRgb = (spxHexRgb(p.warn) || [224, 184, 74]).join(",");
+      p.badRgb = (spxHexRgb(p.bad) || [232, 90, 92]).join(",");
+      if (p.preset === "light") {
+        p.panelRgb = "255,255,255";
+      } else if (p.preset === "high_contrast") {
+        p.panelRgb = "8,10,14";
+      } else {
+        const c = spxHexRgb(p.canvas) || [11, 14, 18];
+        const r = Math.min(255, c[0] + 9);
+        const g = Math.min(255, c[1] + 10);
+        const b = Math.min(255, c[2] + 14);
+        p.panelRgb = `${r},${g},${b}`;
+        p.hudPanel = `rgba(${p.panelRgb},0.88)`;
+        p.ghostSurface = `rgba(${p.inkRgb},0.06)`;
+        p.ghostBorder = `rgba(${p.inkRgb},0.16)`;
+        p.progressTrack = `rgba(${p.inkRgb},0.14)`;
+        p.overlay = `rgba(${c.join(",")},0.55)`;
+      }
+      return p;
+    }
+
+    /** 收集页面原始 CSS（style 标签 + 同源 link），跳过本模块注入的覆盖样式 */
+    function spxCollectThemeCss() {
+      const parts = [];
+      let pending = false;
+      document.querySelectorAll("style, link[rel='stylesheet']").forEach((el) => {
+        if (el.id === "spx-theme-css") return;
+        if (el.tagName === "STYLE") {
+          parts.push(el.textContent || "");
+          return;
+        }
+        try {
+          const rules = el.sheet && el.sheet.cssRules;
+          if (!rules || !rules.length) {
+            pending = true;
+            return;
+          }
+          let css = "";
+          for (let i = 0; i < rules.length; i++) css += rules[i].cssText + "\n";
+          parts.push(css);
+        } catch (_) {
+          pending = true;
+        }
+      });
+      return { css: parts.join("\n"), pending };
+    }
+
+    /** 与 SpxTheme::styleSheet() 末尾的字面量替换保持一致（含带空格写法） */
+    function spxRewriteThemeCss(css, p) {
+      // 加左边界断言，避免 "1201,208,220" 一类误匹配
+      return String(css || "")
+        .replace(/(?<![\d.])201,\s*208,\s*220/g, p.inkRgb)
+        .replace(/(?<![\d.])14,\s*18,\s*26/g, p.panelRgb)
+        .replace(/(?<![\d.])91,\s*140,\s*255/g, p.accentRgb)
+        .replace(/(?<![\d.])61,\s*220,\s*151/g, p.okRgb)
+        .replace(/(?<![\d.])224,\s*184,\s*74/g, p.warnRgb)
+        .replace(/(?<![\d.])232,\s*90,\s*92/g, p.badRgb)
+        .replace(/#0b0e12/gi, p.canvas)
+        .replace(/#c9d0dc/gi, p.ink)
+        .replace(/#5b8cff/gi, p.accent)
+        .replace(/#2a3140/gi, p.panelBorder)
+        .replace(/#3ddc97/gi, p.ok)
+        .replace(/#e0b84a/gi, p.warn)
+        .replace(/#e85a5c/gi, p.bad);
+    }
+
+    function spxApplyTheme(theme) {
+      const p = spxBuildPalette(theme.preset, theme.accent);
+      const root = document.documentElement;
+      const vars = {
+        "--space-black": p.canvas,
+        "--spectral": p.ink,
+        "--muted": p.muted,
+        "--ghost-surface": p.ghostSurface,
+        "--ghost-border": p.ghostBorder,
+        "--ghost-border-strong": p.ghostBorder,
+        "--panel-border": p.panelBorder,
+        "--overlay": p.overlay,
+        "--hud-panel": p.hudPanel,
+        "--hud-panel-hover": p.accentSoft,
+        "--accent": p.accent,
+        "--accent-soft": p.accentSoft,
+        "--ok": p.ok,
+        "--warn": p.warn,
+        "--bad": p.bad,
+        "--progress-track": p.progressTrack,
+        "--progress-fill": p.accent,
+        "--ink-rgb": p.inkRgb,
+        "--panel-rgb": p.panelRgb,
+        "--accent-rgb": p.accentRgb,
+        "--ok-rgb": p.okRgb,
+        "--warn-rgb": p.warnRgb,
+        "--bad-rgb": p.badRgb,
+      };
+      Object.keys(vars).forEach((k) => root.style.setProperty(k, vars[k]));
+      root.dataset.spxTheme = p.preset;
+      root.dataset.spxAccent = p.accent;
+      try {
+        root.style.colorScheme = p.preset === "light" ? "light" : "dark";
+      } catch (_) { /* ignore */ }
+
+      if (!spxThemeCssSource) spxThemeCssSource = spxCollectThemeCss();
+      let el = document.getElementById("spx-theme-css");
+      if (!el) {
+        el = document.createElement("style");
+        el.id = "spx-theme-css";
+        document.head.appendChild(el);
+      }
+      el.textContent = spxRewriteThemeCss(spxThemeCssSource.css, p);
+      try {
+        document.body.style.background = p.canvas;
+      } catch (_) { /* ignore */ }
+    }
+
+    function spxSyncThemeUi() {
+      const p = spxBuildPalette(spxTheme.preset, spxTheme.accent);
+      const label = p.preset === "high_contrast" ? "high contrast" : p.preset;
+      const trigger = $("spxViewBtnTheme");
+      if (trigger) trigger.title = `${t("theme_title")} · ${label}`;
+      const meta = $("themePopMeta");
+      if (meta) meta.textContent = label;
+      document.querySelectorAll("#spxThemePop .theme-preset").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.preset === p.preset);
+      });
+      document.querySelectorAll("#spxThemePop .theme-swatch").forEach((btn) => {
+        btn.classList.toggle("active", (btn.dataset.accent || "").toUpperCase() === p.accent);
+      });
+      const picker = $("themeAccentPicker");
+      if (picker) picker.value = p.accent.toLowerCase();
+      const hint = $("themeHint");
+      if (hint) {
+        const presetDefault = (SPX_THEME_PRESETS[p.preset] || {}).accent;
+        hint.textContent =
+          `?spxPreset=${p.preset}` + (p.accent !== presetDefault ? `&spxAccent=${encodeURIComponent(p.accent)}` : "");
+      }
+    }
+
+    function spxSetTheme(preset, accent) {
+      spxTheme = { preset: spxNormalizePreset(preset), accent: spxNormalizeAccent(accent) };
+      spxApplyTheme(spxTheme);
+      try {
+        localStorage.setItem(SPX_THEME_LS.preset, spxTheme.preset);
+        if (spxTheme.accent) localStorage.setItem(SPX_THEME_LS.accent, spxTheme.accent);
+        else localStorage.removeItem(SPX_THEME_LS.accent);
+      } catch (_) { /* ignore */ }
+      spxSyncThemeUi();
+    }
+
+    /** 主题面板：贴在视图条右上方（视图条位置由 layoutStageOverlays 计算） */
+    function spxToggleThemePanel(open) {
+      const pop = $("spxThemePop");
+      const trigger = $("spxViewBtnTheme");
+      if (!pop) return;
+      const want = typeof open === "boolean" ? open : pop.hidden;
+      if (want) {
+        const bar = $("SpxViewToggleBar");
+        const stage = $("SpxStage");
+        if (bar && stage) {
+          const sr = stage.getBoundingClientRect();
+          const br = bar.getBoundingClientRect();
+          pop.style.right = `${Math.max(8, Math.round(sr.right - br.right))}px`;
+          pop.style.bottom = `${Math.max(8, Math.round(sr.bottom - br.top + 6))}px`;
+        }
+      }
+      pop.hidden = !want;
+      if (trigger) trigger.setAttribute("aria-expanded", want ? "true" : "false");
+    }
+
+    function spxBindThemeUi() {
+      const pop = $("spxThemePop");
+      if (!pop) return;
+
+      pop.addEventListener("click", (e) => e.stopPropagation());
+      document.addEventListener("click", () => spxToggleThemePanel(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") spxToggleThemePanel(false);
+      });
+      window.addEventListener("resize", () => {
+        if (!pop.hidden) spxToggleThemePanel(true);
+      });
+
+      pop.querySelectorAll(".theme-preset").forEach((btn) => {
+        btn.addEventListener("click", () => spxSetTheme(btn.dataset.preset, ""));
+      });
+      pop.querySelectorAll(".theme-swatch").forEach((btn) => {
+        btn.addEventListener("click", () => spxSetTheme(spxTheme.preset, btn.dataset.accent));
+      });
+      $("themeAccentPicker")?.addEventListener("input", (e) => {
+        spxSetTheme(spxTheme.preset, e.target.value);
+      });
+      $("btnThemeReset")?.addEventListener("click", () => {
+        // 只清记忆，不回滚 URL 参数（与系统设置里清空 UI_THEME_* 等价）
+        try {
+          localStorage.removeItem(SPX_THEME_LS.preset);
+          localStorage.removeItem(SPX_THEME_LS.accent);
+        } catch (_) { /* ignore */ }
+        spxSetTheme("dark", "");
+      });
+    }
+
+    function spxInitTheme() {
+      const params = new URLSearchParams(location.search);
+      let preset = params.get("spxPreset");
+      let accent = params.get("spxAccent");
+      try {
+        if (preset == null || preset === "") preset = localStorage.getItem(SPX_THEME_LS.preset) || "dark";
+        if (accent == null) accent = localStorage.getItem(SPX_THEME_LS.accent) || "";
+      } catch (_) {
+        preset = preset || "dark";
+        accent = accent || "";
+      }
+      spxTheme = { preset: spxNormalizePreset(preset), accent: spxNormalizeAccent(accent) };
+      spxThemeCssSource = spxCollectThemeCss();
+      spxApplyTheme(spxTheme);
+      spxSyncThemeUi();
+      spxBindThemeUi();
+      // link 样式表尚未解析完时，load 后重采一次再刷
+      window.addEventListener("load", () => {
+        spxThemeCssSource = spxCollectThemeCss();
+        spxApplyTheme(spxTheme);
+      });
+    }
+
+    spxInitTheme();
+
     // 分组：批量 | 侧栏 | 布面层(图片/帧边框/贴标线/布边) | 疵点层 | 标尺/网格 | 适配 | 全屏
     const VIEW_TOGGLE_SPECS = [
       { kind: "action", key: "showAll", i18n: "view_show_all", icon: "showAll" },
@@ -2010,7 +2606,29 @@
       { kind: "action", key: "resetZoom", i18n: "view_reset_zoom", icon: "resetZoom" },
       { kind: "sep" },
       { kind: "fullscreen", key: "fullscreen", i18n: "fullscreen", icon: "fullscreen" },
+      { kind: "sep" },
+      // 对齐 SpxViewToggleBar：主题循环 + 强调色循环；面板仍可长按/二次打开
+      { kind: "theme", key: "theme", i18n: "view_cycle_theme", icon: "theme" },
+      { kind: "accent", key: "accent", i18n: "view_cycle_accent", icon: "accent" },
     ];
+
+    const SPX_ACCENT_CYCLE = ["", "#5B8CFF", "#3DDC97", "#E0B84A", "#E85A5C", "#C77DFF", "#FF8A4A", "#7EB0FF"];
+
+    function nextThemePreset(cur) {
+      if (cur === "light") return "high_contrast";
+      if (cur === "high_contrast") return "dark";
+      return "light";
+    }
+    function nextAccentHex(cur) {
+      const c = String(cur || "").toUpperCase();
+      const i = SPX_ACCENT_CYCLE.findIndex((x) => String(x || "").toUpperCase() === c);
+      return SPX_ACCENT_CYCLE[(i + 1) % SPX_ACCENT_CYCLE.length];
+    }
+    function themeNameKey(preset) {
+      if (preset === "light") return "theme_light";
+      if (preset === "high_contrast") return "theme_high_contrast";
+      return "theme_dark";
+    }
 
     function viewIconSvg(name, active) {
       const o = active ? 0.95 : 0.55;
@@ -2035,6 +2653,8 @@
         fitHeight: `<svg viewBox="0 0 20 20" ${stroke}><rect x="6" y="5" width="8" height="10"/><path d="M10 3 V5 M10 15 V17"/></svg>`,
         resetZoom: `<svg viewBox="0 0 20 20" ${stroke}><rect x="4" y="4" width="12" height="12" rx="1.5"/><path d="M14 8 A4 4 0 1 0 15 11"/><path d="M13 6 L15.5 8 L12 8.5 Z" fill="currentColor"/></svg>`,
         fullscreen: `<svg viewBox="0 0 20 20" ${stroke}><path d="M4 8 V4 H8 M12 4 H16 V8 M16 12 V16 H12 M8 16 H4 V12"/></svg>`,
+        theme: `<svg viewBox="0 0 20 20" ${stroke}><circle cx="10" cy="10" r="7"/><circle cx="7.4" cy="8.2" r="1.2" fill="currentColor"/><circle cx="12" cy="7.4" r="1.2" fill="currentColor"/><circle cx="13.2" cy="11.4" r="1.2" fill="currentColor"/><path d="M10 17c-1.6-1.6-.4-3.4 1.6-3.6"/></svg>`,
+        accent: `<svg viewBox="0 0 20 20" ${stroke}><circle cx="10" cy="10" r="6" fill="var(--accent)" opacity="0.85"/><circle cx="10" cy="10" r="3" fill="none"/></svg>`,
       };
       return icons[name] || "";
     }
@@ -2147,7 +2767,7 @@
       const toggleH = toggles ? (toggles.offsetHeight || 42) : 40;
       const toggleGap = state.minimalMode ? 4 : 8;
       const top = headerH + 8;
-      const bot = bottomH + toggleH + toggleGap + 8;
+      const bot = bottomH + 8;
       const mapW = state.minimalMode ? 28 : spxClamp(Math.floor(sw / 5), 220, 280);
       const listW = state.minimalMode ? 118 : spxClamp(Math.floor(sw / 4), 260, 320);
       const hudH = Math.max(180, sh - top - bot);
@@ -2392,6 +3012,40 @@
           btn.setAttribute("aria-pressed", "false");
           btn.innerHTML = viewIconSvg("fullscreen", false);
           btn.addEventListener("click", () => setMinimalMode(!state.minimalMode));
+        } else if (spec.kind === "theme") {
+          btn.id = "spxViewBtnTheme";
+          btn.setAttribute("data-icon", "theme");
+          btn.setAttribute("aria-haspopup", "dialog");
+          btn.setAttribute("aria-expanded", "false");
+          btn.innerHTML = viewIconSvg("theme", true);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            // 对齐 Qt：单击循环主题；Shift/右键打开面板便于预览调试
+            if (e.shiftKey || e.altKey) {
+              spxToggleThemePanel();
+              return;
+            }
+            const cur = (spxTheme && spxTheme.preset) || "dark";
+            const next = nextThemePreset(cur);
+            spxSetTheme(next, (spxTheme && spxTheme.accent) || "");
+            showToast(`${t("view_cycle_theme")} · ${t(themeNameKey(next))}`);
+          });
+          btn.addEventListener("contextmenu", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            spxToggleThemePanel(true);
+          });
+        } else if (spec.kind === "accent") {
+          btn.id = "spxViewBtnAccent";
+          btn.setAttribute("data-icon", "accent");
+          btn.innerHTML = viewIconSvg("accent", true);
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const cur = (spxTheme && spxTheme.accent) || "";
+            const next = nextAccentHex(cur);
+            spxSetTheme((spxTheme && spxTheme.preset) || "dark", next);
+            showToast(`${t("view_cycle_accent")} · ${next || t("theme_accent_default")}`);
+          });
         }
         bar.appendChild(btn);
       });
@@ -2483,6 +3137,13 @@
         if (!btn) return;
         if (spec.kind === "fullscreen") {
           btn.title = t(state.minimalMode ? "exit_fullscreen" : "fullscreen");
+        } else if (spec.kind === "theme") {
+          const cur = (spxTheme && spxTheme.preset) || "dark";
+          const next = nextThemePreset(cur);
+          btn.title = `${t("view_cycle_theme")} · ${t(themeNameKey(cur))} → ${t(themeNameKey(next))}`;
+        } else if (spec.kind === "accent") {
+          const cur = (spxTheme && spxTheme.accent) || "";
+          btn.title = `${t("view_cycle_accent")} · ${cur || t("theme_accent_default")}`;
         } else {
           btn.title = t(spec.i18n);
         }
@@ -2516,16 +3177,15 @@
       document.querySelectorAll("[data-i18n]").forEach((el) => {
         el.textContent = t(el.getAttribute("data-i18n"));
       });
-      $("mapTitle").textContent = t("map");
-      $("listTitle").textContent = t("list");
+      $("mapTitle").textContent = t("defect_map");
+      $("listTitle").textContent = t("defect_list");
       $("fabricHint").textContent = t("fabric_hint");
-      document.querySelectorAll(".header-right .ghost-btn")[0].textContent = t("login");
-      document.querySelectorAll(".header-right .ghost-btn")[1].textContent = t("settings");
-      document.querySelectorAll(".header-right .ghost-btn")[2].textContent = t("about");
-      $("btnExit").textContent = t("exit");
+      const dbg = $("btnDebug");
+      if (dbg) dbg.hidden = !state.isAdmin;
       updateDeviceChips();
       updateRunBtn();
       applyViewToggleI18n();
+      if (typeof spxSyncThemeUi === "function") spxSyncThemeUi();
       updateRunDirectionHud();
       renderDefects();
       updateLogMeta();
@@ -2548,9 +3208,7 @@
       $("lightVal").title = (state.lang === "zh-CN"
         ? (state.lightAuto ? "自动调光 · 亮度 " : "手动 · 亮度 ")
         : (state.lightAuto ? "Auto light · " : "Manual · ")) + Math.round(state.lightBrightness);
-      const wsLab = $("widthSnsLab");
       const wsVal = $("widthSnsVal");
-      if (wsLab) wsLab.textContent = state.lang === "zh-CN" ? "幅宽传感器" : "Width";
       if (wsVal) {
         wsVal.textContent = widthSns;
         const L = state.plc && state.plc.width_sensor_left;
@@ -2559,18 +3217,40 @@
       }
     }
 
+    /** 对齐 SpxBottomHud::refreshActionButtons */
     function updateRunBtn() {
+      syncRunningFlag();
+      const finished = sheetFinished();
+      const has = sheetHasValid();
+      const sess = sessionActive();
+      const active = activelyRunning();
+      const finishAsStart = !finished && !sess;
+      const newEnabled = finished || !has;
+      const finishEnabled = !finished && ((has && !sess) || sess);
+      const runEnabled = sess;
+
+      const btnNew = $("spxActNewBtn") || document.querySelector(".action-row .act-new");
       const btn = $("btnRun");
-      btn.classList.toggle("running", state.running);
-      btn.textContent = state.running ? t("pause") : t("start");
-      const fin = document.querySelector(".action-row .act-finish");
-      if (fin) {
-        // 未开检=开始(绿)；开检后=结束(红)
-        fin.classList.toggle("as-start", !state.running);
-        fin.textContent = state.running ? t("finish_sheet") : t("start_check");
+      const fin = $("spxActFinishBtn") || document.querySelector(".action-row .act-finish");
+
+      if (btnNew) {
+        btnNew.disabled = !newEnabled;
+        if (!state.minimalMode) btnNew.textContent = t("new_sheet");
       }
+      if (btn) {
+        btn.disabled = !runEnabled;
+        btn.classList.toggle("running", active);
+        btn.textContent = active ? t("pause") : t("start");
+      }
+      if (fin) {
+        fin.disabled = !finishEnabled;
+        fin.classList.toggle("as-start", finishAsStart);
+        fin.textContent = finishAsStart ? t("start_check") : t("finish_sheet");
+      }
+      const cloth = state.selectClothName || sheet.fabric || "-";
+      if ($("defectSettings")) $("defectSettings").textContent = cloth;
       const fab = $("fabric");
-      if (fab) fab.classList.toggle("paused", !state.running || !state.viewFlags.showImage);
+      if (fab) fab.classList.toggle("paused", !active || !state.viewFlags.showImage);
       updateRunDirectionHud();
     }
 
@@ -2824,7 +3504,54 @@
       deFront: 0.40,
       deMid: 0.42,
       deRear: 0.45,
+      isEmptySheet: false,
+      isFinished: 0,
     };
+
+    function sheetHasValid() {
+      return !!(sheet.isEmptySheet || state.isEmptySheet
+        || (sheet.checkId && sheet.checkId !== "-" && String(sheet.checkId).trim()));
+    }
+    function sheetFinished() {
+      return Number(sheet.isFinished != null ? sheet.isFinished : state.isFinished) === 1;
+    }
+    function sessionActive() {
+      return state.machineState === 1 || state.machineState === 2;
+    }
+    function activelyRunning() {
+      return state.machineState === 1 && !state.isStop;
+    }
+    function syncRunningFlag() {
+      state.running = activelyRunning();
+    }
+    function requestStartCheck() {
+      state.machineState = 1;
+      state.isStop = false;
+      sheet.isFinished = 0;
+      state.isFinished = 0;
+      syncRunningFlag();
+      updateRunBtn();
+    }
+    function requestStartStop() {
+      if (!sessionActive()) return;
+      if (activelyRunning()) {
+        state.isStop = true;
+        state.machineState = 2;
+      } else {
+        state.isStop = false;
+        state.machineState = 1;
+      }
+      syncRunningFlag();
+      updateRunBtn();
+    }
+    function requestFinishSheetLocal() {
+      state.machineState = 0;
+      state.isStop = true;
+      sheet.isFinished = 1;
+      state.isFinished = 1;
+      syncRunningFlag();
+      updateRunBtn();
+    }
 
     function readSheetFormInto(target, { resetLength }) {
       const id = document.getElementById("popCheckId");
@@ -2861,7 +3588,9 @@
       $("rollNo").textContent = target.rollNo;
       $("fabricColor").textContent = target.color;
       $("fabricName").textContent = target.fabric;
-      $("defectSettings").textContent = target.fabric;
+      state.selectClothName = target.fabric || state.selectClothName;
+      if ($("defectSettings"))
+        $("defectSettings").textContent = state.selectClothName || target.fabric || "-";
       if (resetLength) state.lengthM = 0;
       renderMetrics();
     }
@@ -2973,8 +3702,11 @@
             }
             return;
           }
-          const btn = document.querySelectorAll(".header-right .ghost-btn")[0];
-          if (btn) btn.textContent = name;
+          state.isAdmin = !!isAdmin;
+          const loginBtn = document.querySelector('.header-right .ghost-btn[data-popup="login"]');
+          if (loginBtn) loginBtn.textContent = name;
+          const dbg = $("btnDebug");
+          if (dbg) dbg.hidden = !state.isAdmin;
           if (msgEl) {
             msgEl.className = "spx-login-msg ok";
             msgEl.textContent = state.lang === "zh-CN" ? "登录成功" : "Login OK";
@@ -3085,6 +3817,14 @@
         }
         if (act === "sheet-create") {
           readSheetFormInto(sheet, { resetLength: true });
+          sheet.isFinished = 0;
+          sheet.isEmptySheet = false;
+          state.isFinished = 0;
+          state.isEmptySheet = false;
+          state.machineState = 0;
+          state.isStop = true;
+          syncRunningFlag();
+          updateRunBtn();
           showToast(t("new_sheet"));
           host.close();
           return;
@@ -3120,19 +3860,30 @@
           return;
         }
         if (act === "finish-yes") {
-          state.running = false;
-          updateRunBtn();
+          requestFinishSheetLocal();
           showToast(t("finish_sheet"));
           host.close();
           return;
         }
+        const pauseSession = () => {
+          state.isStop = true;
+          if (sessionActive()) state.machineState = 2;
+          else state.machineState = 0;
+          syncRunningFlag();
+          updateRunBtn();
+        };
+        const resumeSession = () => {
+          state.machineState = 1;
+          state.isStop = false;
+          syncRunningFlag();
+          updateRunBtn();
+        };
         // slot_show("noclothstop") — Yes=无布 / No=断布 / Cancel 已在 host 关闭
         if (act === "nocloth-yes") {
           const zeroEl = document.getElementById("popNoClothZero");
           state.noClothStopZeroAfter = !!(zeroEl && zeroEl.checked);
           state.isNoClothStop = 1;
-          state.running = false;
-          updateRunBtn();
+          pauseSession();
           showToast(
             state.lang === "zh-CN"
               ? `无布停机${state.noClothStopZeroAfter ? " · 回零" : ""}`
@@ -3144,25 +3895,22 @@
         if (act === "nocloth-no") {
           state.isNoClothStop = 2;
           state.noClothStopZeroAfter = false;
-          state.running = false;
-          updateRunBtn();
+          pauseSession();
           showToast(state.lang === "zh-CN" ? "断布 · 继续检验" : "Broken web · continue");
           host.close();
           return;
         }
         // slot_show("empty_sheet_stop")
         if (act === "empty-sheet-yes") {
-          state.running = false;
-          updateRunBtn();
+          requestFinishSheetLocal();
           showToast(state.lang === "zh-CN" ? "空单完成 · 停止检验" : "Empty sheet finished");
           host.close();
           return;
         }
         // slot_show("noclothstop_clothfinish")
         if (act === "clothfinish-yes") {
-          state.running = false;
           state.isNoClothStop = 0;
-          updateRunBtn();
+          requestFinishSheetLocal();
           showToast(state.lang === "zh-CN" ? "验布完成 · 停止检验单" : "Inspection finished · stop sheet");
           host.close();
           return;
@@ -3175,31 +3923,27 @@
         }
         // slot_show("loop_stop") — Yes 暂停 / No 继续
         if (act === "loop-yes") {
-          state.running = false;
-          updateRunBtn();
+          pauseSession();
           showToast(state.lang === "zh-CN" ? "循环停机 · 已暂停" : "Loop stop · paused");
           host.close();
           return;
         }
         if (act === "loop-no") {
-          state.running = true;
-          updateRunBtn();
+          resumeSession();
           showToast(state.lang === "zh-CN" ? "循环停机 · 继续" : "Loop stop · continue");
           host.close();
           return;
         }
         // slot_show("cloth_finish_stop")
         if (act === "cloth-finish-ok") {
-          state.running = false;
-          updateRunBtn();
+          pauseSession();
           showToast(state.lang === "zh-CN" ? "布尾到位停机" : "Fabric end stop");
           host.close();
           return;
         }
         // slot_show("mid_sample_stop") / width_sample_stop：确定后由操作员再启动
         if (act === "mid-sample-ok" || act === "width-sample-ok") {
-          state.running = false;
-          updateRunBtn();
+          pauseSession();
           showToast(
             act === "mid-sample-ok"
               ? (state.lang === "zh-CN" ? "中段取样 · 待启动" : "Mid sample · await start")
@@ -3211,9 +3955,8 @@
         // slot_show("colordiffalarm")
         if (act === "colordiff-ok") {
           if (state.enableColourDiff) {
-            state.running = false;
+            pauseSession();
             state.alarm = Math.max(1, state.alarm);
-            updateRunBtn();
             renderMetrics();
             showToast(state.lang === "zh-CN" ? "色差报警已确认" : "Color diff acknowledged");
           } else {
@@ -3851,17 +4594,55 @@
       },
     });
 
+    /** 对齐 RealTimeDetectionV3::onOpenPopup 门禁 */
+    function openSpxPopup(key, trigger) {
+      if (!popupHost || !key) return;
+      if (trigger && trigger.disabled) return;
+
+      if (key === "artificalAddWidth") {
+        const has = sheetHasValid();
+        const finished = sheetFinished();
+        const neverStarted = !finished && has && !sessionActive();
+        if (!has || neverStarted) {
+          popupHost.open("netWidthNeedStart", trigger);
+          return;
+        }
+        if (!state.isStop || state.machineState === 1) {
+          popupHost.open("netWidthNeedStop", trigger);
+          return;
+        }
+      }
+
+      if (key === "artificalEditDefect" || key === "defectEdit"
+          || key === "artificalAddDefect" || key === "defectAdd") {
+        if (!state.isStop && state.machineState === 1) {
+          popupHost.open("editNeedStop", trigger);
+          return;
+        }
+        if ((key === "artificalEditDefect" || key === "defectEdit") && !DEFECTS.length) {
+          showToast(state.lang === "zh-CN" ? "无可编辑疵点" : "No defects to edit");
+          return;
+        }
+      }
+
+      if (key === "exitConfirm") {
+        popupHost.open(key, trigger);
+        return;
+      }
+
+      popupHost.open(key, trigger);
+    }
+
     document.querySelectorAll("[data-popup]").forEach((el) => {
       el.addEventListener("click", () => {
         playClickFx(el, 160);
-        popupHost.open(el.getAttribute("data-popup"), el);
+        openSpxPopup(el.getAttribute("data-popup"), el);
       });
     });
 
     $("btnDefectAdd").addEventListener("click", () => {
       playClickFx($("btnDefectAdd"), 160);
-      // 对齐 DefectList::on_ButtonAddClicked → artifical_add_defect（SPX）
-      popupHost.open("artificalAddDefect", $("btnDefectAdd"));
+      openSpxPopup("artificalAddDefect", $("btnDefectAdd"));
     });
     $("btnDefectEdit").addEventListener("click", () => {
       playClickFx($("btnDefectEdit"), 160);
@@ -3869,10 +4650,9 @@
         showToast(state.lang === "zh-CN" ? "请先选择疵点" : "Select a defect first");
         return;
       }
-      // 对齐 DefectList 编辑 → artifical_edit_defect（SPX）
       state.editSelectedId = state.selectedId;
       state.editConfirm = null;
-      popupHost.open("artificalEditDefect", $("btnDefectEdit"));
+      openSpxPopup("artificalEditDefect", $("btnDefectEdit"));
     });
 
     // ── 日志回放（静态文件：./logs/index.js 注册，文件放 ./logs/） ──
@@ -4138,9 +4918,18 @@
         case "minimalMode":
           setMinimalMode(!!(d.on != null ? d.on : d));
           break;
-        case "running":
-          state.running = !!(d.on != null ? d.on : d);
+        case "running": {
+          const on = !!(d.on != null ? d.on : d);
+          if (on) {
+            state.machineState = 1;
+            state.isStop = false;
+          } else {
+            state.isStop = true;
+            if (sessionActive()) state.machineState = 2;
+          }
+          syncRunningFlag();
           break;
+        }
       }
     }
 
@@ -4180,7 +4969,9 @@
       state.alarmMsg = "";
       state.alarmList = [];
       applyPlayState(stateAtTime(0));
-      state.running = true;
+      state.machineState = 1;
+      state.isStop = false;
+      syncRunningFlag();
       applyViewFlags();
       renderPlaybackFrame();
       updateRunBtn();
@@ -4193,7 +4984,9 @@
       playback.paused = false;
       playback.log = null;
       playback.elapsed = 0;
-      state.running = false;
+      state.isStop = true;
+      if (sessionActive()) state.machineState = 2;
+      syncRunningFlag();
       updateRunBtn();
       updateLogMeta();
       if (wasActive && notify) showToast(t("log_stopped"));
@@ -4204,14 +4997,17 @@
       if (playback.paused) {
         playback.paused = false;
         playback.startedAt += Date.now() - playback.pausedAt;
-        state.running = true;
+        state.machineState = 1;
+        state.isStop = false;
         showToast(t("resume"));
       } else {
         playback.paused = true;
         playback.pausedAt = Date.now();
-        state.running = false;
+        state.isStop = true;
+        state.machineState = 2;
         showToast(t("pause"));
       }
+      syncRunningFlag();
       updateRunBtn();
     }
 
@@ -4228,7 +5024,9 @@
       if (playback.elapsed >= playback.durationMs) {
         playback.active = false;
         playback.paused = false;
-        state.running = false;
+        state.isStop = true;
+        state.machineState = 2;
+        syncRunningFlag();
         updateRunBtn();
         updateLogMeta();
         showToast(t("log_finished"));
@@ -4236,6 +5034,7 @@
     }
 
     $("btnRun").addEventListener("click", () => {
+      if ($("btnRun").disabled) return;
       if (!playActFeedback($("btnRun"), 300)) return;
       const log = selectedLogForPlayback();
       if (log) {
@@ -4244,9 +5043,11 @@
         else startPlayback(log);
         return;
       }
-      state.running = !state.running;
-      updateRunBtn();
-      showToast(state.running ? t("start") : t("pause"));
+      // 对齐 SpxBottomHud::onRunClicked：仅开检后可点
+      if (!sessionActive()) return;
+      const pause = activelyRunning();
+      requestStartStop();
+      showToast(pause ? t("pause") : t("start"));
     });
 
     $("btnLogStop")?.addEventListener("click", () => {
@@ -4259,11 +5060,25 @@
     });
 
     document.querySelector(".action-row .act-new")?.addEventListener("click", (e) => {
+      if (e.currentTarget.disabled) {
+        e.stopImmediatePropagation();
+        return;
+      }
       playActFeedback(e.currentTarget, 400);
     }, true);
+
     document.querySelector(".action-row .act-finish")?.addEventListener("click", (e) => {
-      playActFeedback(e.currentTarget, state.running ? 400 : 850);
-    }, true);
+      const fin = e.currentTarget;
+      if (fin.disabled) return;
+      const asStart = fin.classList.contains("as-start");
+      if (!playActFeedback(fin, asStart ? 850 : 400)) return;
+      if (asStart) {
+        requestStartCheck();
+        showToast(t("start_check"));
+        return;
+      }
+      if (sessionActive()) openSpxPopup("finishSheet", fin);
+    });
 
     $("lang").addEventListener("change", (e) => {
       state.lang = e.target.value;
@@ -4271,10 +5086,6 @@
       if (popupHost.activeKey) popupHost.open(popupHost.activeKey, popupHost.triggerEl);
     });
 
-    $("btnExit").addEventListener("click", () => {
-      playClickFx($("btnExit"), 160);
-      showToast(t("exit"));
-    });
     document.querySelectorAll("#SpxHeaderBar .ghost-btn").forEach((el) => {
       el.addEventListener("click", () => playClickFx(el, 160), true);
     });
@@ -4308,6 +5119,10 @@
     initLogPlayback();
     setInterval(playbackTick, 100);
     setInterval(demoTick, 400);
+    // 预览辅助：?themePanel=1 直接展开主题面板（便于截图/演示）
+    if (new URLSearchParams(location.search).get("themePanel") === "1") {
+      requestAnimationFrame(() => spxToggleThemePanel(true));
+    }
   </script>
 </body>
 </html>

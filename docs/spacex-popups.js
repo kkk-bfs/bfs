@@ -1,11 +1,11 @@
 /**
  * CustomUIV3 SpaceX HUD 弹窗 — 字段/交互参考 viewsvue/realtimev3
- * 尺寸分类（与 SpxPopupHost::computeGeometry / UI_POPUP_SIZE_* 对齐）：
- * - 登录/关于：LOGIN 默认 30%×50% 居中
- * - 机台提示：SYSMSG 默认 50%×50% 居中
- * - 检验单新建/编辑：SHEET 默认 40%×80% 居中
- * - 信息弹窗（指标/设备）：INFO 默认 60%×60%，按钮 X 对中
- * - 设置弹窗（调试/设置/疵点设置）：SETTINGS 默认 60%×100%，按钮 X 对中
+ * 尺寸分类（与 SpxPopupHost::computeGeometry / UI_POPUP_SIZE_* 对齐，相对顶底栏之间中间区）：
+ * - 登录：LOGIN 30%×60% 居中；关于：ABOUT 40%×70% 居中
+ * - 机台提示：SYSMSG 40%×80% 居中
+ * - 检验单新建/编辑：SHEET 30%×80% 居中
+ * - 信息弹窗（指标/设备）：INFO 40%×60%，触发钮 X 对中
+ * - 设置弹窗（调试/系统设置/疵点设置/放卷）：SETTINGS 55%×100%，触发钮 X 对中
  * - 工具类：铺满中间区；Left：疵点详情旁挂
  */
 (function (global) {
@@ -40,7 +40,7 @@
     "artificalAddWidth",
   ]);
 
-  /** 系统信息：登录/关于/机台提示 → form → 50%×50% 居中 */
+  /** 系统信息：登录/关于/机台提示 → form（LOGIN/ABOUT/SYSMSG 百分比重） */
   const FORM_KEYS = new Set([
     "login",
     "about",
@@ -56,21 +56,25 @@
     "netWidthNeedStart",
     "netWidthNeedStop",
     "editNeedStop",
+    "exitConfirm",
   ]);
 
-  /** 检验单新建/编辑 → info → 60%×80% 居中 */
+  /** 检验单新建/编辑 → SHEET 30%×80% 居中 */
   const SHEET_EDITOR_KEYS = new Set([
     "erpNewSheet",
     "erpEditSheet",
   ]);
 
-  /** 设置弹窗 → quick + SETTINGS → 60%×100% 中间高（含放卷 PLC） */
+  /** 设置弹窗 → SETTINGS 55%×100%（含放卷 PLC） */
   const SETTINGS_KEYS = new Set([
     "debug",
     "systemSettings",
     "defectSettings",
     "unwind",
   ]);
+
+  /** 全弹窗统一字号阶梯，不再对特定弹窗缩字号 */
+  const DENSE_KEYS = new Set();
 
   /** 兼容旧名：机台提示已并入 FORM_KEYS */
   const INFO_KEYS = FORM_KEYS;
@@ -80,6 +84,20 @@
   const NO_LIVE_REFRESH_KEYS = new Set([
     "login",
     "about",
+    // 结检/机台确认：整页重建会拆掉按钮，导致「确定」要点好几次
+    "finishSheet",
+    "noclothstop",
+    "empty_sheet_stop",
+    "noclothstop_clothfinish",
+    "loop_stop",
+    "cloth_finish_stop",
+    "mid_sample_stop",
+    "width_sample_stop",
+    "colordiffalarm",
+    "netWidthNeedStart",
+    "netWidthNeedStop",
+    "editNeedStop",
+    "exitConfirm",
     "systemSettings",
     "erpNewSheet",
     "erpEditSheet",
@@ -97,6 +115,8 @@
     "artificalEditDefect",
     "artificalAddWidth",
     "defectAidedSelection",
+    // 报警：整页重建会拆掉回零/复位，按下态和点击都会丢
+    "alarm",
   ]);
 
   /** 疵点详情：贴在疵点列表左侧旁 */
@@ -180,6 +200,8 @@
       erpEditSheet: "检验单信息",
       fourPoints: "四分制扣分",
       records: "检验记录",
+      dyeing: "缸报告",
+      runstat: "运行统计",
       defectSettings: "疵点设置",
       debug: "硬件调试",
       finishSheet: "结束检验",
@@ -190,7 +212,7 @@
       artificalAddDefect: "疵点标注工具",
       artificalEditDefect: "疵点编辑",
       artificalAddWidth: "净幅宽测量",
-      widthSensor: "幅宽传感器 · 布边设置",
+      widthSensor: "幅宽检测 · 布边设置",
       noclothstop: "警告",
       empty_sheet_stop: "警告",
       noclothstop_clothfinish: "警告",
@@ -201,6 +223,7 @@
       netWidthNeedStart: "警告",
       netWidthNeedStop: "警告",
       editNeedStop: "警告",
+      exitConfirm: "退出确认",
       colordiffalarm: "颜色差异报警",
     },
     en: {
@@ -224,6 +247,8 @@
       erpEditSheet: "Sheet Info",
       fourPoints: "4-Point Score",
       records: "Records",
+      dyeing: "Dyeing Report",
+      runstat: "Run Statistics",
       defectSettings: "Defect Settings",
       debug: "Hardware Debug",
       finishSheet: "Finish Sheet",
@@ -245,13 +270,55 @@
       netWidthNeedStart: "Warning",
       netWidthNeedStop: "Warning",
       editNeedStop: "Warning",
+      exitConfirm: "Exit",
       colordiffalarm: "Color Diff Alarm",
+    },
+    de: {
+      login: "Anmeldung", about: "Über", plc: "PLC Schnell", camera: "Kamera", light: "Licht", alarm: "Alarm",
+      speed: "Geschwindigkeit", width: "Breite", length: "Länge", colorDiff: "ΔE", tension: "Spannung", weight: "Gewicht",
+      unwind: "PLC-Test", cpu: "CPU · Letzte Std.", gpu: "GPU · Letzte Std.", systemSettings: "Systemeinstellungen",
+      erpNewSheet: "Neuer Prüfauftrag", erpEditSheet: "Auftragsinfo", fourPoints: "4-Punkte-Bewertung", records: "Prüfprotokolle", dyeing: "Färbereibericht", runstat: "Laufstatistik",
+      defectSettings: "Fehlereinstellungen", debug: "Hardware-Debug", finishSheet: "Prüfung beenden", defectDetail: "Fehlerdetails",
+      defectAdd: "Fehler hinzufügen", defectEdit: "Fehler bearbeiten", defectAidedSelection: "Fehler-Auswahlhilfe",
+      artificalAddDefect: "Fehlerkennzeichnung", artificalEditDefect: "Fehler bearbeiten", artificalAddWidth: "Nettobreite messen",
+      widthSensor: "Breitensensor · Kante", noclothstop: "Warnung", empty_sheet_stop: "Warnung", noclothstop_clothfinish: "Warnung",
+      loop_stop: "Warnung", cloth_finish_stop: "Warnung", mid_sample_stop: "Warnung", width_sample_stop: "Warnung",
+      netWidthNeedStart: "Warnung", netWidthNeedStop: "Warnung", editNeedStop: "Warnung", exitConfirm: "Beenden",
+      colordiffalarm: "Farbabweichungsalarm",
+    },
+    pt: {
+      login: "Login", about: "Sobre", plc: "PLC Rápido", camera: "Câmera", light: "Luz", alarm: "Alarme",
+      speed: "Velocidade", width: "Largura", length: "Comprimento", colorDiff: "ΔE", tension: "Tensão", weight: "Peso",
+      unwind: "Teste PLC", cpu: "CPU · Última 1h", gpu: "GPU · Última 1h", systemSettings: "Configurações do sistema",
+      erpNewSheet: "Nova ficha", erpEditSheet: "Info da ficha", fourPoints: "Pontuação 4 pontos", records: "Registros", dyeing: "Relatório de tingimento", runstat: "Estatísticas de operação",
+      defectSettings: "Configuração de defeitos", debug: "Depuração de hardware", finishSheet: "Finalizar inspeção", defectDetail: "Detalhe do defeito",
+      defectAdd: "Adicionar defeito", defectEdit: "Editar defeito", defectAidedSelection: "Seleção assistida de defeito",
+      artificalAddDefect: "Anotação de defeito", artificalEditDefect: "Editar defeito", artificalAddWidth: "Medir largura líquida",
+      widthSensor: "Sensor de largura · Borda", noclothstop: "Aviso", empty_sheet_stop: "Aviso", noclothstop_clothfinish: "Aviso",
+      loop_stop: "Aviso", cloth_finish_stop: "Aviso", mid_sample_stop: "Aviso", width_sample_stop: "Aviso",
+      netWidthNeedStart: "Aviso", netWidthNeedStop: "Aviso", editNeedStop: "Aviso", exitConfirm: "Sair",
+      colordiffalarm: "Alarme de diferença de cor",
+    },
+    vi: {
+      login: "Đăng nhập", about: "Giới thiệu", plc: "PLC nhanh", camera: "Camera", light: "Đèn", alarm: "Cảnh báo",
+      speed: "Tốc độ", width: "Khổ vải", length: "Chiều dài", colorDiff: "ΔE", tension: "Sức căng", weight: "Trọng lượng",
+      unwind: "Kiểm tra PLC", cpu: "CPU · 1 giờ qua", gpu: "GPU · 1 giờ qua", systemSettings: "Cài đặt hệ thống",
+      erpNewSheet: "Phiếu kiểm mới", erpEditSheet: "Thông tin phiếu", fourPoints: "Điểm 4 điểm", records: "Bản ghi", dyeing: "Báo cáo nhuộm", runstat: "Thống kê vận hành",
+      defectSettings: "Cài đặt lỗi vải", debug: "Gỡ lỗi phần cứng", finishSheet: "Kết thúc kiểm", defectDetail: "Chi tiết lỗi",
+      defectAdd: "Thêm lỗi", defectEdit: "Sửa lỗi", defectAidedSelection: "Hỗ trợ chọn lỗi",
+      artificalAddDefect: "Ghi chú lỗi", artificalEditDefect: "Sửa lỗi", artificalAddWidth: "Đo khổ vải thực",
+      widthSensor: "Cảm biến khổ · Mép", noclothstop: "Cảnh báo", empty_sheet_stop: "Cảnh báo", noclothstop_clothfinish: "Cảnh báo",
+      loop_stop: "Cảnh báo", cloth_finish_stop: "Cảnh báo", mid_sample_stop: "Cảnh báo", width_sample_stop: "Cảnh báo",
+      netWidthNeedStart: "Cảnh báo", netWidthNeedStop: "Cảnh báo", editNeedStop: "Cảnh báo", exitConfirm: "Thoát",
+      colordiffalarm: "Cảnh báo lệch màu",
     },
   };
 
   function titleOf(key, lang) {
-    const pack = TITLES[lang] || TITLES.en;
-    return pack[key] || key;
+    const l = String(lang || "").toLowerCase();
+    const code = l.indexOf("zh") === 0 ? "zh-CN" : l.indexOf("de") === 0 ? "de" : l.indexOf("pt") === 0 ? "pt" : l.indexOf("vi") === 0 ? "vi" : "en";
+    const pack = TITLES[code] || TITLES.en;
+    return pack[key] || TITLES.en[key] || key;
   }
 
   function el(tag, cls, html) {
@@ -295,16 +362,31 @@
         if (!n) return "";
         const sel = n === picked ? " active" : "";
         const initial = String(n).trim().charAt(0).toUpperCase() || "?";
-        const no = u.inspectorNo ? `<span class="spx-login-uno">${escapeAttr(u.inspectorNo)}</span>` : "";
+        const no = u.inspectorNo
+          ? `<span class="spx-login-uno">#${escapeAttr(u.inspectorNo)}</span>`
+          : `<span class="spx-login-uno muted">${zh ? "无工号" : "No ID"}</span>`;
         const idAttr = u.id != null && u.id !== "" ? String(u.id) : "";
         const delBtn = idAttr
-          ? `<button type="button" class="spx-login-del" data-act="login-del-ask" data-id="${escapeAttr(idAttr)}" data-user="${escapeAttr(n)}" title="${zh ? "删除" : "Delete"}" aria-label="${zh ? "删除" : "Delete"}">×</button>`
+          ? `<button type="button" class="spx-login-del" data-act="login-del-ask" data-id="${escapeAttr(idAttr)}" data-user="${escapeAttr(n)}" title="${zh ? "删除操作员" : "Delete operator"}" aria-label="${zh ? "删除" : "Delete"}">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6h18" />
+                <path d="M8 6V4h8v2" />
+                <path d="M6 6l1 14h10l1-14" />
+              </svg>
+            </button>`
           : "";
         return `<div class="spx-login-user${sel}" data-act="login-pick-user" data-user="${escapeAttr(n)}" data-id="${escapeAttr(idAttr)}" role="button" tabindex="0">
-          ${delBtn}
           <span class="spx-login-avatar" aria-hidden="true">${escapeAttr(initial)}</span>
-          <span class="spx-login-uname">${n}</span>
-          ${no}
+          <span class="spx-login-meta">
+            <span class="spx-login-uname">${escapeAttr(n)}</span>
+            ${no}
+          </span>
+          <span class="spx-login-check" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+          </span>
+          ${delBtn}
         </div>`;
       })
       .join("");
@@ -334,29 +416,52 @@
     const isAdminNow = !!(ctx.about && ctx.about.isAdmin);
     const curAuth = isAdminNow ? "admin" : "user";
     const picked = curInspector || (users[0] && users[0].name) || "";
-    const status = isAdminNow
-      ? `<div class="spx-login-status is-admin"><span class="spx-login-dot"></span>${zh ? "管理员已登录" : "Admin signed in"}</div>`
+    const statusText = isAdminNow
+      ? (zh ? "管理员已登录" : "Admin signed in")
       : (curInspector
-        ? `<div class="spx-login-status"><span class="spx-login-dot"></span>${zh ? `当前操作员 · ${curInspector}` : `Operator · ${curInspector}`}</div>`
-        : `<div class="spx-login-status is-guest"><span class="spx-login-dot"></span>${zh ? "未登录 · 请选择身份" : "Guest · select identity"}</div>`);
+        ? (zh ? `操作员 · ${curInspector}` : `Operator · ${curInspector}`)
+        : (zh ? "未登录" : "Guest"));
+    const statusClass = isAdminNow ? "is-admin" : (curInspector ? "is-user" : "is-guest");
+    const status = `<div class="spx-login-status ${statusClass}" title="${escapeAttr(statusText)}"><span class="spx-login-dot"></span><span class="spx-login-status-text">${escapeAttr(statusText)}</span></div>`;
     const logoutBtn = isAdminNow
-      ? `<button type="button" class="ghost-btn spx-login-btn" data-act="login-logout">${zh ? "登出" : "Logout"}</button>`
+      ? `<button type="button" class="ghost-btn spx-login-btn" data-act="login-logout">${zh ? "退出登录" : "Logout"}</button>`
       : "";
     return `
       <div class="spx-login ${curAuth === "admin" ? "is-admin" : "is-user"}" id="popLoginRoot">
         <header class="spx-login-hero">
-          <div class="spx-login-mark" aria-hidden="true">B</div>
-          <div class="spx-login-hero-text">
-            <div class="spx-login-brand-row">
-              <div class="spx-login-brand">Bullmer</div>
-              ${status}
+          <div class="spx-login-brand-wrap">
+            <div class="spx-login-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l7 3v5c0 4.6-3 8.6-7 10-4-1.4-7-5.4-7-10V6l7-3z" />
+                <circle cx="12" cy="10.2" r="2.3" />
+                <path d="M8.5 15.8c.9-1.5 2.1-2.2 3.5-2.2s2.6.7 3.5 2.2" />
+              </svg>
             </div>
-            <div class="spx-login-sub">${zh ? "选择身份进入验布台" : "Select identity"}</div>
+            <div class="spx-login-hero-text">
+              <div class="spx-login-brand-row">
+                <span class="spx-login-brand">Bullmer</span>
+                <span class="spx-login-tag">OPS</span>
+              </div>
+              <div class="spx-login-sub">${zh ? "验布控制台 · 身份认证" : "Inspection Console · Access Control"}</div>
+            </div>
           </div>
+          ${status}
         </header>
         <div class="spx-login-seg" role="group" aria-label="${zh ? "登录类型" : "Sign-in type"}">
-          <button type="button" class="spx-login-seg-btn${curAuth !== "admin" ? " active" : ""}" data-act="login-type" data-type="user">${zh ? "操作员" : "Operator"}</button>
-          <button type="button" class="spx-login-seg-btn${curAuth === "admin" ? " active" : ""}" data-act="login-type" data-type="admin">${zh ? "管理员" : "Admin"}</button>
+          <button type="button" class="spx-login-seg-btn${curAuth !== "admin" ? " active" : ""}" data-act="login-type" data-type="user">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 19c1.5-3.2 4-4.8 7-4.8s5.5 1.6 7 4.8" />
+            </svg>
+            <span>${zh ? "操作员" : "Operator"}</span>
+          </button>
+          <button type="button" class="spx-login-seg-btn${curAuth === "admin" ? " active" : ""}" data-act="login-type" data-type="admin">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8.4-7 9.8-4-1.4-7-5.3-7-9.8V6l7-3z" />
+              <path d="M9.5 12l1.8 1.8 3.4-3.6" />
+            </svg>
+            <span>${zh ? "管理员" : "Admin"}</span>
+          </button>
         </div>
         <select id="popLoginType" hidden aria-hidden="true">
           <option value="user" ${curAuth !== "admin" ? "selected" : ""}>${zh ? "操作员" : "Operator"}</option>
@@ -365,14 +470,22 @@
         <div class="spx-login-main">
           <div id="popLoginUserRow" class="spx-login-pane spx-login-pane-user"${curAuth === "admin" ? " hidden" : ""}>
             <div class="spx-login-label-row">
-              <div class="spx-login-label">${zh ? "选择操作员" : "Operator"}</div>
-              <button type="button" class="ghost-btn compact spx-login-add-toggle" data-act="login-add-toggle">${zh ? "+ 新增" : "+ Add"}</button>
+              <div class="spx-login-label-group">
+                <div class="spx-login-label">${zh ? "选择操作员" : "Select Operator"}</div>
+                <span class="spx-login-count" id="popLoginUserCount">${users.length}</span>
+              </div>
+              <button type="button" class="ghost-btn compact spx-login-add-toggle" data-act="login-add-toggle">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>${zh ? "新增操作员" : "New Operator"}</span>
+              </button>
             </div>
             <div class="spx-login-users" id="popLoginUsers">${renderLoginUserChips(users, picked, zh)}</div>
             <select id="popLoginUser" hidden aria-hidden="true">${renderLoginUserOptions(users, picked)}</select>
             <div class="spx-login-add" id="popLoginAdd" hidden>
               <div class="spx-login-add-card">
-                <div class="spx-login-add-title">${zh ? "新增操作员" : "New operator"}</div>
+                <div class="spx-login-add-title">${zh ? "新增操作员" : "New Operator"}</div>
                 <label class="spx-login-add-field">
                   <span>${zh ? "姓名" : "Name"}</span>
                   <input id="popLoginAddName" class="spx-login-add-inp" type="text" data-osk="1" placeholder="${zh ? "请输入姓名" : "Enter name"}" autocomplete="off" />
@@ -389,7 +502,7 @@
             </div>
             <div class="spx-login-confirm" id="popLoginConfirm" hidden>
               <div class="spx-login-confirm-card" role="dialog" aria-modal="true">
-                <div class="spx-login-confirm-title">${zh ? "删除确认" : "Confirm delete"}</div>
+                <div class="spx-login-confirm-title">${zh ? "删除确认" : "Confirm Delete"}</div>
                 <div class="spx-login-confirm-msg" id="popLoginConfirmMsg"></div>
                 <div class="spx-login-confirm-actions">
                   <button type="button" class="ghost-btn" data-act="login-del-cancel">${zh ? "取消" : "Cancel"}</button>
@@ -399,18 +512,49 @@
             </div>
           </div>
           <div id="popLoginPassRow" class="spx-login-pane spx-login-pane-pass"${curAuth === "admin" ? "" : " hidden"}>
-            <div class="spx-login-label">${zh ? "管理员密码" : "Admin password"}</div>
-            <label class="spx-login-pass-wrap">
-              <span class="spx-login-pass-ico" aria-hidden="true"></span>
-              <input id="popLoginPass" class="spx-login-pass" type="password" placeholder="${zh ? "输入密码" : "Enter password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
-            </label>
+            <div class="spx-login-pass-card">
+              <div class="spx-login-pass-head">
+                <div class="spx-login-pass-badge" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </div>
+                <div class="spx-login-pass-head-text">
+                  <div class="spx-login-pass-title">${zh ? "管理员权限验证" : "Admin Verification"}</div>
+                  <p class="spx-login-pass-hint">${zh ? "用于系统参数设置、硬件调试与设备维护" : "For system settings, hardware debug & maintenance"}</p>
+                </div>
+              </div>
+              <div class="spx-login-label">${zh ? "管理员密码" : "Admin Password"}</div>
+              <div class="spx-login-pass-wrap">
+                <svg class="spx-login-pass-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="5" y="11" width="14" height="9" rx="2" />
+                  <path d="M8 11V7.5a4 4 0 0 1 8 0V11" />
+                </svg>
+                <input id="popLoginPass" class="spx-login-pass" type="password" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+                <button type="button" id="popLoginPassEye" class="spx-login-pass-eye" data-act="login-pass-toggle" aria-pressed="false" aria-label="${zh ? "显示密码" : "Show password"}" title="${zh ? "显示密码" : "Show password"}">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-        <div id="popLoginMsg" class="spx-login-msg" aria-live="polite"></div>
-        <div class="spx-actions spx-login-actions">
-          ${logoutBtn}
-          <button type="button" class="run-btn running spx-login-ok" data-act="login-ok">${zh ? "确认登录" : "Sign in"}</button>
-        </div>
+        <footer class="spx-login-foot">
+          <div id="popLoginMsg" class="spx-login-msg" aria-live="polite"></div>
+          <div class="spx-actions spx-login-actions">
+            ${logoutBtn}
+            <button type="button" class="run-btn running spx-login-ok" data-act="login-ok">
+              <span>${zh ? "确认登录" : "Sign In"}</span>
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="M13 6l6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </footer>
       </div>`;
   }
 
@@ -472,13 +616,46 @@
           ${ghostBtn(zh ? "执行统计" : "Run Stats", 'data-act="about-stat"')}
           ${ghostBtn(zh ? "上传数据" : "Upload Data", 'data-act="about-upload"')}
           ${ghostBtn(zh ? "PLC调试" : "PLC Debug", 'data-act="about-plc-debug"')}
-          ${ghostBtn(zh ? "ERP厂家" : "ERP Folder", 'data-act="about-erp-factory"')}
         </div>
       </div>`
       : `<div class="spx-about-footer">
         ${section(zh ? "快捷入口" : "Quick Links")}
         <div class="spx-about-btns">${homeBtn}${logBtn}</div>
       </div>`;
+
+    // 管理员可选择机型；操作员只读展示
+    const projectRow = isAdmin
+      ? `<div class="spx-kv spx-about-serial-row">
+          <span class="spx-k">MachineProject</span>
+          <span class="spx-v spx-about-serial">
+            <span id="aboutMachineProject">${escapeAboutText(machineProject)}</span>
+            <button type="button" class="ghost-btn spx-about-serial-edit" data-act="about-edit-project">${zh ? "选择" : "Select"}</button>
+          </span>
+        </div>`
+      : kv("MachineProject", escapeAboutText(machineProject));
+
+    // 管理员可点「修改」改序列号；操作员只读展示
+    const serialRow = isAdmin
+      ? `<div class="spx-kv spx-about-serial-row">
+          <span class="spx-k">MachineSerial</span>
+          <span class="spx-v spx-about-serial">
+            <span id="aboutMachineSerial">${escapeAboutText(machineSerial)}</span>
+            <button type="button" class="ghost-btn spx-about-serial-edit" data-act="about-edit-serial">${zh ? "修改" : "Edit"}</button>
+          </span>
+        </div>`
+      : kv("MachineSerial", escapeAboutText(machineSerial));
+
+    // 管理员：切换厂家目录 + 从云端更新 erpinterface 文件
+    const erpRow = isAdmin
+      ? `<div class="spx-kv spx-about-serial-row">
+          <span class="spx-k">ERPFactory</span>
+          <span class="spx-v spx-about-serial">
+            <span id="aboutErpFactory">${escapeAboutText(erpFactory)}</span>
+            <button type="button" class="ghost-btn spx-about-serial-edit" data-act="about-erp-factory">${zh ? "切换" : "Switch"}</button>
+            <button type="button" class="ghost-btn spx-about-serial-edit" data-act="about-erp-pull">${zh ? "更新接口" : "Update"}</button>
+          </span>
+        </div>`
+      : kv("ERPFactory", escapeAboutText(erpFactory));
 
     return `
       <div class="spx-about">
@@ -487,9 +664,9 @@
           ${testBanner}
           ${kv("Version", escapeAboutText(version))}
           ${kv("BuildTime", escapeAboutText(`${buildTime}_${gitInfo}`))}
-          ${kv("MachineProject", escapeAboutText(machineProject))}
-          ${kv("MachineSerial", escapeAboutText(machineSerial))}
-          ${kv("ERPFactory", escapeAboutText(erpFactory))}
+          ${projectRow}
+          ${serialRow}
+          ${erpRow}
           ${kv("InstallDate", escapeAboutText(installDate))}
         </div>
         ${notesBlock}
@@ -527,11 +704,20 @@
 
   function buildPlc(ctx) {
     const zh = ctx.lang === "zh-CN";
-    const s = ctx.state;
-    const speed = (Number(s.speed || 0) / 60).toFixed(1);
-    const fabric = Number.isFinite(s.fabricTension) ? s.fabricTension : Math.min(50, Math.round(s.tension || 0));
-    const roll = Number.isFinite(s.rollTension) ? s.rollTension : 20;
-    const swing = Number.isFinite(s.swingAmplitude) ? s.swingAmplitude : 50;
+    const s = ctx.state || {};
+    // 只用快设专用字段（plcFast*）；勿回退 tension/PID 实时值，停机 0 会污染滑条并被误写回 PLC。
+    const speed = Number.isFinite(Number(s.plcFastSpeed))
+      ? Number(s.plcFastSpeed).toFixed(1)
+      : "0.0";
+    const fabric = Number.isFinite(Number(s.plcFastFabric != null ? s.plcFastFabric : s.fabricTension))
+      ? Number(s.plcFastFabric != null ? s.plcFastFabric : s.fabricTension)
+      : 0;
+    const roll = Number.isFinite(Number(s.plcFastRoll != null ? s.plcFastRoll : s.rollTension))
+      ? Number(s.plcFastRoll != null ? s.plcFastRoll : s.rollTension)
+      : 0;
+    const swing = Number.isFinite(Number(s.plcFastSwing != null ? s.plcFastSwing : s.swingAmplitude))
+      ? Number(s.plcFastSwing != null ? s.plcFastSwing : s.swingAmplitude)
+      : 0;
     const undoText = zh ? "撤销" : "Undo";
     return `
       ${section(zh ? "速度与张力" : "Speed & Tension")}
@@ -761,10 +947,10 @@
       <section class="spx-plct-panel label">
         <div class="spx-plct-heading">${zh ? "贴标测试" : "Labelling Test"}</div>
         <div class="spx-plct-panel-body">
-          <div class="spx-plct-xyz" aria-label="${zh ? "当前坐标" : "Current XYZ"}">
-            ${plcRoRow("lblX", zh ? "X坐标" : "X", fmtPlc(st.current_x, "int"))}
-            ${plcRoRow("lblY", zh ? "Y坐标" : "Y", fmtPlc(st.current_y, "int"))}
-            ${plcRoRow("lblZ", zh ? "Z坐标" : "Z", fmtPlc(st.current_z, "int"))}
+          <div class="spx-plct-xyz" aria-label="${zh ? "实时坐标" : "Live XYZ"}">
+            <span class="spx-plct-xyz-item"><span class="spx-plct-xyz-k">X</span><span class="unit-value" data-plct="lblX">${fmtPlc(st.current_x, "int")}</span></span>
+            <span class="spx-plct-xyz-item"><span class="spx-plct-xyz-k">Y</span><span class="unit-value" data-plct="lblY">${fmtPlc(st.current_y, "int")}</span></span>
+            <span class="spx-plct-xyz-item"><span class="spx-plct-xyz-k">Z</span><span class="unit-value" data-plct="lblZ">${fmtPlc(st.current_z, "int")}</span></span>
           </div>
           ${plcParam("plctHalt", zh ? "预设停机坐标" : "Halt coordinate", fmtPlc(st.label_y, "int"), "", applyTxt)}
           ${plcParam("plctLblX", zh ? "贴标X坐标" : "Labelling X", fmtPlc(st.label_x, "int"), "", applyTxt)}
@@ -833,6 +1019,48 @@
             <button type="button" class="ghost-btn compact" data-act="plct-io-close">×</button>
           </div>
           <div class="spx-plct-sub-body io" id="popPlcIoHost"></div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
 
@@ -1253,26 +1481,78 @@
     } else {
       bodyHtml = `<tr><td>-</td><td>-</td><td>${zh ? "当前无报警" : "No alarms"}</td></tr>`;
     }
-    const liveText = list.length
-      ? `${zh ? "当前" : "Now"}（${list.length}）：${esc(
-          ctx.state.alarmMsg || list.map((a) => a.msg).filter(Boolean).join(" · ")
-        )}`
-      : zh
-        ? "当前无报警"
-        : "No alarms";
+    const worst = worstLiveClass();
+    const onlyWarn = worst === "warn";
+    const liveLabel = list.length
+      ? (zh
+          ? (onlyWarn ? `当前共 ${list.length} 项预警` : `当前共 ${list.length} 项报警`)
+          : `${list.length} active ${onlyWarn ? "warning" : "alarm"}${list.length > 1 ? "s" : ""}`)
+      : (zh ? "当前无报警" : "No alarms");
     return `
-      ${section(zh ? "报警列表" : "Alarms")}
-      <p class="spx-msg spx-alarm-live ${worstLiveClass()}">${liveText}</p>
-      <table class="spx-table">
-        <thead><tr><th>${zh ? "类型" : "Type"}</th><th>${zh ? "代码" : "Code"}</th><th>${zh ? "信息" : "Message"}</th></tr></thead>
-        <tbody>${bodyHtml}</tbody>
-      </table>
-      <div class="spx-actions">
-        ${ghostBtn(zh ? "刷新" : "Refresh", 'data-act="alarm-refresh"')}
-        ${ghostBtn(zh ? "复位" : "Reset", 'data-act="alarm-reset" data-cmd="Reset"')}
-        <button type="button" class="ghost-btn danger" data-act="alarm-zero" data-cmd="Zero">${zh ? "回零" : "Zero"}</button>
-      </div>
-      <p class="spx-msg" id="popAlarmMsg"></p>`;
+      <div class="spx-alarm">
+        <div class="spx-alarm-head">
+          <div class="spx-alarm-head-main">
+            <div class="spx-msg spx-alarm-live ${worst}" id="popAlarmLive">
+              <span class="spx-alarm-live-dot" aria-hidden="true"></span>
+              <span>${liveLabel}</span>
+            </div>
+          </div>
+          <div class="spx-alarm-actions">
+            ${ghostBtn(zh ? "刷新" : "Refresh", 'data-act="alarm-refresh"')}
+            ${ghostBtn(zh ? "复位" : "Reset", 'data-act="alarm-reset" data-cmd="Reset"')}
+            <button type="button" class="ghost-btn danger" data-act="alarm-zero" data-cmd="Zero">${zh ? "回零" : "Zero"}</button>
+          </div>
+        </div>
+        <p class="spx-msg spx-alarm-feedback" id="popAlarmMsg" hidden></p>
+        <div class="spx-alarm-table-wrap">
+          <table class="spx-table spx-alarm-table">
+            <thead><tr><th class="col-type">${zh ? "类型" : "Type"}</th><th class="col-code">${zh ? "代码" : "Code"}</th><th>${zh ? "信息" : "Message"}</th></tr></thead>
+            <tbody id="popAlarmBody">${bodyHtml}</tbody>
+          </table>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
   }
 
   function seriesPoints(history, xKey, yKey) {
@@ -1283,12 +1563,13 @@
   }
 
   function buildSvgSeries(points, opts) {
-    const W = 520;
-    const H = 140;
-    const pad = { l: 42, r: 12, t: 10, b: 24 };
+    const W = 560;
+    const H = 168;
+    const pad = { l: 48, r: 14, t: 14, b: 28 };
     const plotW = W - pad.l - pad.r;
     const plotH = H - pad.t - pad.b;
     const empty = !points || points.length < 2;
+    const emptyLabel = opts.emptyLabel || "—";
 
     let minX = 0;
     let maxX = 1;
@@ -1327,45 +1608,49 @@
       const first = points[0];
       const last = points[points.length - 1];
       area =
-        `M${sx(first.x).toFixed(1)},${sy(minY).toFixed(1)} ` +
+        `M${sx(first.x).toFixed(1)},${(pad.t + plotH).toFixed(1)} ` +
         points.map((p) => `L${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ") +
-        ` L${sx(last.x).toFixed(1)},${sy(minY).toFixed(1)} Z`;
+        ` L${sx(last.x).toFixed(1)},${(pad.t + plotH).toFixed(1)} Z`;
     }
 
     const last = empty ? null : points[points.length - 1];
+    const headValue = empty ? "—" : `${fmt(last.y)} · n=${points.length}`;
     return `
       <div class="spx-chart">
         <div class="spx-chart-head">
           <span class="spx-k">${opts.title}</span>
-          <span class="spx-v">${empty ? "—" : `${fmt(last.y)} · n=${points.length}`}</span>
+          <span class="spx-v">${headValue}</span>
         </div>
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${opts.title}">
-          ${[0, 0.5, 1]
-            .map((t) => {
-              const y = pad.t + plotH * (1 - t);
-              return `<line class="spx-chart-grid" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" />`;
-            })
-            .join("")}
-          ${yTicks
-            .map(
-              (v) =>
-                `<text class="spx-chart-axis" x="${pad.l - 6}" y="${sy(v) + 3}" text-anchor="end">${fmt(v)}</text>`
-            )
-            .join("")}
-          ${xTicks
-            .map(
-              (v) =>
-                `<text class="spx-chart-axis" x="${sx(v)}" y="${H - 6}" text-anchor="middle">${fmtX(v)}</text>`
-            )
-            .join("")}
-          ${empty ? "" : `<path class="spx-chart-area" d="${area}" />`}
-          ${empty ? "" : `<path class="spx-chart-line" d="${path}" />`}
-          ${
-            empty
-              ? ""
-              : `<circle class="spx-chart-dot" cx="${sx(last.x).toFixed(1)}" cy="${sy(last.y).toFixed(1)}" r="3" />`
-          }
-        </svg>
+        <div class="spx-chart-plot">
+          <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" aria-label="${opts.title}">
+            ${[0, 0.5, 1]
+              .map((t) => {
+                const y = pad.t + plotH * (1 - t);
+                const cls = t === 0 ? "spx-chart-baseline" : "spx-chart-grid";
+                return `<line class="${cls}" x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" />`;
+              })
+              .join("")}
+            ${yTicks
+              .map(
+                (v) =>
+                  `<text class="spx-chart-axis" x="${pad.l - 8}" y="${sy(v) + 3}" text-anchor="end">${fmt(v)}</text>`
+              )
+              .join("")}
+            ${xTicks
+              .map(
+                (v) =>
+                  `<text class="spx-chart-axis" x="${sx(v)}" y="${H - 8}" text-anchor="middle">${fmtX(v)}</text>`
+              )
+              .join("")}
+            ${empty ? "" : `<path class="spx-chart-area" d="${area}" />`}
+            ${empty ? "" : `<path class="spx-chart-line" d="${path}" />`}
+            ${
+              empty
+                ? `<text class="spx-chart-empty" x="${W / 2}" y="${H / 2}" text-anchor="middle">${emptyLabel}</text>`
+                : `<circle class="spx-chart-dot" cx="${sx(last.x).toFixed(1)}" cy="${sy(last.y).toFixed(1)}" r="3.5" />`
+            }
+          </svg>
+        </div>
         <div class="spx-chart-legend">
           <span><i></i>${opts.xLabel} → ${opts.yLabel}</span>
         </div>
@@ -1501,15 +1786,23 @@
       yLabel: "%",
       fmtX,
       fmtY,
+      emptyLabel: zh ? "暂无性能序列" : "No performance series",
     });
+    const nowVal =
+      temp >= 0
+        ? `${usage.toFixed(0)} % · ${temp.toFixed(0)}°C`
+        : `${usage.toFixed(0)} %`;
 
     return `
-      ${section(titleOf(kind, ctx.lang))}
-      ${kv(zh ? `当前 ${name}` : `${name} now`, `${usage.toFixed(0)} %`)}
-      ${temp >= 0 ? kv(zh ? "温度" : "Temp", `${temp.toFixed(0)}°C`) : ""}
-      ${buildStatRow(zh, stats, "%")}
-      ${kv(zh ? "样本数" : "Samples", String(stats.n))}
-      ${chart}`;
+      <div class="spx-metric">
+        <div class="spx-metric-now">
+          <span class="spx-k">${zh ? `当前 ${name}` : `${name} now`}</span>
+          <span class="spx-v">${nowVal}</span>
+        </div>
+        ${buildStatRow(zh, stats, "%")}
+        <div class="spx-metric-meta">${zh ? "样本" : "Samples"} <b>${stats.n}</b></div>
+        ${chart}
+      </div>`;
   }
 
   function buildMetric(ctx, kind) {
@@ -1642,14 +1935,19 @@
       yLabel: spec.yLabel,
       fmtX,
       fmtY: spec.fmtY,
+      emptyLabel: zh ? "暂无序列数据" : "No series data",
     });
 
     return `
-      ${section(titleOf(kind, ctx.lang))}
-      ${buildStatRow(zh, stats, spec.unit)}
-      ${kv(spec.currentLabel, spec.current)}
-      ${kv(zh ? "样本数" : "Samples", String(stats.n))}
-      ${chart}`;
+      <div class="spx-metric">
+        <div class="spx-metric-now">
+          <span class="spx-k">${spec.currentLabel}</span>
+          <span class="spx-v">${spec.current}</span>
+        </div>
+        ${buildStatRow(zh, stats, spec.unit)}
+        <div class="spx-metric-meta">${zh ? "样本" : "Samples"} <b>${stats.n}</b></div>
+        ${chart}
+      </div>`;
   }
 
   function buildWeight(ctx) {
@@ -1717,7 +2015,10 @@
         if (String(it.key || "").charAt(0) === "_") return next;
         if (Object.prototype.hasOwnProperty.call(m, it.key)) {
           let v = m[it.key];
-          if (it.control === "toggle") v = v === true || v === 1 || v === "1" ? 1 : 0;
+          if (it.control === "toggle") {
+            const s = String(v == null ? "" : v).trim().toLowerCase();
+            v = v === true || v === 1 || s === "1" || s === "true" || s === "yes" || s === "on" ? 1 : 0;
+          }
           next.value = v;
         }
         return next;
@@ -1727,8 +2028,17 @@
 
   function settingsGroups(ctx) {
     const cat = global.SpxSettingsCatalog;
-    const raw = (cat && cat.GROUPS) || global.SPX_SETTINGS_CATALOG || [];
-    const merged = mergeSettingsValues(raw, (ctx && ctx.settingsValues) || {}, (ctx && ctx.lang) || "zh-CN");
+    // 优先热加载的 JSON 目录，否则用生成进 spacex-settings-catalog.js 的 GROUPS
+    const raw =
+      (ctx && Array.isArray(ctx.settingsCatalog) && ctx.settingsCatalog.length && ctx.settingsCatalog) ||
+      (cat && cat.GROUPS) ||
+      global.SPX_SETTINGS_CATALOG ||
+      [];
+    let merged = mergeSettingsValues(raw, (ctx && ctx.settingsValues) || {}, (ctx && ctx.lang) || "zh-CN");
+    // 按 sys_SetValue.IsVisible / DisplayIndex 过滤排序
+    if (cat && typeof cat.applyDbMeta === "function" && ctx && ctx.settingsMeta) {
+      merged = cat.applyDbMeta(merged, ctx.settingsMeta);
+    }
     const isAdmin = !!(ctx && ctx.about && ctx.about.isAdmin);
     const opVisible =
       typeof (cat && cat.isOperatorVisibleKey) === "function"
@@ -1765,10 +2075,24 @@
     return v === true || v === 1 || v === "1";
   }
 
+  function settingsNumberStep(item) {
+    if (item && item.step != null && Number.isFinite(Number(item.step)) && Number(item.step) > 0)
+      return Number(item.step);
+    const raw = String(item && item.value != null ? item.value : "");
+    if (/e/i.test(raw)) return 0.01;
+    const dot = raw.indexOf(".");
+    if (dot >= 0) {
+      const decimals = Math.min(4, Math.max(1, raw.length - dot - 1));
+      return Number(Math.pow(10, -decimals).toFixed(decimals));
+    }
+    return 1;
+  }
+
   function settingsControlHtml(item, zh, groupId) {
     const id = `set_${groupId}_${String(item.key).replace(/[^A-Za-z0-9_]/g, "_")}`;
     const init = item.control === "toggle" ? (settingOn(item.value) ? "1" : "0") : String(item.value == null ? "" : item.value);
-    const keyAttr = ` data-setting-key="${settingAttr(item.key)}" data-setting-control="${item.control || "text"}" data-setting-init="${settingAttr(init)}"`;
+    const remark = settingAttr(zh ? item.labelZh || item.key : item.labelEn || item.key);
+    const keyAttr = ` data-setting-key="${settingAttr(item.key)}" data-setting-control="${item.control || "text"}" data-setting-init="${settingAttr(init)}" data-remark="${remark}"`;
     if (item.control === "toggle") {
       const on = settingOn(item.value);
       return `<label class="spx-switch" title="${zh ? (on ? "开" : "关") : on ? "On" : "Off"}">
@@ -1777,10 +2101,22 @@
       </label>`;
     }
     if (item.control === "number") {
-      return `<input id="${id}"${keyAttr} type="number" step="any" value="${settingAttr(item.value)}" />`;
+      const step = settingsNumberStep(item);
+      const minN = item.min != null ? Number(item.min) : NaN;
+      const maxN = item.max != null ? Number(item.max) : NaN;
+      const minAttr = Number.isFinite(minN) ? ` min="${minN}"` : "";
+      const maxAttr = Number.isFinite(maxN) ? ` max="${maxN}"` : "";
+      const dataMin = Number.isFinite(minN) ? ` data-min="${minN}"` : "";
+      const dataMax = Number.isFinite(maxN) ? ` data-max="${maxN}"` : "";
+      return `<div class="spx-set-step" data-settings-step data-step="${step}"${dataMin}${dataMax}>
+        <button type="button" class="mini-btn spx-set-step-btn" data-act="settings-step" data-delta="-1" tabindex="-1" aria-label="-">-</button>
+        <input id="${id}"${keyAttr} type="number" step="${step}"${minAttr}${maxAttr}
+          value="${settingAttr(item.value)}" inputmode="decimal" data-osk="1" autocomplete="off" />
+        <button type="button" class="mini-btn spx-set-step-btn" data-act="settings-step" data-delta="1" tabindex="-1" aria-label="+">+</button>
+      </div>`;
     }
     if (item.control === "text") {
-      return `<input id="${id}"${keyAttr} type="text" value="${settingAttr(item.value)}" />`;
+      return `<input id="${id}"${keyAttr} type="text" value="${settingAttr(item.value)}" data-osk="1" autocomplete="off" />`;
     }
     if (item.control === "lang") {
       const cur = String(item.value || "zh-CN");
@@ -1802,7 +2138,7 @@
         .join("");
       return `<select id="${id}"${keyAttr}>${opts}</select>`;
     }
-    return `<input id="${id}"${keyAttr} type="text" value="${settingAttr(item.value)}" />`;
+    return `<input id="${id}"${keyAttr} type="text" value="${settingAttr(item.value)}" data-osk="1" autocomplete="off" />`;
   }
 
   function groupSettingSections(group, zh) {
@@ -1821,30 +2157,79 @@
     return `setsec_${groupId}_${index}`;
   }
 
-  function buildSettingsPane(group, zh, active) {
+  function pickSettingDesc(it, lang) {
+    if (!it) return "";
+    const L = String(lang || "zh-CN").replace("_", "-").toLowerCase();
+    const cat = global.SpxSettingsCatalog;
+    const filled =
+      cat && typeof cat.fillDescFallback === "function"
+        ? cat.fillDescFallback(Object.assign({}, it), null)
+        : it;
+    let raw = "";
+    if (L.indexOf("zh") === 0) raw = filled.descZh || "";
+    else if (L.indexOf("vi") === 0) raw = filled.descVi || "";
+    else if (L.indexOf("pt") === 0) raw = filled.descPt || "";
+    else if (L.indexOf("de") === 0) raw = filled.descDe || "";
+    else raw = filled.descEn || "";
+    if (!raw) raw = filled.descEn || filled.descZh || filled.remarkFromDb || "";
+    return String(raw || "").trim();
+  }
+
+  function buildSettingsPane(group, zh, active, lang, activeSecId, selectedRowKey) {
     let lastSec = "";
     let secIndex = -1;
-    const rows = (group.items || [])
-      .map((it) => {
-        const secName = zh ? it.sectionZh || "" : it.sectionEn || "";
-        let head = "";
-        if (secName && secName !== lastSec) {
-          lastSec = secName;
-          secIndex += 1;
-          const sid = settingsSecId(group.id, secIndex);
-          head = `<div class="spx-settings-sec" id="${sid}" data-sec-id="${sid}">${settingAttr(secName)}</div>`;
-        }
-        const label = zh ? it.labelZh : it.labelEn;
-        const keyHtml =
-          it.key && !String(it.key).startsWith("__")
-            ? `<code class="spx-param-key">${settingAttr(it.key)}</code>`
-            : "";
-        return `${head}<div class="spx-settings-row">
-            <div class="spx-settings-meta"><span class="spx-k">${settingAttr(label)}</span>${keyHtml}</div>
+    let currentSid = "";
+    let groupOpen = false;
+    const parts = [];
+    (group.items || []).forEach((it) => {
+      const secName = zh ? it.sectionZh || "" : it.sectionEn || "";
+      if (secName && secName !== lastSec) {
+        if (groupOpen) parts.push("</div>");
+        lastSec = secName;
+        secIndex += 1;
+        currentSid = settingsSecId(group.id, secIndex);
+        const secOn = !!(activeSecId && activeSecId === currentSid);
+        parts.push(
+          `<div class="spx-settings-sec-group${secOn ? " is-sec-active" : ""}" data-sec-group="${currentSid}">` +
+            `<div class="spx-settings-sec${secOn ? " is-active" : ""}" id="${currentSid}" data-sec-id="${currentSid}" data-search="${settingAttr(secName)}">${settingAttr(secName)}</div>`
+        );
+        groupOpen = true;
+      }
+      const label = zh ? it.labelZh : it.labelEn;
+      const rowKey = it && it.key != null ? String(it.key) : "";
+      const rowSelected = !!(selectedRowKey && rowKey && selectedRowKey === rowKey);
+      const keyHtml =
+        rowKey && rowKey.indexOf("__") !== 0
+          ? `<code class="spx-param-key">${settingAttr(rowKey)}</code>`
+          : "";
+      const desc = pickSettingDesc(it, lang);
+      const descHtml = desc
+        ? `<div class="spx-param-desc">${settingAttr(desc)}</div>`
+        : "";
+      const searchBits = [
+        label,
+        it.labelZh,
+        it.labelEn,
+        it.key,
+        desc,
+        it.descZh,
+        it.descEn,
+        it.descVi,
+        it.descPt,
+        it.descDe,
+        secName,
+        it.sectionZh,
+        it.sectionEn,
+      ]
+        .filter(Boolean)
+        .join(" ");
+      parts.push(`<div class="spx-settings-row${rowSelected ? " is-selected" : ""}" data-setting-row-key="${settingAttr(rowKey)}" data-sec-group="${settingAttr(currentSid)}" data-search="${settingAttr(searchBits)}"${rowSelected ? ' aria-selected="true"' : ""}>
+            <div class="spx-settings-meta"><span class="spx-k">${settingAttr(label)}</span>${keyHtml}${descHtml}</div>
             ${settingsControlHtml(it, zh, group.id)}
-          </div>`;
-      })
-      .join("");
+          </div>`);
+    });
+    if (groupOpen) parts.push("</div>");
+    const rows = parts.join("");
     return `<div data-pane="${group.id}" ${active ? "" : "hidden"}>
       ${section(zh ? group.titleZh : group.titleEn)}
       ${rows}
@@ -1881,6 +2266,7 @@
     const catalog = settingsGroups(ctx);
     const prefer = ctx.settingsTabId || "";
     const preferSec = ctx.settingsSecId || "";
+    const searchQ = String(ctx.settingsSearchQ || "");
     const activeId =
       prefer && catalog.some((g) => g.id === prefer)
         ? prefer
@@ -1898,35 +2284,86 @@
           .map((name, i) => {
             const sid = settingsSecId(g.id, i);
             const on = expanded && preferSec === sid;
-            return `<button type="button" class="spx-settings-sub${on ? " active" : ""}" data-act="settings-tab" data-tab="${g.id}" data-sec="${sid}">${settingAttr(name)}</button>`;
+            return `<button type="button" class="spx-settings-sub${on ? " active" : ""}" data-act="settings-tab" data-tab="${g.id}" data-sec="${sid}" data-search="${settingAttr(name)}">${settingAttr(name)}</button>`;
           })
           .join("");
-        return `<div class="spx-settings-nav-group${expanded ? " is-open" : ""}" data-nav-group="${g.id}">
-          <button type="button" class="spx-settings-nav-main${active ? " active" : ""}" data-act="settings-tab" data-tab="${g.id}">${settingAttr(title)}</button>
+        return `<div class="spx-settings-nav-group${expanded ? " is-open" : ""}" data-nav-group="${g.id}" data-search="${settingAttr(title + " " + secs.join(" "))}">
+          <button type="button" class="spx-settings-nav-main${active ? " active" : ""}" data-act="settings-tab" data-tab="${g.id}"><span>${settingAttr(title)}</span><span class="spx-settings-nav-count">${(g.items || []).length}</span></button>
           <div class="spx-settings-nav-subs">${subs}</div>
         </div>`;
       })
       .join("");
-    const panes = catalog.map((g) => buildSettingsPane(g, zh, g.id === activeId)).join("");
+    const panes = catalog.map((g) => buildSettingsPane(g, zh, g.id === activeId, ctx.lang, preferSec, ctx.settingsRowKey || "")).join("");
     let hint = ctx.settingsLoaded
       ? zh
-        ? "已读取高级设置，保存写回 /settings/advanced/set"
-        : "Loaded from advanced settings"
+        ? "已读取系统参数，修改后立即保存"
+        : "Loaded · changes save immediately"
       : zh
-        ? "未读到后端参数，当前为目录默认值"
-        : "Backend values unavailable; showing catalog defaults";
+        ? "未读到系统参数，当前为目录默认值"
+        : "No system values; showing catalog defaults";
     if (!isAdmin) {
       hint = zh
-        ? "操作员模式：仅显示检测设置常用参数（对齐 bfsdetectionsetting）"
-        : "Operator mode: common detection settings only";
+        ? "操作员模式：仅显示检测设置常用参数（修改后立即保存）"
+        : "Operator mode: common detection settings (save on change)";
     }
     return `
-      <div class="spx-settings ${isAdmin ? "is-admin" : "is-operator"}">
-        <aside class="spx-tabs" id="popSettingsTabs">${tabs}</aside>
-        <div class="spx-tab-body" id="popSettingsBody">
-          <p class="spx-msg" id="popSettingsMsg">${hint}</p>
-          ${panes}
-          <div class="spx-actions">${ghostBtn(zh ? "保存" : "Save", 'data-act="settings-save"')}</div>
+      <div class="spx-settings ${isAdmin ? "is-admin" : "is-operator"}${searchQ ? " is-searching" : ""}">
+        <div class="spx-settings-search">
+          <input id="popSettingsSearch" type="search" data-osk="1" autocomplete="off"
+            placeholder="${zh ? "搜索参数名称 / Key / 说明…" : "Search label / key / description…"}"
+            value="${settingAttr(searchQ)}" aria-label="${zh ? "搜索系统参数" : "Search settings"}" />
+          <button type="button" class="ghost-btn compact spx-settings-search-clear" id="popSettingsSearchClear"
+            data-act="settings-search-clear" title="${zh ? "清除" : "Clear"}"${searchQ ? "" : " hidden"}>×</button>
+        </div>
+        <div class="spx-settings-main">
+          <aside class="spx-tabs" id="popSettingsTabs">${tabs}</aside>
+          <div class="spx-tab-body" id="popSettingsBody">
+            <p class="spx-msg" id="popSettingsMsg">${hint}</p>
+            <p class="spx-msg" id="popSettingsSearchEmpty" hidden>${zh ? "无匹配参数" : "No matching settings"}</p>
+            ${panes}
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -1946,6 +2383,48 @@
           <label class="spx-fmr-item"><span>${tags[0]}</span><input id="${idPrefix}Front" type="number" step="${step}" value="${a}" /></label>
           <label class="spx-fmr-item"><span>${tags[1]}</span><input id="${idPrefix}Mid" type="number" step="${step}" value="${b}" /></label>
           <label class="spx-fmr-item"><span>${tags[2]}</span><input id="${idPrefix}Rear" type="number" step="${step}" value="${c}" /></label>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -2108,6 +2587,48 @@
             </table>
           </div>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -2143,6 +2664,7 @@
     FalseDefectCount: "误检数",
     DamagedDefectCount: "破损数",
     ContinuityDefectCount: "连续疵点",
+    DefectTypeCountSummary: "检出疵点",
     WidthAvgCm: "平均幅宽",
     WidthMinCm: "最小幅宽",
     WidthMaxCm: "最大幅宽",
@@ -2191,9 +2713,56 @@
     return (dot >= 0 ? name.slice(dot + 1) : name).trim();
   }
 
+  const RECORDS_FIELD_LABELS_EN = {
+    ID: "ID",
+    IsFinished: "Status",
+    CheckID: "Sheet No.",
+    Conclusion: "Conclusion",
+    ClothName: "Fabric",
+    Color: "Color",
+    OrderSeries: "Style No.",
+    LotNumber: "Lot No.",
+    RollNumber: "Roll No.",
+    Specification: "Spec",
+    Length: "Length",
+    Width: "Width",
+    Customer: "Customer",
+    Source: "Source",
+    StandardName: "Standard",
+    DefectLibraryName: "Defect Library",
+    Inspector: "Inspector",
+    CreateTime: "Created",
+    StartTime: "Start",
+    FinishTime: "Finish",
+    TotalCheckTime: "Total Time",
+    FourPointsScore: "4-Point Score",
+    Remarks: "Remarks",
+    Report: "Report",
+    PrintLabel: "Print",
+    ValidDefectCount: "Valid Defects",
+    MissedDefectCount: "Missed",
+    FalseDefectCount: "False Alarms",
+    DamagedDefectCount: "Damaged",
+    ContinuityDefectCount: "Continuous Defects",
+    DefectTypeCountSummary: "Defect Summary",
+    WidthAvgCm: "Avg Width",
+    WidthMinCm: "Min Width",
+    WidthMaxCm: "Max Width",
+    WidthRangeCm: "Width Range",
+    NetWidthCm: "Net Width",
+    ColorDiffMax: "Max ΔE",
+    ColorDiffAvg: "Avg ΔE",
+    ColorDiffCount: "ΔE Count",
+    FabricBarCode: "Barcode",
+    GrossWeight: "Gross Wt",
+    NetWeight: "Net Wt",
+    PointsPer100SquareMetre: "Pts/100 sq yd",
+    TotalPoints: "Total Points",
+  };
+
   function recordsColLabel(columnName, zh) {
     const suffix = recordsColSuffix(columnName);
-    if (!zh) return suffix || columnName;
+    if (!zh) return RECORDS_FIELD_LABELS_EN[suffix] || suffix || columnName;
     return RECORDS_FIELD_LABELS[suffix] || suffix || columnName;
   }
 
@@ -2201,23 +2770,12 @@
     const lower = String(columnName || "").toLowerCase();
     if (lower.indexOf("inspectionreports.") === 0) return "report";
     if (lower.indexOf("inspectionsheets.") === 0) return "sheet";
-    const agg = {
-      validdefectcount: 1,
-      misseddefectcount: 1,
-      falsedefectcount: 1,
-      damageddefectcount: 1,
-      continuitydefectcount: 1,
-      widthavgcm: 1,
-      widthmincm: 1,
-      widthmaxcm: 1,
-      widthrangecm: 1,
-      widthbelowcount: 1,
-      netwidthcm: 1,
-      colordiffmax: 1,
-      colordiffavg: 1,
-      colordiffcount: 1,
-    };
-    if (agg[recordsColSuffix(columnName).toLowerCase()]) return "aggregate";
+    // 与 Public.h uiRecordAggregates 同步（SpxApi.getAggregateSheetColumns）
+    try {
+      if (typeof SpxApi !== "undefined" && SpxApi.isRecordsAggregateCol &&
+          SpxApi.isRecordsAggregateCol(columnName))
+        return "aggregate";
+    } catch (_) { /* ignore */ }
     return "other";
   }
 
@@ -2296,108 +2854,368 @@
     return String(v);
   }
 
+  const RECORDS_FILTER_ITEMS = [
+    // 默认 6 个筛选项
+    { id: 0, key: "checkid", field: "CheckID", zh: "检验单号", en: "Check ID", isDefault: true },
+    { id: 1, key: "lotnumber", field: "LotNumber", zh: "缸号", en: "Lot", isDefault: true },
+    { id: 2, key: "orderseries", field: "OrderSeries", zh: "款号", en: "Style", isDefault: true },
+    { id: 3, key: "date", field: "StartTime", zh: "日期", en: "Date", isDefault: true, kind: "date" },
+    { id: 4, key: "daterange", field: "StartTime", zh: "日期范围", en: "Date range", isDefault: true, kind: "daterange" },
+    { id: 5, key: "color", field: "Color", zh: "颜色", en: "Color", isDefault: true },
+    // 检验单其他输入时可编辑字段
+    { key: "clothname", field: "ClothName", zh: "布料名称", en: "Fabric" },
+    { key: "rollnumber", field: "RollNumber", zh: "匹号", en: "Roll No." },
+    { key: "specification", field: "Specification", zh: "规格", en: "Spec" },
+    { key: "customer", field: "Customer", zh: "客户", en: "Customer" },
+    { key: "inspector", field: "Inspector", zh: "检验员", en: "Inspector" },
+    { key: "standardname", field: "StandardName", zh: "标准名称", en: "Standard" },
+    { key: "defectlibraryname", field: "DefectLibraryName", zh: "疵点库", en: "Defect Library" },
+    { key: "fabricbarcode", field: "FabricBarCode", zh: "布料条码", en: "Barcode" },
+    { key: "source", field: "Source", zh: "来源", en: "Source" },
+    { key: "remarks", field: "Remarks", zh: "备注", en: "Remarks" },
+    { key: "conclusion", field: "Conclusion", zh: "结论", en: "Conclusion" },
+  ];
+  const RECORDS_DEFAULT_FILTER_KEYS = ["checkid", "lotnumber", "orderseries", "date", "daterange", "color"];
+
+  function getRecordsFilterCatalog(rec) {
+    const out = RECORDS_FILTER_ITEMS.slice();
+    const seen = {};
+    out.forEach((x) => { seen[x.key] = 1; });
+    const extras = rec && Array.isArray(rec.extraFilterKeys) ? rec.extraFilterKeys : [];
+    extras.forEach((raw) => {
+      const fn = String((raw && (raw.FieldName || raw.fieldName || raw.name)) || "").trim();
+      if (!fn) return;
+      const key = fn.toLowerCase();
+      if (seen[key] || key === "starttime") return;
+      seen[key] = 1;
+      const ft = String((raw && (raw.FieldText || raw.fieldText || raw.label)) || "").trim();
+      out.push({
+        key: key,
+        field: fn,
+        zh: ft || recordsColLabel(fn, true) || fn,
+        en: recordsColLabel(fn, false) || ft || fn,
+      });
+    });
+    return out;
+  }
+
+  function parseRecordsFilterCols(raw, catalog) {
+    const list = catalog || RECORDS_FILTER_ITEMS;
+    const tokens = Array.isArray(raw)
+      ? raw
+      : String(raw || "")
+          .split(/[,;\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+    const out = [];
+    const seen = {};
+    tokens.forEach((tok) => {
+      const low = String(tok).toLowerCase();
+      const item = list.find((x) => x.key === low || (x.id != null && String(x.id) === low));
+      if (item && !seen[item.key]) {
+        seen[item.key] = 1;
+        out.push(item.key);
+      }
+    });
+    return out.length ? out : RECORDS_DEFAULT_FILTER_KEYS.slice();
+  }
+
+  function resolveRecordsFilterKey(qt, selectedKeys) {
+    const keys = Array.isArray(selectedKeys) && selectedKeys.length ? selectedKeys : RECORDS_DEFAULT_FILTER_KEYS;
+    if (qt != null && qt !== "") {
+      const low = String(qt).trim().toLowerCase();
+      if (keys.includes(low)) return low;
+      if (/^\d+$/.test(low)) {
+        const mapped = RECORDS_DEFAULT_FILTER_KEYS[Number(low)];
+        if (mapped && keys.includes(mapped)) return mapped;
+      }
+    }
+    return keys[0];
+  }
+
   function buildRecordsColumnSettings(ctx, zh, rec) {
-    const selected = (Array.isArray(rec.draftCols) && rec.draftCols.length
-      ? rec.draftCols
-      : Array.isArray(rec.cols) && rec.cols.length
-        ? rec.cols
-        : RECORDS_DEFAULT_COLS
-    )
-      .map((c) => String(c || "").trim())
-      .filter(Boolean);
-    const available = (Array.isArray(rec.availableCols) && rec.availableCols.length
-      ? rec.availableCols
-      : selected.slice()
-    )
-      .map((c) => String(c || "").trim())
-      .filter(Boolean);
-    const q = String(rec.settingsQuery || "").trim().toLowerCase();
-    const activeIdx = rec.settingsActiveIdx != null ? Number(rec.settingsActiveIdx) : -1;
+    const tab = String(rec.settingsTab || "filter");
+    const tipMap = {
+      filter: zh
+        ? "左侧勾选检验记录页顶部可使用的筛选项，右侧点击选中后调整显示顺序（至少保留 1 项）。"
+        : "Select available filter options on the left and reorder on the right (keep at least 1).",
+      columns: zh
+        ? "左侧勾选字段，右侧调整顺序。前 4 列（编号/状态/单号/结论）固定不可移除。"
+        : "Select on the left, reorder on the right. First 4 columns are fixed.",
+      auto: zh
+        ? "配置定时导出今日验布报告。需开启 IsUploadERPData，并由 erp_upload_autoexport 周期任务执行。"
+        : "Configure scheduled export of today's inspection reports (requires IsUploadERPData & erp_upload_autoexport).",
+    };
 
-    const selectedHtml = selected
-      .map((col, index) => {
-        const locked = index < RECORDS_FIXED_COL_COUNT;
-        const label = recordsColLabel(col, zh);
-        const suffix = recordsColSuffix(col);
-        const src = recordsColSource(col);
-        const active = index === activeIdx ? " active-selected" : "";
-        const lockedCls = locked ? " selected-locked" : "";
-        return `<button type="button" class="spx-rec-col-chip source-${src}${lockedCls}${active}"
-            data-act="rec-col-select" data-index="${index}" data-column="${escapeAttr(col)}"
-            title="${escapeAttr(locked ? (zh ? "前 4 列固定" : "Fixed") : col)}">
-            <span class="field-order">${index + 1}</span>
-            <span class="field-name">${escapeAttr(label)}</span>
-            <span class="field-key">${escapeAttr(suffix)}</span>
-            ${locked ? "" : `<span class="field-remove" data-act="rec-col-remove" data-index="${index}" title="${zh ? "移除" : "Remove"}">×</span>`}
-          </button>`;
-      })
-      .join("");
+    const tabBtn = (id, label) =>
+      `<button type="button" class="ghost-btn compact ${tab === id ? "active" : ""}" data-act="rec-settings-tab" data-tab="${id}">${label}</button>`;
+    const tabsBarHtml = `
+      <div class="spx-rec-settings-tabs">
+        ${tabBtn("filter", zh ? "筛选列配置" : "Filter Columns")}
+        ${tabBtn("columns", zh ? "显示列配置" : "Display Columns")}
+        ${tabBtn("auto", zh ? "自动导出配置" : "Auto Export")}
+      </div>`;
 
-    const availableHtml = available
-      .filter((col) => {
-        if (!q) return true;
-        const label = recordsColLabel(col, true).toLowerCase();
-        const suffix = recordsColSuffix(col).toLowerCase();
-        return label.indexOf(q) >= 0 || suffix.indexOf(q) >= 0 || String(col).toLowerCase().indexOf(q) >= 0;
-      })
-      .map((col) => {
-        const selectedAlready = selected.some((s) => recordsColsMatch(s, col));
-        const lockedSelected =
-          selectedAlready &&
-          selected.findIndex((s) => recordsColsMatch(s, col)) < RECORDS_FIXED_COL_COUNT;
-        const label = recordsColLabel(col, zh);
-        const suffix = recordsColSuffix(col);
-        const src = recordsColSource(col);
-        return `<label class="spx-rec-col-item source-${src}${selectedAlready ? " is-selected" : ""}"
-            data-act="rec-col-toggle" data-column="${escapeAttr(col)}">
-            <input type="checkbox" data-column="${escapeAttr(col)}"
-              ${selectedAlready ? "checked" : ""} ${lockedSelected ? "disabled" : ""} />
-            <span class="col-name">${escapeAttr(label)}</span>
-            <span class="col-key">${escapeAttr(suffix)}</span>
+    let actionsHtml = "";
+    let bodyHtml = "";
+
+    if (tab === "filter") {
+      const catalog = getRecordsFilterCatalog(rec);
+      const draftFilterKeys = parseRecordsFilterCols(
+        Array.isArray(rec.draftFilterCols) && rec.draftFilterCols.length
+          ? rec.draftFilterCols
+          : rec.filterColsRaw,
+        catalog
+      );
+      const activeFIdx = rec.settingsFilterActiveIdx != null ? Number(rec.settingsFilterActiveIdx) : -1;
+      const canMove = activeFIdx >= 0 && activeFIdx < draftFilterKeys.length;
+      actionsHtml = `
+        <button type="button" class="ghost-btn compact" data-act="rec-filter-col-top" ${!canMove || activeFIdx === 0 ? "disabled" : ""}>${zh ? "置顶" : "Top"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-filter-col-up" ${!canMove || activeFIdx === 0 ? "disabled" : ""}>${zh ? "上移" : "Up"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-filter-col-down" ${!canMove || activeFIdx >= draftFilterKeys.length - 1 ? "disabled" : ""}>${zh ? "下移" : "Down"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-filter-col-bottom" ${!canMove || activeFIdx >= draftFilterKeys.length - 1 ? "disabled" : ""}>${zh ? "置底" : "Bottom"}</button>
+        <span class="spx-records-sep"></span>`;
+
+      const filterAvailHtml = catalog.map((item) => {
+        const isSel = draftFilterKeys.includes(item.key);
+        const locked = isSel && draftFilterKeys.length <= 1;
+        return `<label class="spx-rec-col-item${isSel ? " is-selected" : ""}"
+            data-act="rec-filter-col-toggle" data-key="${escapeAttr(item.key)}">
+            <input type="checkbox" data-key="${escapeAttr(item.key)}" ${isSel ? "checked" : ""} ${locked ? "disabled" : ""} />
+            <span class="col-name">${escapeAttr(zh ? item.zh : item.en)}</span>
+            <span class="col-key">${escapeAttr(item.field || item.key)}</span>
           </label>`;
-      })
-      .join("") || `<div class="spx-muted">${zh ? "无匹配字段" : "No fields"}</div>`;
+      }).join("");
+
+      const filterSelHtml = draftFilterKeys
+        .map((key, idx) => {
+          const item = catalog.find((x) => x.key === key);
+          if (!item) return "";
+          const active = idx === activeFIdx ? " active-selected" : "";
+          return `<button type="button" class="spx-rec-col-chip ${item.isDefault ? "source-sheet" : "source-report"}${active}"
+              data-act="rec-filter-col-select" data-index="${idx}" data-key="${escapeAttr(item.key)}">
+              <span class="field-order">${idx + 1}</span>
+              <span class="field-name">${escapeAttr(zh ? item.zh : item.en)}</span>
+              <span class="field-key">${escapeAttr(item.field || item.key)}</span>
+              ${draftFilterKeys.length <= 1 ? "" : `<span class="field-remove" data-act="rec-filter-col-remove" data-index="${idx}" title="${zh ? "移除" : "Remove"}">×</span>`}
+            </button>`;
+        })
+        .join("");
+
+      bodyHtml = `
+        <div class="spx-rec-settings-body">
+          <div class="spx-rec-settings-panel">
+            <div class="spx-rec-settings-panel-h"><span>${zh ? "可选筛选项（默认 + 检验单字段）" : "Available Filters (Default + Sheet)"}</span></div>
+            <div class="spx-rec-col-list">${filterAvailHtml}</div>
+          </div>
+          <div class="spx-rec-settings-panel">
+            <div class="spx-rec-settings-panel-h"><span>${zh ? "已选顺序" : "Selected order"} <b>${draftFilterKeys.length}</b></span></div>
+            <div class="spx-rec-col-selected">${filterSelHtml}</div>
+          </div>
+        </div>`;
+    } else if (tab === "auto") {
+      const autoCfg = Object.assign(
+        { enable: false, path: "", mode: "interval", intervalMin: 15, times: "08:00,12:00,17:00", format: "csv" },
+        rec.draftAutoExport || rec.autoExport || {}
+      );
+      const isFixed = autoCfg.mode === "fixed";
+      bodyHtml = `
+        <div class="spx-rec-auto-body">
+          <div class="spx-rec-auto-form">
+            <div class="spx-rec-auto-row">
+              <span class="spx-rec-auto-k">${zh ? "开启自动导出" : "Enable Auto Export"}</span>
+              <div class="spx-rec-auto-v">${spxSwitch("popRecAutoEnable", !!autoCfg.enable, "", 'data-act="rec-auto-field"')}</div>
+            </div>
+            <div class="spx-rec-auto-row">
+              <label class="spx-rec-auto-k" for="popRecAutoPath">${zh ? "导出目录" : "Export Folder"}</label>
+              <div class="spx-rec-auto-v spx-rec-auto-path">
+                <input id="popRecAutoPath" type="text" value="${escapeAttr(autoCfg.path || "")}" placeholder="${zh ? "留空则使用默认路径" : "Default path if empty"}" data-osk="1" />
+                <button type="button" class="ghost-btn compact" data-act="rec-auto-browse">${zh ? "浏览…" : "Browse…"}</button>
+              </div>
+            </div>
+            <div class="spx-rec-auto-row">
+              <label class="spx-rec-auto-k" for="popRecAutoMode">${zh ? "导出模式" : "Export Mode"}</label>
+              <div class="spx-rec-auto-v">
+                <select id="popRecAutoMode" data-act="rec-auto-mode">
+                  <option value="interval" ${!isFixed ? "selected" : ""}>${zh ? "按间隔" : "Interval"}</option>
+                  <option value="fixed" ${isFixed ? "selected" : ""}>${zh ? "固定时刻" : "Fixed Times"}</option>
+                </select>
+              </div>
+            </div>
+            <div class="spx-rec-auto-row">
+              <label class="spx-rec-auto-k" for="popRecAutoInterval">${zh ? "间隔分钟" : "Interval (min)"}</label>
+              <div class="spx-rec-auto-v spx-rec-auto-inline">
+                <input id="popRecAutoInterval" type="number" min="1" max="1440" value="${Number(autoCfg.intervalMin) || 15}" ${isFixed ? "disabled" : ""} data-osk="1" />
+                <span class="spx-muted">${zh ? "分钟" : "min"}</span>
+              </div>
+            </div>
+            <div class="spx-rec-auto-row">
+              <label class="spx-rec-auto-k" for="popRecAutoTimes">${zh ? "固定时刻" : "Fixed Times"}</label>
+              <div class="spx-rec-auto-v">
+                <input id="popRecAutoTimes" type="text" value="${escapeAttr(autoCfg.times || "08:00,12:00,17:00")}" placeholder="08:00,12:00,17:00" ${!isFixed ? "disabled" : ""} data-osk="1" />
+              </div>
+            </div>
+            <div class="spx-rec-auto-row">
+              <label class="spx-rec-auto-k" for="popRecAutoFormat">${zh ? "文件格式" : "File Format"}</label>
+              <div class="spx-rec-auto-v">
+                <select id="popRecAutoFormat">
+                  <option value="csv" ${autoCfg.format !== "xls" ? "selected" : ""}>CSV</option>
+                  <option value="xls" ${autoCfg.format === "xls" ? "selected" : ""}>XLS</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      const selected = (Array.isArray(rec.draftCols) && rec.draftCols.length
+        ? rec.draftCols
+        : Array.isArray(rec.cols) && rec.cols.length
+          ? rec.cols
+          : RECORDS_DEFAULT_COLS
+      )
+        .map((c) => String(c || "").trim())
+        .filter(Boolean);
+      const available = (Array.isArray(rec.availableCols) && rec.availableCols.length
+        ? rec.availableCols
+        : selected.slice()
+      )
+        .map((c) => String(c || "").trim())
+        .filter(Boolean);
+      const q = String(rec.settingsQuery || "").trim().toLowerCase();
+      const activeIdx = rec.settingsActiveIdx != null ? Number(rec.settingsActiveIdx) : -1;
+
+      actionsHtml = `
+        <button type="button" class="ghost-btn compact" data-act="rec-col-top" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "置顶" : "Top"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-col-up" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "上移" : "Up"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-col-down" ${activeIdx < 0 || activeIdx >= selected.length - 1 || activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "下移" : "Down"}</button>
+        <button type="button" class="ghost-btn compact" data-act="rec-col-bottom" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "置底" : "Bottom"}</button>
+        <span class="spx-records-sep"></span>`;
+
+      const selectedHtml = selected
+        .map((col, index) => {
+          const locked = index < RECORDS_FIXED_COL_COUNT;
+          const label = recordsColLabel(col, zh);
+          const suffix = recordsColSuffix(col);
+          const src = recordsColSource(col);
+          const active = index === activeIdx ? " active-selected" : "";
+          const lockedCls = locked ? " selected-locked" : "";
+          return `<button type="button" class="spx-rec-col-chip source-${src}${lockedCls}${active}"
+              data-act="rec-col-select" data-index="${index}" data-column="${escapeAttr(col)}"
+              title="${escapeAttr(locked ? (zh ? "前 4 列固定" : "Fixed") : col)}">
+              <span class="field-order">${index + 1}</span>
+              <span class="field-name">${escapeAttr(label)}</span>
+              <span class="field-key">${escapeAttr(suffix)}</span>
+              ${locked ? "" : `<span class="field-remove" data-act="rec-col-remove" data-index="${index}" title="${zh ? "移除" : "Remove"}">×</span>`}
+            </button>`;
+        })
+        .join("");
+
+      const availableHtml = available
+        .filter((col) => {
+          if (!q) return true;
+          const label = recordsColLabel(col, true).toLowerCase();
+          const suffix = recordsColSuffix(col).toLowerCase();
+          return label.indexOf(q) >= 0 || suffix.indexOf(q) >= 0 || String(col).toLowerCase().indexOf(q) >= 0;
+        })
+        .map((col) => {
+          const selectedAlready = selected.some((s) => recordsColsMatch(s, col));
+          const lockedSelected =
+            selectedAlready &&
+            selected.findIndex((s) => recordsColsMatch(s, col)) < RECORDS_FIXED_COL_COUNT;
+          const label = recordsColLabel(col, zh);
+          const suffix = recordsColSuffix(col);
+          const src = recordsColSource(col);
+          return `<label class="spx-rec-col-item source-${src}${selectedAlready ? " is-selected" : ""}"
+              data-act="rec-col-toggle" data-column="${escapeAttr(col)}">
+              <input type="checkbox" data-column="${escapeAttr(col)}"
+                ${selectedAlready ? "checked" : ""} ${lockedSelected ? "disabled" : ""} />
+              <span class="col-name">${escapeAttr(label)}</span>
+              <span class="col-key">${escapeAttr(suffix)}</span>
+            </label>`;
+        })
+        .join("") || `<div class="spx-muted">${zh ? "无匹配字段" : "No fields"}</div>`;
+
+      bodyHtml = `
+        <div class="spx-rec-settings-body">
+          <div class="spx-rec-settings-panel">
+            <div class="spx-rec-settings-panel-h">
+              <span>${zh ? "可选字段" : "Available"}</span>
+              <input id="popRecColSearch" type="text" value="${escapeAttr(rec.settingsQuery || "")}"
+                placeholder="${zh ? "搜索字段" : "Search"}" data-osk="1" data-act="rec-col-search" />
+            </div>
+            <div class="spx-rec-col-list" id="popRecColAvailable">${availableHtml}</div>
+          </div>
+          <div class="spx-rec-settings-panel">
+            <div class="spx-rec-settings-panel-h">
+              <span>${zh ? "已选顺序" : "Selected order"} <b>${selected.length}</b></span>
+            </div>
+            <div class="spx-rec-col-selected" id="popRecColSelected">${selectedHtml ||
+              `<div class="spx-muted">${zh ? "暂无已选字段" : "No columns"}</div>`}</div>
+          </div>
+        </div>`;
+    }
 
     return `
       <div class="spx-rec-settings-modal active" id="popRecSettings">
         <div class="spx-rec-settings-mask" data-act="rec-col-close" title="${zh ? "关闭" : "Close"}"></div>
-        <div class="spx-rec-settings-card" role="dialog" aria-modal="true" aria-label="${zh ? "列显示设置" : "Column settings"}">
+        <div class="spx-rec-settings-card" role="dialog" aria-modal="true" aria-label="${zh ? "检验记录设置" : "Records Settings"}">
           <div class="spx-rec-settings-head">
             <div>
-              <div class="spx-rec-settings-title">${zh ? "列显示设置" : "Column settings"}</div>
-              <div class="spx-rec-settings-tip">${zh
-                ? "左侧勾选字段，右侧调整顺序。前 4 列（编号/状态/单号/结论）固定不可移除。"
-                : "Select on the left, reorder on the right. First 4 columns are fixed."}</div>
+              <div class="spx-rec-settings-title">${zh ? "检验记录设置" : "Records Settings"}</div>
+              <div class="spx-rec-settings-tip">${tipMap[tab] || tipMap.columns}</div>
             </div>
             <button type="button" class="spx-rec-settings-x" data-act="rec-col-close" title="${zh ? "关闭" : "Close"}">&times;</button>
           </div>
+          ${tabsBarHtml}
           <div class="spx-rec-settings-actions">
-            <button type="button" class="ghost-btn compact" data-act="rec-col-top" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "置顶" : "Top"}</button>
-            <button type="button" class="ghost-btn compact" data-act="rec-col-up" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "上移" : "Up"}</button>
-            <button type="button" class="ghost-btn compact" data-act="rec-col-down" ${activeIdx < 0 || activeIdx >= selected.length - 1 || activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "下移" : "Down"}</button>
-            <button type="button" class="ghost-btn compact" data-act="rec-col-bottom" ${activeIdx < RECORDS_FIXED_COL_COUNT ? "disabled" : ""}>${zh ? "置底" : "Bottom"}</button>
-            <span class="spx-records-sep"></span>
-            <button type="button" class="ghost-btn compact" data-act="rec-col-save">${zh ? "保存" : "Save"}</button>
+            ${actionsHtml}
+            <button type="button" class="ghost-btn compact primary" data-act="rec-col-save">${zh ? "保存" : "Save"}</button>
             <button type="button" class="ghost-btn compact" data-act="rec-col-close">${zh ? "取消" : "Cancel"}</button>
           </div>
-          <div class="spx-rec-settings-body">
-            <div class="spx-rec-settings-panel">
-              <div class="spx-rec-settings-panel-h">
-                <span>${zh ? "可选字段" : "Available"}</span>
-                <input id="popRecColSearch" type="text" value="${escapeAttr(rec.settingsQuery || "")}"
-                  placeholder="${zh ? "搜索字段" : "Search"}" data-osk="1" data-act="rec-col-search" />
+          ${bodyHtml}
+          <p class="spx-msg" id="popRecColMsg"></p>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
               </div>
-              <div class="spx-rec-col-list" id="popRecColAvailable">${availableHtml}</div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
             </div>
-            <div class="spx-rec-settings-panel">
-              <div class="spx-rec-settings-panel-h">
-                <span>${zh ? "已选顺序" : "Selected order"} <b>${selected.length}</b></span>
-              </div>
-              <div class="spx-rec-col-selected" id="popRecColSelected">${selectedHtml ||
-                `<div class="spx-muted">${zh ? "暂无已选字段" : "No columns"}</div>`}</div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
             </div>
           </div>
-          <p class="spx-msg" id="popRecColMsg"></p>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -2418,19 +3236,44 @@
 
   function recordsPanelFrameUrl(rec, panel, lang) {
     const api = global.SpxApi;
+    const preset =
+      (typeof document !== "undefined" &&
+        document.documentElement &&
+        document.documentElement.getAttribute("data-spx-theme")) ||
+      "dark";
+    let accent = "";
+    try {
+      accent = new URLSearchParams(location.search).get("spxAccent") || "";
+    } catch (_) { /* ignore */ }
+    const themeQs =
+      "embedded=1&lang=" +
+      encodeURIComponent(lang || "zh-CN") +
+      "&spxPreset=" +
+      encodeURIComponent(preset) +
+      (accent ? "&spxAccent=" + encodeURIComponent(accent) : "");
+    const inPopupsDir =
+      typeof location !== "undefined" && /\/popups\/[^/]*$/i.test(location.pathname || "");
+    const localPrefix = inPopupsDir ? "" : "popups/";
+
     if (panel === "dyeing") {
-      const raw = (rec && rec.dyeingUrl) || "http://localhost:1234/views/bfslotreport";
+      const raw = String((rec && rec.dyeingUrl) || "").trim();
+      if (!raw || /\/bfslotreport(?:\.html)?(?:[?#]|$)/i.test(raw)) {
+        return `${localPrefix}dyeing.html?${themeQs}`;
+      }
       if (api && typeof api.resolveRecordsPanelUrl === "function") {
         return api.resolveRecordsPanelUrl(raw, "/views/bfslotreport", lang, "embedded=1&theme=spx");
       }
-      return String(raw);
+      return raw;
     }
     if (panel === "runstat") {
-      const raw = (rec && rec.runStatUrl) || "http://localhost:1234/views/bfsrunstat";
+      const raw = String((rec && rec.runStatUrl) || "").trim();
+      if (!raw || /\/bfsrunstat(?:\.html)?(?:[?#]|$)/i.test(raw)) {
+        return `${localPrefix}runstat.html?${themeQs}`;
+      }
       if (api && typeof api.resolveRecordsPanelUrl === "function") {
         return api.resolveRecordsPanelUrl(raw, "/views/bfsrunstat", lang, "theme=spx");
       }
-      return String(raw);
+      return raw;
     }
     return "";
   }
@@ -2446,7 +3289,10 @@
     if (panel === "runstat" && !enableRunStat) panel = "sheets";
     const showPanelTabs = enableDyeing || enableRunStat;
     const filter = rec.filter != null ? Number(rec.filter) : 0; // 0全部 1已检 2未检
-    const queryType = rec.queryType != null ? Number(rec.queryType) : 0;
+    const filterCatalog = getRecordsFilterCatalog(rec);
+    const filterKeys = parseRecordsFilterCols(rec.filterColsRaw, filterCatalog);
+    const queryKey = resolveRecordsFilterKey(rec.queryType, filterKeys);
+    const activeFilterItem = filterCatalog.find((x) => x.key === queryKey) || filterCatalog[0];
     const queryValue = rec.queryValue != null ? String(rec.queryValue) : "";
     const page = Math.max(1, Number(rec.page) || 1);
     const pageSize = calcRecordsPageSize(rec);
@@ -2464,19 +3310,20 @@
     else if (filter === 2) filtered = allRows.filter((r) => !r.finished);
 
     const q = queryValue.trim().toLowerCase();
-    if (q) {
+    if (q && queryKey !== "date" && queryKey !== "daterange") {
       filtered = filtered.filter((r) => {
-        if (queryType === 0) return String(r.checkId).toLowerCase().includes(q);
-        if (queryType === 1) return String(r.lot).toLowerCase().includes(q);
-        if (queryType === 2) return String(r.style).toLowerCase().includes(q);
-        if (queryType === 5) return String(r.color).toLowerCase().includes(q);
-        return true;
+        if (queryKey === "checkid") return String(r.checkId || "").toLowerCase().includes(q);
+        if (queryKey === "lotnumber") return String(r.lot || "").toLowerCase().includes(q);
+        if (queryKey === "orderseries") return String(r.style || "").toLowerCase().includes(q);
+        if (queryKey === "color") return String(r.color || "").toLowerCase().includes(q);
+        const fieldName = activeFilterItem && activeFilterItem.field ? activeFilterItem.field : queryKey;
+        return String(recordsFieldValue(r, fieldName) || "").toLowerCase().includes(q);
       });
     }
-    if (queryType === 3 && rec.queryDate) {
+    if (queryKey === "date" && rec.queryDate) {
       filtered = filtered.filter((r) => String(r.createDate) === String(rec.queryDate));
     }
-    if (queryType === 4 && rec.queryDate && rec.queryDate2) {
+    if (queryKey === "daterange" && rec.queryDate && rec.queryDate2) {
       filtered = filtered.filter((r) => r.createDate >= rec.queryDate && r.createDate <= rec.queryDate2);
     }
 
@@ -2499,19 +3346,14 @@
     const tab = (id, label) =>
       `<button type="button" class="ghost-btn compact ${filter === id ? "active" : ""}" data-act="rec-filter" data-filter="${id}">${label}</button>`;
 
-    const showDate = queryType === 3 || queryType === 4;
-    const showDate2 = queryType === 4;
-    const showValue = queryType !== 3 && queryType !== 4;
+    const showDate = queryKey === "date" || queryKey === "daterange";
+    const showDate2 = queryKey === "daterange";
+    const showValue = !showDate;
 
-    const queryOpts = [
-      [0, zh ? "检验单号" : "Check ID"],
-      [1, zh ? "缸号" : "Lot"],
-      [2, zh ? "款号" : "Style"],
-      [3, zh ? "日期" : "Date"],
-      [4, zh ? "日期范围" : "Date range"],
-      [5, zh ? "颜色" : "Color"],
-    ]
-      .map(([v, lab]) => `<option value="${v}" ${queryType === v ? "selected" : ""}>${lab}</option>`)
+    const queryOpts = filterKeys
+      .map((key) => filterCatalog.find((x) => x.key === key))
+      .filter(Boolean)
+      .map((item) => `<option value="${escapeAttr(item.key)}" ${queryKey === item.key ? "selected" : ""}>${escapeAttr(zh ? item.zh : item.en)}</option>`)
       .join("");
 
     const headCells = displayCols
@@ -2634,6 +3476,26 @@
           </div>`
       : "";
 
+    const pdfModal = rec.pdfModal && rec.pdfModal.url ? rec.pdfModal : null;
+    const pdfModalHtml = pdfModal
+      ? `
+      <div class="spx-rec-pdf-modal active" id="popRecPdfModal">
+        <div class="spx-rec-pdf-mask" data-act="rec-pdf-close" title="${zh ? "关闭" : "Close"}"></div>
+        <div class="spx-rec-pdf-card" role="dialog" aria-modal="true" aria-label="${zh ? "检验报告" : "Inspection Report"}">
+          <div class="spx-rec-pdf-head">
+            <div class="spx-rec-pdf-title">${zh ? "检验报告" : "Inspection Report"}${pdfModal.checkId ? ` <span class="mono">${escapeAttr(pdfModal.checkId)}</span>` : ""}</div>
+            <div class="spx-rec-pdf-actions">
+              <button type="button" class="ghost-btn compact" data-act="rec-pdf-external" data-url="${escapeAttr(pdfModal.url)}" data-checkid="${escapeAttr(pdfModal.checkId || "")}">${zh ? "外部打开" : "Open External"}</button>
+              <button type="button" class="spx-rec-settings-x" data-act="rec-pdf-close" title="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+          </div>
+          <div class="spx-rec-pdf-body">
+            <iframe class="spx-rec-pdf-frame" src="${escapeAttr(pdfModal.url)}" title="${escapeAttr(pdfModal.checkId || "PDF")}"></iframe>
+          </div>
+        </div>
+      </div>`
+      : "";
+
     return `
       <div class="spx-records${settingsOpen ? " is-settings" : ""}${showPanelTabs ? " has-panel-tabs" : ""}" data-panel="${panel}">
         ${panelTabsHtml}
@@ -2641,6 +3503,322 @@
         ${dyeingPane}
         ${runStatPane}
         ${settingsOpen ? buildRecordsColumnSettings(ctx, zh, rec) : ""}
+        ${pdfModalHtml}
+      </div>`;
+  }
+
+  /** 缸报告（原 bfslotreport.html）：左侧条件筛选+缸号列表，右侧 KPI+基础信息+缺陷统计+卷统计 */
+  function buildDyeing(ctx) {
+    const zh = ctx.lang === "zh-CN";
+    const st = (ctx.state && ctx.state.dyeingUi) || {};
+    const lots = Array.isArray(st.lots) ? st.lots : [];
+    const selectedVat = String(st.selectedVat || "");
+    const d = st.detail || null;
+    const fmtRoll = (r) => {
+      const s = String(r || "").trim();
+      return !s || s === "(未填写)" ? (zh ? "未填写" : "Unspecified") : s;
+    };
+
+    const lotListHtml = st.loadingLots
+      ? `<div class="spx-muted spx-dyeing-empty">${zh ? "加载中…" : "Loading…"}</div>`
+      : st.error
+        ? `<div class="spx-muted spx-dyeing-empty">${escapeAttr(st.error)}</div>`
+        : lots.length
+          ? lots
+              .map((item) => {
+                const active = item.vatNo === selectedVat ? " active" : "";
+                return `<button type="button" class="spx-dyeing-item${active}" data-act="dyeing-select" data-vat="${escapeAttr(item.vatNo)}">
+                  <div class="spx-dyeing-item-title mono">${escapeAttr(item.vatNo)}</div>
+                  <div class="spx-dyeing-item-meta">${escapeAttr(item.inspectDate || "—")} · ${escapeAttr(item.fabricName || "—")} · ${escapeAttr(item.color || "—")}</div>
+                </button>`;
+              })
+              .join("")
+          : `<div class="spx-muted spx-dyeing-empty">${zh ? "未找到符合条件的缸号数据" : "No matching lot records"}</div>`;
+
+    const kpiLen = d ? Number(d.totalLength || 0).toFixed(0) : "—";
+    const kpiDef = d ? Number(d.defectCount || 0).toFixed(0) : "—";
+    const kpiPass = d ? `${Number(d.passRate || 0).toFixed(1)}%` : "—";
+    const kpiScore = d ? Number(d.scorePer100m || 0).toFixed(2) : "—";
+
+    const baseRowsHtml = d
+      ? [
+          [zh ? "缸号" : "Lot No.", d.vatNo || "—"],
+          [zh ? "验布日期" : "Date", d.inspectDate || "—"],
+          [zh ? "布料名称" : "Fabric", d.fabricName || "—"],
+          [zh ? "颜色" : "Color", d.color || "—"],
+          [zh ? "机台号" : "Machine", d.machineNo || "—"],
+        ]
+          .map(([k, v]) => `<tr><th>${escapeAttr(k)}</th><td>${escapeAttr(v)}</td></tr>`)
+          .join("")
+      : `<tr><td colspan="2" class="spx-muted">${zh ? "暂无数据" : "No data"}</td></tr>`;
+
+    const defects = d && Array.isArray(d.defects) ? d.defects : [];
+    const defTotal = defects.reduce((s, x) => s + Number(x.count || 0), 0) || 1;
+    const defRowsHtml = defects.length
+      ? defects
+          .map((x) => {
+            const cnt = Number(x.count || 0);
+            const pct = ((cnt * 100) / defTotal).toFixed(1) + "%";
+            const tag = Number(x.type) > 0 ? ` (${zh ? "类型" : "Type"}: ${x.type})` : "";
+            return `<tr><td>${escapeAttr((x.name || (zh ? "未知缺陷" : "Unknown")) + tag)}</td><td class="mono">${cnt}</td><td class="mono">${pct}</td></tr>`;
+          })
+          .join("")
+      : `<tr><td colspan="3" class="spx-muted">${zh ? "暂无缺陷统计" : "No defect stats"}</td></tr>`;
+
+    const rolls = d && Array.isArray(d.rollStats) ? d.rollStats : [];
+    const rollRowsHtml = rolls.length
+      ? rolls
+          .map(
+            (r) => `<tr>
+              <td class="mono">${escapeAttr(fmtRoll(r.rollNo))}</td>
+              <td class="mono">${Number(r.length || 0).toFixed(2)}</td>
+              <td class="mono">${Number(r.deductPoints || 0).toFixed(0)}</td>
+              <td class="mono">${Number(r.grade1Count || 0).toFixed(0)}</td>
+              <td class="mono">${Number(r.grade2Count || 0).toFixed(0)}</td>
+              <td class="mono">${Number(r.grade3Count || 0).toFixed(0)}</td>
+              <td class="mono">${Number(r.grade4Count || 0).toFixed(0)}</td>
+            </tr>`
+          )
+          .join("")
+      : `<tr><td colspan="7" class="spx-muted">${zh ? "暂无卷统计数据" : "No roll stats"}</td></tr>`;
+
+    const detailTitle = d
+      ? (zh ? `缸号 ${d.vatNo} 整缸验布统计` : `Lot ${d.vatNo} Inspection Summary`)
+      : st.loadingDetail
+        ? (zh ? "加载缸详情…" : "Loading lot detail…")
+        : (zh ? "请选择左侧缸号查看整缸统计" : "Select a lot on the left to view summary");
+
+    return `
+      <div class="spx-dyeing">
+        <aside class="spx-dyeing-side">
+          <div class="spx-dyeing-filters">
+            <div class="spx-dyeing-f-row">
+              <label class="spx-dyeing-f"><span>${zh ? "开始日期" : "Start Date"}</span><input id="popDyeStart" type="date" value="${escapeAttr(st.startDate || "")}" /></label>
+              <label class="spx-dyeing-f"><span>${zh ? "结束日期" : "End Date"}</span><input id="popDyeEnd" type="date" value="${escapeAttr(st.endDate || "")}" /></label>
+            </div>
+            <label class="spx-dyeing-f"><span>${zh ? "缸号" : "Lot No."}</span><input id="popDyeLot" type="text" value="${escapeAttr(st.lotNo || "")}" placeholder="${zh ? "请输入缸号" : "Enter lot"}" data-osk="1" /></label>
+            <div class="spx-dyeing-f-row">
+              <label class="spx-dyeing-f"><span>${zh ? "布料名称" : "Fabric"}</span><input id="popDyeFabric" type="text" value="${escapeAttr(st.fabricName || "")}" placeholder="${zh ? "请输入布料" : "Fabric"}" data-osk="1" /></label>
+              <label class="spx-dyeing-f"><span>${zh ? "颜色" : "Color"}</span><input id="popDyeColor" type="text" value="${escapeAttr(st.color || "")}" placeholder="${zh ? "请输入颜色" : "Color"}" data-osk="1" /></label>
+            </div>
+            <div class="spx-dyeing-f-actions">
+              <button type="button" class="ghost-btn compact primary" data-act="dyeing-search">${zh ? "查询" : "Search"}</button>
+              <button type="button" class="ghost-btn compact" data-act="dyeing-reset">${zh ? "重置" : "Reset"}</button>
+            </div>
+          </div>
+          <div class="spx-dyeing-list-head">
+            <span>${zh ? "缸号列表" : "Lot List"}</span>
+            <b class="mono">${lots.length}</b>
+          </div>
+          <div class="spx-dyeing-list">${lotListHtml}</div>
+        </aside>
+        <section class="spx-dyeing-main">
+          <div class="spx-dyeing-head">${escapeAttr(detailTitle)}</div>
+          <div class="spx-dyeing-kpis">
+            <div class="spx-dyeing-kpi"><span>${zh ? "总验布长度 (m)" : "Total Length (m)"}</span><b class="mono">${kpiLen}</b></div>
+            <div class="spx-dyeing-kpi is-warn"><span>${zh ? "总缺陷数" : "Total Defects"}</span><b class="mono">${kpiDef}</b></div>
+            <div class="spx-dyeing-kpi is-ok"><span>${zh ? "合格率" : "Pass Rate"}</span><b class="mono">${kpiPass}</b></div>
+            <div class="spx-dyeing-kpi"><span>${zh ? "平均分 (每100m)" : "Avg Score /100m"}</span><b class="mono">${kpiScore}</b></div>
+          </div>
+          <div class="spx-dyeing-tables">
+            <div class="spx-dyeing-card">
+              <div class="spx-dyeing-card-h">${zh ? "基础信息" : "Basic Info"}</div>
+              <table class="spx-table spx-dyeing-kv"><tbody>${baseRowsHtml}</tbody></table>
+            </div>
+            <div class="spx-dyeing-card">
+              <div class="spx-dyeing-card-h">${zh ? "缺陷类别统计" : "Defect Stats"}</div>
+              <div class="spx-dyeing-table-scroll">
+                <table class="spx-table">
+                  <thead><tr><th>${zh ? "缺陷类型" : "Defect Type"}</th><th>${zh ? "数量" : "Count"}</th><th>${zh ? "占比" : "Share"}</th></tr></thead>
+                  <tbody>${defRowsHtml}</tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="spx-dyeing-card spx-dyeing-rolls">
+            <div class="spx-dyeing-card-h">${zh ? "卷统计明细" : "Roll Stats"}</div>
+            <div class="spx-dyeing-table-scroll">
+              <table class="spx-table">
+                <thead>
+                  <tr>
+                    <th>${zh ? "匹号" : "Roll No."}</th>
+                    <th>${zh ? "米数 (m)" : "Length (m)"}</th>
+                    <th>${zh ? "扣分" : "Deductions"}</th>
+                    <th>${zh ? "1分" : "Gr 1"}</th>
+                    <th>${zh ? "2分" : "Gr 2"}</th>
+                    <th>${zh ? "3分" : "Gr 3"}</th>
+                    <th>${zh ? "4分" : "Gr 4"}</th>
+                  </tr>
+                </thead>
+                <tbody>${rollRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>`;
+  }
+
+  /** SVG 分组柱状图（供运行统计使用，零外部依赖，自适应主题变量；日期多时自动横向扩展防重叠） */
+  function buildRunstatBarSvg(items, series, dualAxis) {
+    const H = 260;
+    const padL = 44;
+    const padR = dualAxis ? 48 : 16;
+    const padT = 26;
+    const padB = 30;
+    const n = items.length;
+    if (!n) {
+      return `<svg viewBox="0 0 560 ${H}" class="spx-runstat-svg" role="img" aria-label="empty"></svg>`;
+    }
+    const minGroupW = 44;
+    const isWide = n > 11;
+    const W = isWide ? padL + padR + n * minGroupW : 560;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const niceMax = (raw) => {
+      const m = Math.max(1, raw);
+      const pow = Math.pow(10, Math.floor(Math.log10(m)));
+      const norm = m / pow;
+      const step = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 5 ? 5 : 10;
+      return step * pow;
+    };
+
+    const leftMax = niceMax(
+      items.reduce(
+        (mx, r) =>
+          Math.max(
+            mx,
+            ...series.filter((s) => s.axis !== "right").map((s) => Number(r[s.key]) || 0)
+          ),
+        0
+      )
+    );
+    const rightMax = dualAxis
+      ? niceMax(
+          items.reduce(
+            (mx, r) =>
+              Math.max(
+                mx,
+                ...series.filter((s) => s.axis === "right").map((s) => Number(r[s.key]) || 0)
+              ),
+            0
+          )
+        )
+      : leftMax;
+
+    const gridLines = [0, 0.25, 0.5, 0.75, 1]
+      .map((t) => {
+        const y = (padT + plotH * (1 - t)).toFixed(1);
+        const lv = Math.round(leftMax * t);
+        const rv = Math.round(rightMax * t);
+        return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" class="spx-chart-grid" />
+          <text x="${padL - 6}" y="${y}" text-anchor="end" dominant-baseline="middle" class="spx-runstat-axis">${lv}</text>
+          ${dualAxis ? `<text x="${W - padR + 6}" y="${y}" text-anchor="start" dominant-baseline="middle" class="spx-runstat-axis">${rv}</text>` : ""}`;
+      })
+      .join("");
+
+    const groupW = plotW / n;
+    const m = series.length;
+    const gap = Math.max(1.5, Math.min(4, groupW * 0.08));
+    const barW = Math.max(3, Math.min(22, (groupW * 0.76 - (m - 1) * gap) / m));
+    const totalBarsW = m * barW + (m - 1) * gap;
+
+    const bars = items
+      .map((row, idx) => {
+        const cx = padL + idx * groupW + groupW / 2;
+        const startX = cx - totalBarsW / 2;
+        const label = String(row.date || "").slice(5) || String(idx + 1);
+        const rects = series
+          .map((s, si) => {
+            const val = Number(row[s.key]) || 0;
+            const maxV = s.axis === "right" ? rightMax : leftMax;
+            const h = Math.max(0, (val / (maxV || 1)) * plotH);
+            const x = (startX + si * (barW + gap)).toFixed(1);
+            const y = (padT + plotH - h).toFixed(1);
+            const txt = s.decimals ? val.toFixed(s.decimals) : String(Math.round(val));
+            return `<rect x="${x}" y="${y}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${s.color}" opacity="0.9"></rect>
+              ${h > 0 ? `<text x="${(Number(x) + barW / 2).toFixed(1)}" y="${(Number(y) - 4).toFixed(1)}" text-anchor="middle" class="spx-runstat-val">${txt}</text>` : ""}`;
+          })
+          .join("");
+        return `${rects}<text x="${cx.toFixed(1)}" y="${H - 10}" text-anchor="middle" class="spx-runstat-axis">${escapeAttr(label)}</text>`;
+      })
+      .join("");
+
+    const svgStyle = isWide ? ` style="width:${W}px;min-width:${W}px"` : "";
+    return `<svg viewBox="0 0 ${W} ${H}" class="spx-runstat-svg${isWide ? " is-wide" : ""}"${svgStyle} preserveAspectRatio="xMidYMid meet">${gridLines}${bars}</svg>`;
+  }
+
+  /** 运行统计（原 bfsrunstat.html）：日期范围查询 + 汇总 + 缺陷/卷数双柱状图 */
+  function buildRunstat(ctx) {
+    const zh = ctx.lang === "zh-CN";
+    const st = (ctx.state && ctx.state.runstatUi) || {};
+    const items = Array.isArray(st.items) ? st.items : [];
+    const sum = st.summary || {};
+    const status = st.status || "loading";
+    const num = (v, d) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? (d != null ? n.toFixed(d) : String(Math.round(n))) : "0";
+    };
+
+    let summaryText = "";
+    if (status === "loading") summaryText = zh ? "加载中…" : "Loading…";
+    else if (status === "failed") summaryText = zh ? "加载失败" : "Load failed";
+    else if (status === "empty") summaryText = zh ? "所选日期范围内暂无检验记录" : "No inspection records in this date range";
+    else {
+      summaryText = zh
+        ? `共 ${num(sum.rollCount)} 卷 ｜ 平均用时 ${num(sum.avgMinutes, 1)} 分 ｜ 总米数 ${num(sum.meters, 1)} m ｜ 检出 ${num(sum.detectedCount)} ｜ 漏检 ${num(sum.missedCount)} ｜ 误检 ${num(sum.falseCount)}`
+        : `${num(sum.rollCount)} rolls | Avg ${num(sum.avgMinutes, 1)} min | ${num(sum.meters, 1)} m | Detected ${num(sum.detectedCount)} | Missed ${num(sum.missedCount)} | False ${num(sum.falseCount)}`;
+    }
+
+    const defectSeries = [
+      { key: "detectedCount", label: zh ? "检出" : "Detected", color: "var(--accent)", decimals: 0 },
+      { key: "missedCount", label: zh ? "漏检" : "Missed", color: "var(--warn)", decimals: 0 },
+      { key: "falseCount", label: zh ? "误检" : "False Alarms", color: "var(--bad)", decimals: 0 },
+    ];
+    const rollSeries = [
+      { key: "rollCount", label: zh ? "卷数" : "Rolls", color: "var(--accent)", axis: "left", decimals: 0 },
+      { key: "avgMinutes", label: zh ? "平均用时(分)" : "Avg Time (min)", color: "var(--ok)", axis: "left", decimals: 1 },
+      { key: "meters", label: zh ? "总米数(m)" : "Total Meters (m)", color: "var(--warn)", axis: "right", decimals: 1 },
+    ];
+    const legendHtml = (list) =>
+      list
+        .map(
+          (s) =>
+            `<span class="spx-runstat-leg-item"><i style="background:${s.color}"></i>${escapeAttr(s.label)}</span>`
+        )
+        .join("");
+
+    const emptyBody = `<div class="spx-muted spx-runstat-empty">${escapeAttr(summaryText)}</div>`;
+
+    return `
+      <div class="spx-runstat">
+        <div class="spx-runstat-bar">
+          <div class="spx-runstat-filters">
+            <label class="spx-runstat-f"><span>${zh ? "开始日期" : "Start Date"}</span><input id="popRunstatStart" type="date" value="${escapeAttr(st.startDate || "")}" /></label>
+            <label class="spx-runstat-f"><span>${zh ? "结束日期" : "End Date"}</span><input id="popRunstatEnd" type="date" value="${escapeAttr(st.endDate || "")}" /></label>
+            <button type="button" class="ghost-btn compact primary" data-act="runstat-query">${zh ? "查询" : "Query"}</button>
+            <button type="button" class="ghost-btn compact" data-act="runstat-range" data-days="7">${zh ? "近7天" : "7d"}</button>
+            <button type="button" class="ghost-btn compact" data-act="runstat-range" data-days="14">${zh ? "近14天" : "14d"}</button>
+            <button type="button" class="ghost-btn compact" data-act="runstat-range" data-days="30">${zh ? "近30天" : "30d"}</button>
+          </div>
+          <div class="spx-runstat-summary mono">${escapeAttr(summaryText)}</div>
+        </div>
+        <div class="spx-runstat-grid">
+          <div class="spx-runstat-card">
+            <div class="spx-runstat-card-h">
+              <span>${zh ? "每日缺陷统计" : "Daily Defect Stats"}</span>
+              <div class="spx-runstat-legend">${legendHtml(defectSeries)}</div>
+            </div>
+            <div class="spx-runstat-plot${items.length > 11 ? " is-wide" : ""}">${items.length ? buildRunstatBarSvg(items, defectSeries, false) : emptyBody}</div>
+          </div>
+          <div class="spx-runstat-card">
+            <div class="spx-runstat-card-h">
+              <span>${zh ? "卷数 / 平均用时 / 总米数" : "Rolls / Avg Time / Meters"}</span>
+              <div class="spx-runstat-legend">${legendHtml(rollSeries)}</div>
+            </div>
+            <div class="spx-runstat-plot${items.length > 11 ? " is-wide" : ""}">${items.length ? buildRunstatBarSvg(items, rollSeries, true) : emptyBody}</div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -2794,112 +3972,163 @@
           '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 12.5h8M8 16h5"/><path d="M17.5 16.5l2 2M19 14.2a1.8 1.8 0 1 0 0 3.6"/>'
         )
       : "";
+    const resetBtn = isAdmin
+      ? defectIcoBtn(
+          zh ? "重置默认" : "Reset",
+          "defect-settings-reset",
+          '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 8v4l2.5 1.5"/>'
+        )
+      : "";
     return `
       <div class="spx-defect-panel">
-        <div class="spx-toolbar spx-defect-toolbar">
-          <div class="spx-defect-cloth-bar">
-            <button type="button" class="ghost-btn compact spx-defect-cloth-nav" data-act="defect-settings-cloth-prev" title="${zh ? "上一组布料" : "Prev cloths"}" aria-label="${zh ? "上一组布料" : "Prev cloths"}">‹</button>
-            <div class="spx-defect-cloth-tabs" id="popDefectClothTabs" role="tablist" aria-label="${zh ? "布种" : "Cloth"}">
-              ${clothTabs || `<span class="spx-muted">${zh ? "暂无布种" : "No cloth"}</span>`}
+        <aside class="spx-tabs spx-defect-cloth-side" id="popDefectClothTabs" role="tablist" aria-label="${zh ? "布种" : "Cloth"}">
+          <div class="spx-defect-cloth-side-list">
+            ${clothTabs || `<span class="spx-muted spx-defect-cloth-empty">${zh ? "暂无布种" : "No cloth"}</span>`}
+          </div>
+          <div class="spx-defect-cloth-side-foot">
+            <button type="button" class="ghost-btn compact spx-defect-cloth-add-btn" data-act="defect-settings-cloth-add" title="${zh ? "新增布料类型" : "Add cloth"}">
+              <svg class="spx-defect-cloth-add-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+              <span>${zh ? "新增布料类型" : "Add cloth"}</span>
+            </button>
+          </div>
+          <input type="hidden" id="popDefectCloth" value="${escapeAttr(clothId)}" />
+        </aside>
+        <div class="spx-defect-main">
+          <div class="spx-toolbar spx-defect-toolbar">
+            <div class="spx-defect-quick-label">${zh ? "快速设置" : "Quick Setup"}</div>
+            <div class="spx-toolbar-actions">
+              ${defectIcoBtn(zh ? "全开" : "All On", "defect-settings-all-on", '<rect x="3" y="5" width="18" height="10" rx="5" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="3.2" fill="#12161e" stroke="none"/><path d="M7.2 10.1l1.5 1.5 2.8-3.2" stroke="#12161e" stroke-width="2"/>', "is-on")}
+              ${defectIcoBtn(zh ? "全关" : "All Off", "defect-settings-all-off", '<rect x="3" y="5" width="18" height="10" rx="5"/><circle cx="8" cy="10" r="3.2"/><path d="M14.2 8.2l3.6 3.6M17.8 8.2l-3.6 3.6"/>', "is-off")}
+              ${customBtn}
+              ${resetBtn}
+              ${defectIcoBtn(zh ? "保存" : "Save", "defect-settings-save", '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-7h8v7"/>')}
+              ${defectIcoBtn(zh ? "刷新" : "Refresh", "defect-settings-refresh", '<path d="M19 8.2A7.2 7.2 0 1 0 19.4 14"/><path d="M16.8 4.2l2.8 3.6-4 .2"/>')}
             </div>
-            <button type="button" class="ghost-btn compact spx-defect-cloth-nav" data-act="defect-settings-cloth-next" title="${zh ? "下一组布料" : "Next cloths"}" aria-label="${zh ? "下一组布料" : "Next cloths"}">›</button>
-            <button type="button" class="ghost-btn compact spx-defect-cloth-add-btn" data-act="defect-settings-cloth-add" title="${zh ? "新增布料" : "Add cloth"}">+</button>
-            <input type="hidden" id="popDefectCloth" value="${escapeAttr(clothId)}" />
           </div>
-          <div class="spx-toolbar-actions">
-            ${defectIcoBtn(zh ? "全开" : "All On", "defect-settings-all-on", '<rect x="3" y="5" width="18" height="10" rx="5" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="3.2" fill="#12161e" stroke="none"/><path d="M7.2 10.1l1.5 1.5 2.8-3.2" stroke="#12161e" stroke-width="2"/>', "is-on")}
-            ${defectIcoBtn(zh ? "全关" : "All Off", "defect-settings-all-off", '<rect x="3" y="5" width="18" height="10" rx="5"/><circle cx="8" cy="10" r="3.2"/><path d="M14.2 8.2l3.6 3.6M17.8 8.2l-3.6 3.6"/>', "is-off")}
-            ${customBtn}
-            ${defectIcoBtn(zh ? "保存" : "Save", "defect-settings-save", '<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h8V4M8 20v-7h8v7"/>')}
-            ${defectIcoBtn(zh ? "刷新" : "Refresh", "defect-settings-refresh", '<path d="M19 8.2A7.2 7.2 0 1 0 19.4 14"/><path d="M16.8 4.2l2.8 3.6-4 .2"/>')}
+          ${loadingHint}
+          <div class="spx-defect-scroll">
+            <table class="spx-table spx-defect-table">
+              <thead>
+                <tr>
+                  <th class="col-idx">#</th>
+                  <th class="col-name">${zh ? "疵点" : "Defect"}</th>
+                  <th class="col-sw">${zh ? "检测" : "On"}</th>
+                  <th class="col-prec">${zh ? "精度" : "Prec"}</th>
+                  <th class="col-step">MinX</th>
+                  <th class="col-step">MaxX</th>
+                  <th class="col-step">MinY</th>
+                  <th class="col-step">MaxY</th>
+                  <th class="col-sw">${zh ? "自动贴标" : "Auto"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${emptyRow ||
+                  defs
+                    .map((d) => {
+                      const id = escapeAttr(d.id);
+                      const name = escapeAttr(d.name);
+                      return `<tr data-defect-id="${id}" data-name="${name}" class="${d.on ? "on" : ""}">
+                    <td class="col-idx mono">${id}</td>
+                    <td class="col-name"><span class="spx-v">${name}</span></td>
+                    <td class="col-sw">${spxSwitch(`popDefOn${id}`, !!d.on, "spx-def-on", `data-id="${id}"`)}</td>
+                    <td class="col-prec">${defectPrec(`popDefPrec${id}`, Number(d.prec) || 0)}</td>
+                    <td class="col-step">${defectStep(`popDefMinX${id}`, Number(d.minX) || 0)}</td>
+                    <td class="col-step">${defectStep(`popDefMaxX${id}`, Number(d.maxX) || 0)}</td>
+                    <td class="col-step">${defectStep(`popDefMinY${id}`, Number(d.minY) || 0)}</td>
+                    <td class="col-step">${defectStep(`popDefMaxY${id}`, Number(d.maxY) || 0)}</td>
+                    <td class="col-sw">${spxSwitch(`popDefAuto${id}`, !!d.auto)}</td>
+                  </tr>`;
+                    })
+                    .join("")}
+              </tbody>
+            </table>
+          </div>
+          <div class="spx-def-step-editor" id="popDefStepEditor" hidden role="dialog" aria-label="${zh ? "大小调节" : "Size edit"}">
+            <button type="button" class="mini-btn" data-act="def-step-editor-delta" data-delta="-1" tabindex="-1">−</button>
+            <input id="popDefStepEditorVal" class="spx-def-val" type="number" min="0" max="9999" step="1" inputmode="numeric" data-osk="1" />
+            <button type="button" class="mini-btn" data-act="def-step-editor-delta" data-delta="1" tabindex="-1">+</button>
+          </div>
+          <div class="spx-defect-custom-modal" id="popDefectCustom" hidden>
+            <div class="spx-defect-custom-mask" data-act="defect-settings-custom-close" title="${zh ? "关闭" : "Close"}"></div>
+            <div class="spx-defect-custom-card" role="dialog" aria-modal="true" aria-label="${zh ? "自定义疵点类型" : "Custom defect types"}">
+              <div class="spx-defect-custom-head">
+                <div>
+                  <div class="spx-defect-custom-title">${zh ? "自定义疵点类型" : "Custom Defect Types"}</div>
+                  <div class="spx-defect-custom-tip">${zh ? "勾选表示该类型启动启用（写入 defects.IsDefaultCheck）" : "Checked = enabled at startup (defects.IsDefaultCheck)"}</div>
+                </div>
+                <button type="button" class="spx-defect-custom-x" data-act="defect-settings-custom-close" aria-label="close">&times;</button>
+              </div>
+              <div class="spx-defect-custom-actions">
+                <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-select-all">${zh ? "全选" : "Select all"}</button>
+                <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-select-none">${zh ? "全不选" : "Deselect"}</button>
+                <button type="button" class="ghost-btn compact" id="popDefectCustomFilterBtn" data-act="defect-settings-custom-filter">${zh ? "只显示已启用" : "Enabled only"}</button>
+                <span class="spx-records-sep"></span>
+                <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-save">${zh ? "保存" : "Save"}</button>
+                <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-close">${zh ? "关闭" : "Close"}</button>
+              </div>
+              <div class="spx-defect-custom-search">
+                <input id="popDefectCustomSearch" type="text" data-osk="1" placeholder="${zh ? "搜索疵点ID或名称…" : "Search ID or name…"}" data-act="defect-settings-custom-search" autocomplete="off" />
+              </div>
+              <div class="spx-defect-custom-scroll">
+                <table class="spx-table spx-defect-custom-table">
+                  <thead>
+                    <tr>
+                      <th class="col-sw">${zh ? "启用" : "On"}</th>
+                      <th class="col-idx">ID</th>
+                      <th class="col-name">${zh ? "标准名称" : "Name"}</th>
+                      <th class="col-name">${zh ? "客户名称" : "Customer"}</th>
+                      <th class="col-sw">${zh ? "状态" : "Status"}</th>
+                    </tr>
+                  </thead>
+                  <tbody id="popDefectCustomBody">
+                    <tr><td colspan="5" class="spx-muted">${zh ? "正在加载…" : "Loading…"}</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="spx-msg" id="popDefectCustomMsg"></p>
+            </div>
           </div>
         </div>
-        <div class="spx-defect-cloth-add" id="popDefectClothAdd" hidden>
-          <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Cloth name"}" data-osk="1" autocomplete="off" />
-          <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
-          <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
-        </div>
-        ${loadingHint}
-        <div class="spx-defect-scroll">
-          <table class="spx-table spx-defect-table">
-            <thead>
-              <tr>
-                <th class="col-idx">#</th>
-                <th class="col-name">${zh ? "疵点" : "Defect"}</th>
-                <th class="col-sw">${zh ? "检测" : "On"}</th>
-                <th class="col-prec">${zh ? "精度" : "Prec"}</th>
-                <th class="col-step">MinX</th>
-                <th class="col-step">MaxX</th>
-                <th class="col-step">MinY</th>
-                <th class="col-step">MaxY</th>
-                <th class="col-sw">${zh ? "自动贴标" : "Auto"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${emptyRow ||
-                defs
-                  .map((d) => {
-                    const id = escapeAttr(d.id);
-                    const name = escapeAttr(d.name);
-                    return `<tr data-defect-id="${id}" data-name="${name}" class="${d.on ? "on" : ""}">
-                  <td class="col-idx mono">${id}</td>
-                  <td class="col-name"><span class="spx-v">${name}</span></td>
-                  <td class="col-sw">${spxSwitch(`popDefOn${id}`, !!d.on, "spx-def-on", `data-id="${id}"`)}</td>
-                  <td class="col-prec">${defectPrec(`popDefPrec${id}`, Number(d.prec) || 0)}</td>
-                  <td class="col-step">${defectStep(`popDefMinX${id}`, Number(d.minX) || 0)}</td>
-                  <td class="col-step">${defectStep(`popDefMaxX${id}`, Number(d.maxX) || 0)}</td>
-                  <td class="col-step">${defectStep(`popDefMinY${id}`, Number(d.minY) || 0)}</td>
-                  <td class="col-step">${defectStep(`popDefMaxY${id}`, Number(d.maxY) || 0)}</td>
-                  <td class="col-sw">${spxSwitch(`popDefAuto${id}`, !!d.auto)}</td>
-                </tr>`;
-                  })
-                  .join("")}
-            </tbody>
-          </table>
-        </div>
-        <div class="spx-def-step-editor" id="popDefStepEditor" hidden role="dialog" aria-label="${zh ? "大小调节" : "Size edit"}">
-          <button type="button" class="mini-btn" data-act="def-step-editor-delta" data-delta="-1" tabindex="-1">−</button>
-          <input id="popDefStepEditorVal" class="spx-def-val" type="number" min="0" max="9999" step="1" inputmode="numeric" data-osk="1" />
-          <button type="button" class="mini-btn" data-act="def-step-editor-delta" data-delta="1" tabindex="-1">+</button>
-        </div>
-        <div class="spx-defect-custom-modal" id="popDefectCustom" hidden>
-          <div class="spx-defect-custom-mask" data-act="defect-settings-custom-close" title="${zh ? "关闭" : "Close"}"></div>
-          <div class="spx-defect-custom-card" role="dialog" aria-modal="true" aria-label="${zh ? "自定义疵点类型" : "Custom defect types"}">
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
             <div class="spx-defect-custom-head">
               <div>
-                <div class="spx-defect-custom-title">${zh ? "自定义疵点类型" : "Custom Defect Types"}</div>
-                <div class="spx-defect-custom-tip">${zh ? "勾选表示该类型启动启用（写入 defects.IsDefaultCheck）" : "Checked = enabled at startup (defects.IsDefaultCheck)"}</div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
               </div>
-              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-custom-close" aria-label="close">&times;</button>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
             </div>
-            <div class="spx-defect-custom-actions">
-              <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-select-all">${zh ? "全选" : "Select all"}</button>
-              <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-select-none">${zh ? "全不选" : "Deselect"}</button>
-              <button type="button" class="ghost-btn compact" id="popDefectCustomFilterBtn" data-act="defect-settings-custom-filter">${zh ? "只显示已启用" : "Enabled only"}</button>
-              <span class="spx-records-sep"></span>
-              <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-save">${zh ? "保存" : "Save"}</button>
-              <button type="button" class="ghost-btn compact" data-act="defect-settings-custom-close">${zh ? "关闭" : "Close"}</button>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
             </div>
-            <div class="spx-defect-custom-search">
-              <input id="popDefectCustomSearch" type="text" data-osk="1" placeholder="${zh ? "搜索疵点ID或名称…" : "Search ID or name…"}" data-act="defect-settings-custom-search" autocomplete="off" />
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
             </div>
-            <div class="spx-defect-custom-scroll">
-              <table class="spx-table spx-defect-custom-table">
-                <thead>
-                  <tr>
-                    <th class="col-sw">${zh ? "启用" : "On"}</th>
-                    <th class="col-idx">ID</th>
-                    <th class="col-name">${zh ? "标准名称" : "Name"}</th>
-                    <th class="col-name">${zh ? "客户名称" : "Customer"}</th>
-                    <th class="col-sw">${zh ? "状态" : "Status"}</th>
-                  </tr>
-                </thead>
-                <tbody id="popDefectCustomBody">
-                  <tr><td colspan="5" class="spx-muted">${zh ? "正在加载…" : "Loading…"}</td></tr>
-                </tbody>
-              </table>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
             </div>
-            <p class="spx-msg" id="popDefectCustomMsg"></p>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
           </div>
         </div>
       </div>`;
@@ -2920,6 +4149,104 @@
         <div class="spx-actions center">
           ${ghostBtn(zh ? "取消" : "No", 'data-act="finish-no"')}
           <button type="button" class="run-btn running" data-act="finish-yes">${zh ? "确认结束" : "Yes"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  /** 顶栏退出：系统信息确认，是=1 / 否=0 */
+  function buildExitConfirm(ctx) {
+    const zh = ctx.lang === "zh-CN";
+    return `
+      <div class="spx-info">
+        <div class="spx-info-icon warn" aria-hidden="true">!</div>
+        <p class="spx-msg">${zh ? "是否退出程序？" : "Exit the program?"}</p>
+        <div class="spx-actions center">
+          ${ghostBtn(zh ? "否" : "No", 'data-act="exit-no"')}
+          <button type="button" class="run-btn running" data-act="exit-yes">${zh ? "是" : "Yes"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -2945,6 +4272,48 @@
           <button type="button" class="run-btn running" data-act="nocloth-yes">${zh ? "无布" : "No fabric / end roll"}</button>
           ${ghostBtn(zh ? "断布" : "Broken web", 'data-act="nocloth-no"')}
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -2957,6 +4326,48 @@
         <p class="spx-msg">${zh ? "空单是否完成？" : "Is the empty sheet finished?"}</p>
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="empty-sheet-yes">${zh ? "确定" : "OK"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -2976,6 +4387,48 @@
           ${ghostBtn(zh ? "否" : "No", 'data-act="clothfinish-no"')}
           <button type="button" class="run-btn running" data-act="clothfinish-yes">${zh ? "是" : "Yes"}</button>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -2994,6 +4447,48 @@
           ${ghostBtn(zh ? "继续" : "No", 'data-act="loop-no"')}
           <button type="button" class="run-btn running" data-act="loop-yes">${zh ? "暂停" : "Yes"}</button>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -3006,6 +4501,48 @@
         <p class="spx-msg">${zh ? "布尾到位停机！" : "Fabric end reached the stop position!"}</p>
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="cloth-finish-ok">${zh ? "确定" : "OK"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3024,6 +4561,48 @@
         <p class="spx-msg">${msg}</p>
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="mid-sample-ok">${zh ? "确定" : "OK"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3046,6 +4625,48 @@
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="width-sample-ok">${zh ? "确定" : "OK"}</button>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -3058,6 +4679,48 @@
         <p class="spx-msg">${zh ? zhMsg : enMsg}</p>
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="close">${zh ? "确定" : "OK"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3102,6 +4765,48 @@
         </div>
         <div class="spx-actions center">
           <button type="button" class="run-btn running" data-act="colordiff-ok">${zh ? "确定" : "OK"}</button>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3183,6 +4888,48 @@
         <div class="spx-actions split">
           ${ghostBtn(zh ? "编辑" : "Edit", 'data-act="defect-detail-edit"')}
           ${ghostBtn(zh ? "关闭" : "Close", 'data-act="close"')}
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3366,7 +5113,7 @@
         });
       });
       return Array.from(byGroup.keys()).map((g) => ({
-        group: g || "全部",
+        group: g || ((ctx.lang || "").startsWith("zh") ? "全部" : "All"),
         items: byGroup.get(g),
       }));
     }
@@ -3423,8 +5170,9 @@
         const sample = typeof it === "string" ? "" : (it.sampleImage || "");
         const key = name + "::" + code;
         const no = indexMap.get(key) || "";
-        const selected = (o.selectedId && code && String(o.selectedId) === String(code))
-          || (o.selectedName && (name === o.selectedName || value === o.selectedName));
+        const selectedById = !!(o.selectedId && code && String(o.selectedId) === String(code));
+        const selectedByName = !o.selectedId && !!o.selectedName && (name === o.selectedName || value === o.selectedName);
+        const selected = selectedById || selectedByName;
         const thumbUrl = showPreview ? defectSampleImageUrl(sample) : "";
         const thumb = showPreview
           ? (thumbUrl
@@ -3460,6 +5208,48 @@
           </div>
           ${showFilter ? `<div class="spx-art-filter">${filterChips}</div>` : ""}
           <div class="${wrapCls}">${cards || `<div class="spx-muted">${zh ? "暂无类型" : "No types"}</div>`}</div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -3621,6 +5411,48 @@
           <div class="spx-art-progress"></div>
           <span>${zh ? "正在保存，请耐心等待..." : "Saving, please wait..."}</span>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -3727,8 +5559,8 @@
         const thumbs = items.map((d) => {
           const on = Number(d.id) === Number(selectedId) ? "selected" : "";
           const thumb = d.localImgBase64
-            ? `<img class="spx-edit-thumb-img" src="data:image/png;base64,${d.localImgBase64}" alt="" />`
-            : `<span class="spx-edit-thumb-img">${zh ? "图" : "Img"}</span>`;
+            ? `<span class="spx-edit-thumb-img"><img src="data:image/png;base64,${d.localImgBase64}" alt="" /></span>`
+            : `<span class="spx-edit-thumb-img is-empty">${zh ? "图" : "Img"}</span>`;
           return `<button type="button" class="spx-edit-thumb ${on}" data-act="edit-select" data-id="${d.id}">
               ${thumb}
               <span class="spx-edit-thumb-lab">${d.title || ("#" + d.id)}</span>
@@ -3755,8 +5587,8 @@
             const thumbs = items.map((d) => {
               const on = Number(d.id) === Number(selectedId) ? "selected" : "";
               const thumb = d.localImgBase64
-                ? `<img class="spx-edit-thumb-img" src="data:image/png;base64,${d.localImgBase64}" alt="" />`
-                : `<span class="spx-edit-thumb-img">${zh ? "图" : "Img"}</span>`;
+                ? `<span class="spx-edit-thumb-img"><img src="data:image/png;base64,${d.localImgBase64}" alt="" /></span>`
+                : `<span class="spx-edit-thumb-img is-empty">${zh ? "图" : "Img"}</span>`;
               return `<button type="button" class="spx-edit-thumb ${on}" data-act="edit-select" data-id="${d.id}">
               ${thumb}
               <span class="spx-edit-thumb-lab">${d.title || ("#" + d.id)}</span>
@@ -3785,7 +5617,7 @@
       : (zh ? "请选择标签" : "Select label");
     const previewHtml = sel
       ? (sel.localImgBase64
-        ? `<img src="data:image/png;base64,${sel.localImgBase64}" alt="" style="max-width:100%;max-height:100%;object-fit:contain" />`
+        ? `<img src="data:image/png;base64,${sel.localImgBase64}" alt="" />`
         : (zh ? "ROI 预览" : "Preview"))
       : (zh ? "暂无预览" : "No preview");
     const tpEdit = typePickerState(ctx);
@@ -3868,6 +5700,48 @@
           <div class="spx-art-progress"></div>
           <span>${zh ? "正在保存，请耐心等待..." : "Saving, please wait..."}</span>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
@@ -3904,60 +5778,213 @@
           <button type="button" class="ghost-btn" data-act="width-reset">${zh ? "重测" : "Reset"}</button>
           <button type="button" class="run-btn running" data-act="width-save" disabled>${zh ? "确定" : "OK"}</button>
         </div>
+        <div class="spx-defect-cloth-modal" id="popDefectClothAdd" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-cloth-add-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectClothAddTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectClothAddTitle">${zh ? "新增布料类型" : "Add cloth"}</div>
+                <div class="spx-defect-custom-tip">${zh ? "创建新的布料类型并加载其疵点参数" : "Create a new cloth type and load its defect settings"}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-cloth-add-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectClothName">${zh ? "布料名称" : "Cloth name"}</label>
+              <input id="popDefectClothName" type="text" maxlength="64" placeholder="${zh ? "输入布料名称" : "Enter cloth name"}" data-osk="1" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectClothAddMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-cloth-add-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectClothAddOk" data-act="defect-settings-cloth-add-ok">${zh ? "确定" : "OK"}</button>
+            </div>
+          </div>
+        </div>
+        <div class="spx-defect-cloth-modal" id="popDefectReset" hidden>
+          <div class="spx-defect-custom-mask" data-act="defect-settings-reset-cancel" title="${zh ? "关闭" : "Close"}"></div>
+          <div class="spx-defect-cloth-card" role="dialog" aria-modal="true" aria-labelledby="popDefectResetTitle">
+            <div class="spx-defect-custom-head">
+              <div>
+                <div class="spx-defect-custom-title" id="popDefectResetTitle">${zh ? "重置默认参数" : "Reset Default Parameters"}</div>
+                <div class="spx-defect-custom-tip" id="popDefectResetTip">${zh ? "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销" : "Restore defect parameters for the current cloth to system defaults."}</div>
+              </div>
+              <button type="button" class="spx-defect-custom-x" data-act="defect-settings-reset-cancel" aria-label="${zh ? "关闭" : "Close"}">&times;</button>
+            </div>
+            <div class="spx-defect-cloth-form">
+              <label class="spx-defect-cloth-label" for="popDefectResetPass">${zh ? "管理员密码" : "Admin Password"}</label>
+              <input id="popDefectResetPass" type="password" maxlength="64" placeholder="${zh ? "请输入管理员密码" : "Enter admin password"}" data-osk="1" inputmode="numeric" autocomplete="off" />
+            </div>
+            <p class="spx-msg" id="popDefectResetMsg"></p>
+            <div class="spx-defect-cloth-actions">
+              <button type="button" class="ghost-btn compact" data-act="defect-settings-reset-cancel">${zh ? "取消" : "Cancel"}</button>
+              <button type="button" class="run-btn running" id="popDefectResetOk" data-act="defect-settings-reset-ok">${zh ? "确认" : "Confirm"}</button>
+            </div>
+          </div>
+        </div>
       </div>`;
   }
 
+    /**
+   * 调试侧栏分组（CustomUIV3）：
+   * 机型设置 → PLC → 相机与图像 → 检测 → 照明 → 贴标与打印 → 颜色与传感 → 幅宽与布边
+   */
   function debugToolGroups(zh) {
-    // 按设备类型分组；灯带按 LightBandDeviceType 拆成 Type1 / Type2 两页
+    const cam = "/customuiv3/tuning/camera.html";
     return [
       {
-        group: zh ? "总览" : "Overview",
+        group: zh ? "机型设置" : "Machine",
         tabs: [
-          { id: "devices", label: zh ? "设备总览" : "Health", path: "/customuiv3/tuning/devices.html" },
+          { id: "machine", label: zh ? "机型配置" : "Machine Config", path: "/customuiv3/tuning/machine.html" },
+          { id: "devices", label: zh ? "设备健康" : "Device Health", path: "/customuiv3/tuning/devices.html" },
         ],
       },
       {
-        group: zh ? "控制" : "Control",
+        group: "PLC",
         tabs: [
           { id: "plc", label: "PLC", path: "/customuiv3/tuning/plc.html" },
           { id: "alarms", label: zh ? "报警" : "Alarms", path: "/customuiv3/tuning/alarms.html" },
         ],
       },
       {
-        group: zh ? "视觉" : "Vision",
+        group: zh ? "相机与图像" : "Camera & Image",
         tabs: [
-          { id: "camera", label: zh ? "相机" : "Camera", path: "/customuiv3/tuning/camera.html" },
-          { id: "detector", label: zh ? "检测设置" : "Detection", path: "/customuiv3/tuning/detector.html" },
-          { id: "color", label: zh ? "色差" : "Color Diff", path: "/customuiv3/tuning/color.html" },
-          { id: "widthsensor", label: zh ? "幅宽传感器" : "Width Sensor", path: "/customuiv3/tuning/widthsensor.html" },
+          { id: "camera", label: zh ? "相机总览" : "Camera Overview", path: cam + "?mode=common" },
+          { id: "camera_1", label: "DALSA", path: cam + "?type=1" },
+          { id: "camera_4", label: zh ? "海康 8K" : "HK 8K", path: cam + "?type=4" },
+          { id: "camera_41", label: zh ? "海康面阵" : "HK Area", path: cam + "?type=41" },
+          { id: "camera_42", label: zh ? "海康二代" : "HK2", path: cam + "?type=42" },
+          { id: "camera_7", label: "DVP", path: cam + "?type=7" },
+          { id: "camera_8", label: zh ? "艾科一代" : "IKap", path: cam + "?type=8" },
+          { id: "camera_81", label: zh ? "艾科二代" : "IKap2", path: cam + "?type=81" },
+          { id: "camera_82", label: zh ? "艾科四路/异步" : "IKap4/Async", path: cam + "?type=82" },
+          { id: "camera_888", label: zh ? "分时/虚拟" : "Sp/Sim", path: cam + "?type=888" },
         ],
       },
       {
-        group: zh ? "光源" : "Lighting",
+        group: zh ? "检测" : "Detection",
+        tabs: [
+          { id: "detector", label: zh ? "检测设置" : "Detection", path: "/customuiv3/tuning/detector.html" },
+        ],
+      },
+      {
+        group: zh ? "照明" : "Lighting",
         tabs: [
           { id: "light", label: zh ? "串口光源" : "Serial Light", path: "/customuiv3/tuning/light.html" },
+          { id: "light_wordop", label: zh ? "沃德普光源" : "Wordop Light", path: "/customuiv3/tuning/light.html?lockWordop=1" },
           { id: "light3", label: zh ? "频闪光源" : "Strobe Light", path: "/customuiv3/tuning/light3.html" },
-          { id: "lightband", label: zh ? "灯带·创联" : "LB Type1", path: "/customuiv3/tuning/lightband.html" },
-          { id: "lightband2", label: zh ? "灯带·STM32" : "LB Type2", path: "/customuiv3/tuning/lightband2.html" },
+          { id: "stop_timeout_light", label: zh ? "停机超时关光源" : "Stop Timeout Light", path: "/customuiv3/tuning/stop_timeout_light.html" },
+          { id: "lightband", label: zh ? "灯带·创联" : "Light Band", path: "/customuiv3/tuning/lightband.html" },
+          { id: "lightband2", label: zh ? "灯带·STM32" : "Light Band 2", path: "/customuiv3/tuning/lightband2.html" },
         ],
       },
       {
-        group: zh ? "贴标出票" : "Labeling",
+        group: zh ? "贴标与打印" : "Label & Print",
         tabs: [
-          { id: "printer", label: zh ? "打印机" : "Printer", path: "/customuiv3/tuning/printer.html" },
-          { id: "zpl", label: zh ? "ZPL 打印" : "ZPL Print", path: "/customuiv3/tuning/zpl.html" },
+          { id: "printer", label: zh ? "ESC 打印机" : "ESC Printer", path: "/customuiv3/tuning/printer.html" },
+          { id: "zpl", label: zh ? "ZPL 打印" : "ZPL Printer", path: "/customuiv3/tuning/zpl.html" },
           { id: "label", label: zh ? "贴标" : "Label", path: "/customuiv3/tuning/label.html" },
-          { id: "nonstop", label: zh ? "不停机贴标" : "Nonstop Label", path: "/customuiv3/tuning/nonstop.html" },
+          { id: "nonstop", label: zh ? "不停机贴标" : "Nonstop Labeler", path: "/customuiv3/tuning/nonstop.html" },
+          { id: "nonstop_keyence", label: zh ? "不停机读码器" : "Nonstop Reader (SR-X)", path: "/customuiv3/tuning/nonstop_keyence.html" },
+          { id: "defectmap", label: zh ? "疵点贴标文件" : "Defect Label File", path: "/customuiv3/tuning/defectmap.html" },
+          { id: "touchpad", label: zh ? "触摸板" : "Touchpad", path: "/customuiv3/tuning/touchpad.html" },
         ],
       },
       {
-        group: zh ? "人机" : "HMI",
+        group: zh ? "颜色与传感" : "Color & Sensor",
         tabs: [
-          { id: "touchpad", label: zh ? "触摸板" : "Touchpad", path: "/customuiv3/tuning/touchpad.html" },
-          { id: "colorreader", label: zh ? "取色仪" : "Color Reader", path: "/customuiv3/tuning/colorreader.html" },
+          { id: "color", label: zh ? "相机色差测量" : "Camera Color Diff", path: "/customuiv3/tuning/color.html" },
+          { id: "colormanual", label: zh ? "色差仪手动测量" : "Meter Manual Color", path: "/customuiv3/tuning/colormanual.html" },
+          { id: "colorreader", label: zh ? "DataColor色差" : "Color Reader", path: "/customuiv3/tuning/colorreader.html" },
+          { id: "colorreaderls", label: zh ? "LS色差HID" : "LS Color Haze", path: "/customuiv3/tuning/colorreaderls.html" },
+          { id: "colorreaderble", label: zh ? "LS色差BLE" : "LS Color BLE", path: "/customuiv3/tuning/colorreaderble.html" },
+        ],
+      },
+      {
+        group: zh ? "幅宽与布边" : "Width & Edge",
+        tabs: [
+          { id: "widthsensor", label: zh ? "幅宽传感器" : "Width Sensor", path: "/customuiv3/tuning/widthsensor.html" },
+          { id: "edgedetect", label: zh ? "布边检测" : "Edge Detect", path: "/customuiv3/tuning/edgedetect.html" },
+          { id: "clothwidths", label: zh ? "幅宽-张力" : "Width & Tension", path: "/customuiv3/tuning/clothwidths.html" },
+          { id: "fabricsensor", label: zh ? "有无布传感器" : "Fabric Sensor", path: "/customuiv3/tuning/fabricsensor.html" },
         ],
       },
     ];
+  }
+
+  function debugSettingOn(sv, key, defOn) {
+    const raw = sv && sv[key] != null ? sv[key] : defOn ? "1" : "0";
+    return raw === true || raw === 1 || raw === "1" || String(raw).toLowerCase() === "true";
+  }
+
+  function debugSettingNum(sv, key, defVal) {
+    const n = Number(sv && sv[key] != null ? sv[key] : defVal);
+    return Number.isFinite(n) ? n : defVal;
+  }
+
+  /** MachineProject: 1=V1Sp 11=V1SpOnline 25=Hengtian → 含频闪光源 devlight3（注：26 Doubleside 用两路串口光源） */
+  function debugIsStrobeMachine(sv) {
+    const mp = debugSettingNum(sv, "MachineProject", 0);
+    return mp === 1 || mp === 11 || mp === 25;
+  }
+
+  /**
+   * 调试 tab 是否视为「已启用」（与机型初始化规则对齐）。
+   * 未启用仍可点开，侧栏用色点区分（不显示「未启用」文案）。
+   */
+  function debugTabEnabled(tabId, sv) {
+    const id = String(tabId || "");
+    if (id.indexOf("camera_") === 0) {
+      const want = id.slice("camera_".length);
+      const cur = String(sv && sv.CameraDeviceType != null ? sv.CameraDeviceType : "");
+      const map = { "811": "82", "88": "888" };
+      const curTab = map[cur] || cur;
+      return curTab === want || cur === want;
+    }
+    if (
+      id === "devices" ||
+      id === "machine" ||
+      id === "plc" ||
+      id === "alarms" ||
+      id === "camera" ||
+      id === "detector" ||
+      id === "widthsensor" ||
+      id === "zpl" ||
+      id === "defectmap" ||
+      id === "clothwidths"
+    )
+      return true;
+
+    if (id === "edgedetect") return debugSettingOn(sv, "IsEnabledShowEdge", true);
+    if (id === "color" || id === "colormanual") return debugSettingOn(sv, "IsEnableColourDifference", false);
+    if (id === "printer") return debugSettingOn(sv, "IsEnableESCPrinter", true);
+    if (id === "label") return debugSettingOn(sv, "IsEnableTicket", true);
+    if (id === "nonstop" || id === "nonstop_keyence") return debugSettingOn(sv, "IsEnabledTicketWithNotStop", false);
+    if (id === "touchpad") return debugSettingOn(sv, "IsEnableTouchPad", false);
+    if (id === "colorreader") return debugSettingOn(sv, "IsEnableColorReader", false);
+    if (id === "colorreaderls") return debugSettingOn(sv, "IsEnableColorReaderLS", false);
+    if (id === "colorreaderble") return debugSettingOn(sv, "IsEnableColorReaderBle", false);
+    if (id === "fabricsensor") return debugSettingOn(sv, "IsEnableV1OnlineModeHasClothSensor", false);
+    if (id === "stop_timeout_light") return debugSettingOn(sv, "LightTimeoutTask.Enable", false);
+
+    const mp = debugSettingNum(sv, "MachineProject", 0);
+    const strobe = debugIsStrobeMachine(sv);
+    const lightType = debugSettingNum(sv, "LightDeviceType", 2);
+    if (id === "light") return mp === 26 || mp === 25 || (!strobe && (lightType === 1 || lightType === 2 || lightType === 4));
+    if (id === "light_wordop") return !strobe && (lightType === 2 || mp === 26 || mp === 25);
+    if (id === "light3") return strobe;
+
+    const nonstop = debugSettingOn(sv, "IsEnabledTicketWithNotStop", false);
+    const bandType = debugSettingNum(sv, "LightBandDeviceType", 0);
+    if (id === "lightband") return bandType === 1 && !(mp === 0 && nonstop);
+    if (id === "lightband2") return bandType === 2 && !(mp === 0 && nonstop);
+
+    return true;
+  }
+
+  function debugDefaultTabId(tabs, sv) {
+    for (let i = 0; i < tabs.length; i++) {
+      if (debugTabEnabled(tabs[i].id, sv)) return tabs[i].id;
+    }
+    return tabs[0] ? tabs[0].id : "devices";
   }
 
   function debugToolTabs(zh) {
@@ -3966,29 +5993,106 @@
     }, []);
   }
 
+  function currentSpxThemeQuery() {
+    let preset = "";
+    let accent = "";
+    let fontPx = "";
+    const v = global.__spxLastThemeVars;
+    if (v) {
+      preset = v.preset || "";
+      accent = String(v.accent || "").replace(/^#/, "");
+    }
+    try {
+      const u = new URL(location.href);
+      if (!preset) preset = u.searchParams.get("spxPreset") || "";
+      if (!accent) accent = String(u.searchParams.get("spxAccent") || "").replace(/^#/, "");
+      if (!fontPx) fontPx = u.searchParams.get("spxFontPx") || "";
+    } catch (_) { /* ignore */ }
+    if (global.__spxBaseFontPx) fontPx = String(global.__spxBaseFontPx);
+    const parts = [];
+    if (preset) parts.push("spxPreset=" + encodeURIComponent(preset));
+    if (accent) parts.push("spxAccent=" + encodeURIComponent(accent));
+    if (fontPx) parts.push("spxFontPx=" + encodeURIComponent(fontPx));
+    return parts.join("&");
+  }
+
+  function withCurrentThemeQuery(url) {
+    const src = String(url || "");
+    if (!src) return src;
+    try {
+      const u = new URL(src, location.origin);
+      const v = global.__spxLastThemeVars || {};
+      const preset = v.preset || u.searchParams.get("spxPreset");
+      const accent = String(v.accent || u.searchParams.get("spxAccent") || "").replace(/^#/, "");
+      const fontPx = global.__spxBaseFontPx || u.searchParams.get("spxFontPx");
+      if (preset) u.searchParams.set("spxPreset", preset);
+      if (accent) u.searchParams.set("spxAccent", accent);
+      if (fontPx) u.searchParams.set("spxFontPx", String(fontPx));
+      return u.pathname + u.search + u.hash;
+    } catch (_) {
+      const theme = currentSpxThemeQuery();
+      if (!theme) return src;
+      return src + (src.indexOf("?") >= 0 ? "&" : "?") + theme;
+    }
+  }
+
   function debugToolUrl(path, lang) {
-    const q = "lang=" + encodeURIComponent(lang || "zh-CN");
+    const parts = ["lang=" + encodeURIComponent(lang || "zh-CN")];
+    const theme = currentSpxThemeQuery();
+    if (theme) parts.push(theme);
+    const q = parts.join("&");
     const base = (global.SpxApi && global.SpxApi.base) || "";
     return base + path + (path.indexOf("?") >= 0 ? "&" : "?") + q;
   }
 
   function buildDebug(ctx) {
     const zh = ctx.lang === "zh-CN";
+    const sv = (ctx && ctx.settingsValues) || {};
     const groups = debugToolGroups(zh);
     const tabs = debugToolTabs(zh);
     const active = (ctx.debugTabId && tabs.some((t) => t.id === ctx.debugTabId))
       ? ctx.debugTabId
-      : tabs[0].id;
-    const tabBtns = groups
+      : debugDefaultTabId(tabs, sv);
+    const nav = groups
       .map(function (g, gi) {
-        const btns = (g.tabs || [])
-          .map(
-            (t) =>
-              `<button type="button" class="ghost-btn compact ${t.id === active ? "active" : ""}" data-act="debug-tab" data-tab="${t.id}" data-src="${debugToolUrl(t.path, ctx.lang)}">${t.label}</button>`
-          )
+        const gTabs = g.tabs || [];
+        const hasActive = gTabs.some((t) => t.id === active);
+        const firstOn = gTabs.find((t) => debugTabEnabled(t.id, sv)) || gTabs[0];
+        const first = firstOn || gTabs[0];
+        const firstSrc = first ? debugToolUrl(first.path, ctx.lang) : "";
+        const subs = gTabs
+          .map(function (t) {
+            const enabled = debugTabEnabled(t.id, sv);
+            const cls =
+              "spx-settings-sub" +
+              (t.id === active ? " active" : "") +
+              (enabled ? " is-on" : " is-off");
+            const tip = enabled ? (zh ? "已启用" : "Enabled") : zh ? "未启用" : "Disabled";
+            return (
+              '<button type="button" class="' +
+              cls +
+              '" data-act="debug-tab" data-tab="' +
+              t.id +
+              '" data-src="' +
+              debugToolUrl(t.path, ctx.lang) +
+              '" data-enabled="' +
+              (enabled ? "1" : "0") +
+              '" title="' +
+              tip +
+              '" aria-label="' +
+              t.label +
+              " (" +
+              tip +
+              ')"><span class="spx-debug-tab-dot" aria-hidden="true"></span><span class="spx-debug-tab-lab">' +
+              t.label +
+              "</span></button>"
+            );
+          })
           .join("");
-        const sep = gi > 0 ? `<span class="spx-debug-sep" aria-hidden="true"></span>` : "";
-        return sep + btns;
+        return `<div class="spx-settings-nav-group${hasActive ? " is-open" : ""}" data-nav-group="dbg_${gi}">
+          <button type="button" class="spx-settings-nav-main${hasActive ? " active" : ""}" data-act="debug-nav-group" data-tab="${first ? first.id : ""}" data-src="${firstSrc}" aria-expanded="${hasActive ? "true" : "false"}">${g.group}</button>
+          <div class="spx-settings-nav-subs">${subs}</div>
+        </div>`;
       })
       .join("");
     const panes = tabs
@@ -4002,11 +6106,7 @@
       .join("");
     return `
       <div class="spx-debug">
-        <div class="spx-debug-nav" id="popDebugNav">
-          <button type="button" class="ghost-btn compact spx-debug-nav-btn" data-act="debug-tab-scroll-prev" aria-label="${zh ? "向左滚动" : "Scroll left"}">‹</button>
-          <div class="spx-debug-tabs" id="popDebugTabs">${tabBtns}</div>
-          <button type="button" class="ghost-btn compact spx-debug-nav-btn" data-act="debug-tab-scroll-next" aria-label="${zh ? "向右滚动" : "Scroll right"}">›</button>
-        </div>
+        <aside class="spx-tabs" id="popDebugTabs">${nav}</aside>
         <div class="spx-debug-frames" id="popDebugFrames">${panes}</div>
       </div>`;
   }
@@ -4183,6 +6283,10 @@
         return buildFourPoints(ctx);
       case "records":
         return buildRecords(ctx);
+      case "dyeing":
+        return buildDyeing(ctx);
+      case "runstat":
+        return buildRunstat(ctx);
       case "defectSettings":
         return buildDefectSettings(ctx);
       case "finishSheet":
@@ -4232,6 +6336,8 @@
           "请先停止验布，再编辑疵点",
           "Stop the machine before editing defects"
         );
+      case "exitConfirm":
+        return buildExitConfirm(ctx);
       case "colordiffalarm":
         return buildColorDiffAlarm(ctx);
       default:
@@ -4644,6 +6750,7 @@
     this._placeTrigger = null;
     this.settingsTabId = null; // 系统设置当前 tab，切换弹窗后恢复
     this.settingsSecId = null; // 系统设置当前子分类（分区 id）
+    this.settingsSearchQ = ""; // 系统设置搜索词
     this.debugTabId = null; // 硬件调试当前 tab
     this._defStepEditId = ""; // 疵点设置：当前弹出编辑的尺寸字段 id
 
@@ -4671,6 +6778,32 @@
     this.root.addEventListener("pointerup", (e) => this._onPlcPointerUp(e));
     this.root.addEventListener("pointercancel", (e) => this._onPlcPointerUp(e));
     this.root.addEventListener("change", (e) => this._onInput(e));
+    // 步进按钮：阻止抢焦点，避免 number 失焦清空 / 与 change 竞态写成 0
+    global.addEventListener("message", (ev) => {
+      const data = ev && ev.data;
+      if (!data || !data.type) return;
+      if (data.type === "spx-debug-switch-tab" && data.tab) {
+        if (this.bodyEl && this.bodyEl.querySelector("#popDebugTabs")) {
+          const btn = this.bodyEl.querySelector('#popDebugTabs [data-act="debug-tab"][data-tab="' + data.tab + '"]');
+          this._activateDebugTab(data.tab, btn ? btn.getAttribute("data-src") : null);
+        }
+      } else if (data.type === "spx-debug-settings-changed" && data.updates && typeof data.updates === "object") {
+        const ctx = this.getCtx && this.getCtx();
+        if (ctx) {
+          if (!ctx.settingsValues) ctx.settingsValues = {};
+          Object.assign(ctx.settingsValues, data.updates);
+          this._refreshDebugTabBadges();
+        }
+      }
+    });
+    this.root.addEventListener(
+      "mousedown",
+      (e) => {
+        const btn = e.target && e.target.closest && e.target.closest('[data-act="settings-step"], [data-act="ws-step"]');
+        if (btn) e.preventDefault();
+      },
+      true
+    );
     this.bodyEl.addEventListener("focusin", (e) => this._onFocusIn(e));
     this.bodyEl.addEventListener("focusout", (e) => this._onFocusOut(e));
     document.addEventListener("keydown", (e) => {
@@ -4684,7 +6817,7 @@
       const clothAdd = this.bodyEl && this.bodyEl.querySelector("#popDefectClothAdd");
       const clothAddOpen = !!(clothAdd && !clothAdd.hidden);
       if (clothAddOpen && e.key === "Escape") {
-        clothAdd.hidden = true;
+        this._showDefectClothAddModal(false);
         e.preventDefault();
         e.stopPropagation();
         return;
@@ -4699,6 +6832,26 @@
         e.stopPropagation();
         this._actEl = e.target;
         this.onAction("defect-settings-cloth-add-ok", this.activeKey, this);
+        return;
+      }
+      const defectReset = this.bodyEl && this.bodyEl.querySelector("#popDefectReset");
+      const defectResetOpen = !!(defectReset && !defectReset.hidden);
+      if (defectResetOpen && e.key === "Escape") {
+        this._showDefectResetModal(false);
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      if (
+        defectResetOpen &&
+        e.key === "Enter" &&
+        e.target &&
+        e.target.id === "popDefectResetPass"
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        this._actEl = e.target;
+        this.onAction("defect-settings-reset-ok", this.activeKey, this);
         return;
       }
       if (e.key === "Escape") this.close();
@@ -4796,6 +6949,14 @@
 
   SpxPopupHost.prototype.close = function () {
     if (this._defStepEditId) this._closeDefStepEditor();
+    clearTimeout(this._debugTabTimer);
+    if (this.bodyEl) {
+      this.bodyEl.querySelectorAll("iframe.spx-debug-frame").forEach((frame) => {
+        try {
+          if (frame.contentWindow) frame.contentWindow.postMessage({ type: "spx-debug-pause" }, "*");
+        } catch (_) { /* ignore */ }
+      });
+    }
     if (this.osk) this.osk.hide();
     this._disposeTool();
     if (global.SpxPlcSys && typeof global.SpxPlcSys.unmount === "function") global.SpxPlcSys.unmount();
@@ -4806,7 +6967,7 @@
     this._placeTrigger = null;
     this.root.hidden = true;
     this.root.classList.remove("modeless");
-    this.shell.classList.remove("center", "quick", "info", "form", "left", "tool", "login", "osk-lift");
+    this.shell.classList.remove("center", "quick", "info", "form", "left", "tool", "login", "osk-lift", "dense");
   };
 
   SpxPopupHost.prototype._disposeTool = function () {
@@ -5314,7 +7475,7 @@
       const w = canvas.width;
       const h = canvas.height;
       ctx2.setTransform(1, 0, 0, 1, 0, 0);
-      ctx2.fillStyle = "#0B0E12";
+      ctx2.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--space-black").trim() || "#0B0E12";
       ctx2.fillRect(0, 0, w, h);
       if (imgNaturalWidth > 0 && imgNaturalHeight > 0) drawBoard(ctx2);
 
@@ -5332,7 +7493,7 @@
         ctx2.strokeRect(x, y, rw, rh);
         ctx2.fillStyle = "rgba(232,90,92,0.12)";
         ctx2.fillRect(x, y, rw, rh);
-        ctx2.fillStyle = "#C9D0DC";
+        ctx2.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--spectral").trim() || "#C9D0DC";
         ctx2.font = '11px "Segoe UI","Microsoft YaHei UI",sans-serif';
         ctx2.fillText(`${r.id} ${r.label || ""}`, x + 4, y + 14);
       });
@@ -5579,7 +7740,7 @@
         g.fillStyle = on ? "#E85A5C" : "#3ddc97";
         g.arc(sx, sy, r, 0, Math.PI * 2);
         g.fill();
-        g.fillStyle = "#C9D0DC";
+        g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue("--spectral").trim() || "#C9D0DC";
         g.font = `${11 * (window.devicePixelRatio || 1)}px sans-serif`;
         g.textAlign = "center";
         g.fillText(d.title || String(d.id), sx, sy - r - 4);
@@ -5655,6 +7816,7 @@
     const chkShowImage = host.bodyEl.querySelector("#spxWidthShowImg");
 
     const TOUCHPAD_POLL_MS = 400;
+    const TOUCHPAD_POLL_CLOSED_MS = 3000;
     let isEnableTouchPad = true;
     let touchPadWidthMm = 2000;
     let touchPadLengthMm = 500;
@@ -5664,6 +7826,7 @@
     let pageOpenedAtMs = Date.now();
     let lastTouchpadSeq = -1;
     let touchpadPollTimer = null;
+    let touchpadPollGeneration = 0;
     let imgNaturalWidth = 0;
     let imgNaturalHeight = 0;
     let tiles = [];
@@ -5721,9 +7884,12 @@
       draw();
     }
     function drawSimulatedPanel() {
-      g.fillStyle = "#1a1a22";
+      const cs = getComputedStyle(document.documentElement);
+      const panel = (cs.getPropertyValue("--space-black") || "#0B0E12").trim() || "#0B0E12";
+      const inkRgb = (cs.getPropertyValue("--ink-rgb") || "201,208,220").trim() || "201,208,220";
+      g.fillStyle = panel;
       g.fillRect(0, 0, imgNaturalWidth, imgNaturalHeight);
-      g.fillStyle = "rgba(201,208,220,0.05)";
+      g.fillStyle = `rgba(${inkRgb},0.05)`;
       for (let i = 0; i < 32; i++) {
         g.fillRect(i * (imgNaturalWidth / 32), 0, 1, imgNaturalHeight);
       }
@@ -5731,7 +7897,8 @@
     function draw() {
       const size = stageSize();
       g.clearRect(0, 0, size.w, size.h);
-      g.fillStyle = "#0c0c10";
+      g.fillStyle =
+        getComputedStyle(document.documentElement).getPropertyValue("--space-black").trim() || "#0B0E12";
       g.fillRect(0, 0, size.w, size.h);
       if (!tiles.length && !simulatedImage) return;
       if (!(scale > 0) || !Number.isFinite(scale)) fitImage();
@@ -5745,9 +7912,14 @@
         }
       }
       const sorted = sortedEdges();
+      const cs = getComputedStyle(document.documentElement);
+      const accent = (cs.getPropertyValue("--accent") || "#5B8CFF").trim() || "#5B8CFF";
+      const accentRgb = (cs.getPropertyValue("--accent-rgb") || "91,140,255").trim() || "91,140,255";
+      const bad = (cs.getPropertyValue("--bad") || "#E85A5C").trim() || "#E85A5C";
+      const badRgb = (cs.getPropertyValue("--bad-rgb") || "232,90,92").trim() || "232,90,92";
       sorted.forEach((edge, index) => {
         g.beginPath();
-        g.strokeStyle = index === 0 ? "#E85A5C" : "#4c9aff";
+        g.strokeStyle = index === 0 ? bad : accent;
         g.lineWidth = 2 / Math.max(scale, 0.0001);
         g.moveTo(edge.imgX, 0);
         g.lineTo(edge.imgX, imgNaturalHeight);
@@ -5762,7 +7934,7 @@
         prevXs.forEach((imgX, index) => {
           if (!Number.isFinite(imgX)) return;
           g.beginPath();
-          g.strokeStyle = index === 0 ? "rgba(232,90,92,0.75)" : "rgba(76,154,255,0.75)";
+          g.strokeStyle = index === 0 ? `rgba(${badRgb},0.75)` : `rgba(${accentRgb},0.75)`;
           g.moveTo(imgX, 0);
           g.lineTo(imgX, imgNaturalHeight);
           g.stroke();
@@ -5919,21 +8091,47 @@
     function isLeftover(frame) {
       return frame && typeof frame.timestampMs === "number" && frame.timestampMs > 0 && frame.timestampMs < pageOpenedAtMs;
     }
-    async function pollTouchpad() {
-      if (!isEnableTouchPad || imgNaturalWidth <= 0 || previewMode) return;
+    function stopTouchpadPoll() {
+      touchpadPollGeneration++;
+      if (touchpadPollTimer) {
+        clearTimeout(touchpadPollTimer);
+        touchpadPollTimer = null;
+      }
+    }
+    function scheduleTouchpadPoll(delayMs, generation) {
+      if (generation !== touchpadPollGeneration || !isEnableTouchPad || previewMode) return;
+      if (touchpadPollTimer) clearTimeout(touchpadPollTimer);
+      touchpadPollTimer = setTimeout(() => {
+        touchpadPollTimer = null;
+        pollTouchpad(generation);
+      }, delayMs);
+    }
+    async function pollTouchpad(generation) {
+      if (generation !== touchpadPollGeneration || !isEnableTouchPad || previewMode) return;
+      let nextMs = TOUCHPAD_POLL_MS;
+      if (imgNaturalWidth <= 0) {
+        scheduleTouchpadPoll(nextMs, generation);
+        return;
+      }
       try {
         const res = await fetch(apiUrl("/api/v0/devices/touchpad/frame"));
+        if (generation !== touchpadPollGeneration) return;
         if (!res.ok) {
           updateTouchpadBar({ isOpen: false });
+          nextMs = TOUCHPAD_POLL_CLOSED_MS;
           return;
         }
         const data = await res.json();
+        if (generation !== touchpadPollGeneration) return;
         if (!data.success) {
           updateTouchpadBar({ isOpen: false });
+          nextMs = TOUCHPAD_POLL_CLOSED_MS;
           return;
         }
+        const portOpen = data.isOpen !== false;
+        if (!portOpen) nextMs = TOUCHPAD_POLL_CLOSED_MS;
         updateTouchpadBar({
-          isOpen: data.isOpen !== false,
+          isOpen: portOpen,
           frame: data.hasFrame && data.last ? data.last : null,
         });
         if (edges.length >= 2 || !data.hasFrame || !data.last) return;
@@ -5944,6 +8142,7 @@
           return;
         }
         const mapped = await mapTouchpad(frame);
+        if (generation !== touchpadPollGeneration) return;
         if (!mapped) {
           setStatus(zh() ? "触摸板坐标转换失败，请再点一次。" : "Touchpad map failed.");
           return;
@@ -5951,11 +8150,15 @@
         lastTouchpadSeq = frame.seq;
         addEdge(mapped.actualX, mapped.imgX);
       } catch (e) {
+        if (generation !== touchpadPollGeneration) return;
         updateTouchpadBar({ isOpen: false });
+        nextMs = TOUCHPAD_POLL_CLOSED_MS;
+      } finally {
+        scheduleTouchpadPoll(nextMs, generation);
       }
     }
     function startTouchpad() {
-      if (touchpadPollTimer) clearInterval(touchpadPollTimer);
+      stopTouchpadPoll();
       if (!isEnableTouchPad || previewMode) {
         updateTouchpadBar({ isOpen: false });
         return;
@@ -5963,7 +8166,7 @@
       pageOpenedAtMs = Date.now();
       lastTouchpadSeq = -1;
       updateTouchpadBar({ state: "waiting" });
-      touchpadPollTimer = setInterval(pollTouchpad, TOUCHPAD_POLL_MS);
+      scheduleTouchpadPoll(TOUCHPAD_POLL_MS, touchpadPollGeneration);
     }
     function screenToImage(clientX, clientY) {
       const rect = canvas.getBoundingClientRect();
@@ -6249,7 +8452,7 @@
     };
 
     this._toolCleanup = () => {
-      if (touchpadPollTimer) clearInterval(touchpadPollTimer);
+      stopTouchpadPoll();
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);
@@ -6283,6 +8486,10 @@
 
   SpxPopupHost.prototype._onFocusIn = function (e) {
     const t = e.target;
+    if (this.activeKey === "systemSettings") {
+      const row = t && t.closest && t.closest("#popSettingsBody .spx-settings-row");
+      if (row) this._selectSettingsRow(row);
+    }
     if (!this.osk || !this.osk._isEditable(t)) return;
     // 表单弹窗（检验单）默认开键盘；其它弹窗可用 data-osk="1" 显式开启
     const force = t.getAttribute("data-osk") === "1";
@@ -6330,13 +8537,16 @@
     if (this.osk) this.osk.hide();
     const prevFocus = document.activeElement;
     const ctx = this.getCtx() || {};
-    if (key === "systemSettings" && this.settingsTabId) {
-      ctx.settingsTabId = this.settingsTabId;
+    if (key === "systemSettings") {
+      if (this.settingsTabId) ctx.settingsTabId = this.settingsTabId;
       if (this.settingsSecId) ctx.settingsSecId = this.settingsSecId;
+      if (this.settingsSearchQ) ctx.settingsSearchQ = this.settingsSearchQ;
+      if (this.settingsRowKey) ctx.settingsRowKey = this.settingsRowKey;
     }
     if (key === "debug" && this.debugTabId)
       ctx.debugTabId = this.debugTabId;
     this._defStepEditId = "";
+    this._alarmLiveSig = "";
     this.activeKey = key;
     this.triggerEl = trigger || null;
     if (this.titleEl)
@@ -6348,19 +8558,22 @@
       this.bodyEl.innerHTML =
         '<p class="spx-msg">popup error: ' + String(key) + "</p>";
     }
-    try {
-      if (key === "unwind") this._afterPlcTestBody();
-    } catch (e) {
-      console.warn("_afterPlcTestBody", e);
-    }
+    if (key === "unwind") this._mountUnwindPlc();
 
     const mode = this.modeFor(key);
     this._placeMode = mode;
     this._placeTrigger = trigger || null;
-    this.shell.classList.remove("center", "quick", "info", "form", "left", "tool", "osk-lift", "login");
+    this.shell.classList.remove("center", "quick", "info", "form", "left", "tool", "osk-lift", "login", "dense");
     this.shell.classList.add(mode);
     if (key === "login") this.shell.classList.add("login");
     if (TOOL_KEYS.has(key)) this.shell.classList.add("tool");
+    const dense = DENSE_KEYS.has(key);
+    if (dense) this.shell.classList.add("dense");
+    if (typeof global.__spxApplyFontScale === "function") {
+      try {
+        global.__spxApplyFontScale(global.__spxBaseFontPx || 13, { key: key, dense: dense });
+      } catch (_) { /* ignore */ }
+    }
     this.root.classList.toggle("modeless", mode === "left");
     this.root.hidden = false;
     applyPopupOpacity(this.shell, ctx, key);
@@ -6380,7 +8593,11 @@
         }
       });
     }
-    if (key === "systemSettings") this._scrollSettingsSec();
+    if (key === "systemSettings") {
+      this._applySettingsSearch();
+      this._syncSettingsSecHighlight(this.settingsSecId, false);
+      this._scrollSettingsSec();
+    }
     if (key === "login") this._syncLoginType();
     if (key === "defectSettings") {
       requestAnimationFrame(() => {
@@ -6416,31 +8633,110 @@
     if (!strip) return;
     const btn = strip.querySelector('[data-act="debug-tab"][data-tab="' + tab + '"]');
     if (!btn) return;
-    const left = btn.offsetLeft;
-    const right = left + btn.offsetWidth;
-    const viewL = strip.scrollLeft;
-    const viewR = viewL + strip.clientWidth;
-    if (left < viewL) strip.scrollLeft = Math.max(0, left - 8);
-    else if (right > viewR) strip.scrollLeft = right - strip.clientWidth + 8;
+    if (typeof btn.scrollIntoView === "function") {
+      try {
+        btn.scrollIntoView({ block: "nearest", inline: "nearest" });
+        return;
+      } catch (_) { /* fall through */ }
+    }
+    const top = btn.offsetTop;
+    const bottom = top + btn.offsetHeight;
+    const viewT = strip.scrollTop;
+    const viewB = viewT + strip.clientHeight;
+    if (top < viewT) strip.scrollTop = Math.max(0, top - 8);
+    else if (bottom > viewB) strip.scrollTop = bottom - strip.clientHeight + 8;
+  };
+
+  SpxPopupHost.prototype._refreshDebugTabBadges = function () {
+    if (!this.bodyEl) return;
+    const ctx = this.getCtx && this.getCtx();
+    const sv = (ctx && ctx.settingsValues) || {};
+    const zh = !ctx || ctx.lang === "zh-CN";
+    this.bodyEl.querySelectorAll("#popDebugTabs [data-act='debug-tab']").forEach((btn) => {
+      const tabId = btn.getAttribute("data-tab") || "";
+      const labelEl = btn.querySelector(".spx-debug-tab-lab");
+      const label = (labelEl && labelEl.textContent) || tabId;
+      const enabled = debugTabEnabled(tabId, sv);
+      const tip = enabled ? (zh ? "已启用" : "Enabled") : zh ? "未启用" : "Disabled";
+      btn.classList.toggle("is-on", enabled);
+      btn.classList.toggle("is-off", !enabled);
+      btn.setAttribute("data-enabled", enabled ? "1" : "0");
+      btn.setAttribute("title", tip);
+      btn.setAttribute("aria-label", label + " (" + tip + ")");
+      const oldFlag = btn.querySelector(".spx-debug-tab-flag");
+      if (oldFlag) oldFlag.remove();
+      const oldBadge = btn.querySelector(".spx-debug-tab-badge");
+      if (oldBadge) oldBadge.remove();
+      if (!btn.querySelector(".spx-debug-tab-dot")) {
+        const dot = document.createElement("span");
+        dot.className = "spx-debug-tab-dot";
+        dot.setAttribute("aria-hidden", "true");
+        btn.insertBefore(dot, btn.firstChild);
+      }
+    });
   };
 
   SpxPopupHost.prototype._activateDebugTab = function (tab, srcHint) {
     if (!this.bodyEl || !tab) return;
     this.debugTabId = tab;
+    const token = (this._debugTabToken = (this._debugTabToken || 0) + 1);
+    this.bodyEl.querySelectorAll("#popDebugTabs .spx-settings-nav-group").forEach((g) => {
+      const has = !!g.querySelector('[data-act="debug-tab"][data-tab="' + tab + '"]');
+      g.classList.toggle("is-open", has);
+      const main = g.querySelector(".spx-settings-nav-main");
+      if (main) {
+        main.classList.toggle("active", has);
+        main.setAttribute("aria-expanded", has ? "true" : "false");
+      }
+    });
     this.bodyEl.querySelectorAll("#popDebugTabs [data-act='debug-tab']").forEach((b) =>
       b.classList.toggle("active", b.getAttribute("data-tab") === tab)
     );
     this.bodyEl.querySelectorAll("[data-debug-pane]").forEach((p) => {
-      const on = p.getAttribute("data-debug-pane") === tab;
-      p.hidden = !on;
-      if (!on) return;
-      const frame = p.querySelector("iframe.spx-debug-frame");
-      if (frame && !frame.getAttribute("src")) {
-        const src = frame.getAttribute("data-src") || srcHint;
-        if (src) frame.setAttribute("src", src);
-      }
+      p.hidden = p.getAttribute("data-debug-pane") !== tab;
     });
     this._scrollDebugTabIntoView(tab);
+    // 切走只发暂停，不把 iframe 导航到 about:blank（CEF 会在请求未完成时崩）。
+    // 连点只让最后一页重新开轮询。
+    this.bodyEl.querySelectorAll("[data-debug-pane]").forEach((p) => {
+      const frame = p.querySelector("iframe.spx-debug-frame");
+      if (!frame || p.getAttribute("data-debug-pane") === tab) return;
+      try {
+        if (frame.contentWindow) frame.contentWindow.postMessage({ type: "spx-debug-pause" }, "*");
+      } catch (e) { /* ignore */ }
+    });
+    clearTimeout(this._debugTabTimer);
+    const host = this;
+    this._debugTabTimer = setTimeout(function () {
+      if (host._debugTabToken !== token || !host.bodyEl || host.debugTabId !== tab) return;
+      host.bodyEl.querySelectorAll("[data-debug-pane]").forEach((p) => {
+        if (p.getAttribute("data-debug-pane") !== tab) return;
+        const frame = p.querySelector("iframe.spx-debug-frame");
+        if (!frame) return;
+        const src = withCurrentThemeQuery(frame.getAttribute("data-src") || srcHint || "");
+        const cur = frame.getAttribute("src") || "";
+        if (src && (!cur || cur === "about:blank")) {
+          frame.setAttribute("data-src", src);
+          frame.setAttribute("src", src);
+          return;
+        }
+        try {
+          if (frame.contentWindow) {
+            const vars = global.__spxLastThemeVars;
+            const fontPx = global.__spxBaseFontPx || 13;
+            if (typeof frame.contentWindow.__spxApplyFontScale === "function") {
+              frame.contentWindow.__spxApplyFontScale(fontPx);
+            }
+            if (vars) {
+              frame.contentWindow.postMessage({ type: "spx-theme", vars: vars, fontPx: fontPx }, "*");
+            } else {
+              frame.contentWindow.postMessage({ type: "spx-theme", fontPx: fontPx }, "*");
+            }
+            frame.contentWindow.postMessage({ type: "spx-debug-resume" }, "*");
+          }
+        } catch (e) { /* ignore */ }
+      });
+    }, 200);
   };
 
   SpxPopupHost.prototype._scrollDebugTabs = function (dir) {
@@ -6481,6 +8777,66 @@
     });
   };
 
+  SpxPopupHost.prototype._syncSettingsSecHighlight = function (sec, flash) {
+    if (!this.bodyEl) return;
+    const sid = sec != null ? sec : this.settingsSecId || "";
+    clearTimeout(this._settingsSecFlashTimer);
+    let activeGroup = null;
+    this.bodyEl.querySelectorAll("#popSettingsBody .spx-settings-sec-group").forEach((grp) => {
+      grp.classList.remove("is-sec-flash");
+      const on = !!(sid && grp.getAttribute("data-sec-group") === sid);
+      grp.classList.toggle("is-sec-active", on);
+      if (on) activeGroup = grp;
+    });
+    this.bodyEl.querySelectorAll("#popSettingsBody .spx-settings-sec").forEach((hdr) => {
+      hdr.classList.toggle("is-active", !!(sid && hdr.getAttribute("data-sec-id") === sid));
+    });
+    if (flash && activeGroup) {
+      void activeGroup.offsetWidth;
+      activeGroup.classList.add("is-sec-flash");
+      const host = this;
+      this._settingsSecFlashTimer = setTimeout(function () {
+        if (activeGroup) activeGroup.classList.remove("is-sec-flash");
+        if (host._settingsSecFlashTimer) host._settingsSecFlashTimer = null;
+      }, 720);
+    }
+  };
+
+  SpxPopupHost.prototype._selectSettingsRow = function (rowOrKey) {
+    if (!this.bodyEl) return;
+    let target = null;
+    if (typeof rowOrKey === "string") {
+      if (rowOrKey) {
+        this.bodyEl.querySelectorAll("#popSettingsBody .spx-settings-row").forEach((r) => {
+          if (!target && r.getAttribute("data-setting-row-key") === rowOrKey) target = r;
+        });
+      }
+    } else if (rowOrKey && rowOrKey.closest) {
+      target = rowOrKey.closest("#popSettingsBody .spx-settings-row");
+    }
+    this.bodyEl.querySelectorAll("#popSettingsBody .spx-settings-row.is-selected").forEach((r) => {
+      if (r !== target) {
+        r.classList.remove("is-selected");
+        r.removeAttribute("aria-selected");
+      }
+    });
+    if (!target || target.hidden) {
+      if (!rowOrKey) this.settingsRowKey = "";
+      return;
+    }
+    target.classList.add("is-selected");
+    target.setAttribute("aria-selected", "true");
+    this.settingsRowKey = target.getAttribute("data-setting-row-key") || "";
+    const rowSec = target.getAttribute("data-sec-group") || "";
+    if (rowSec && this.settingsSecId && this.settingsSecId !== rowSec) {
+      this.settingsSecId = rowSec;
+      this.bodyEl.querySelectorAll("#popSettingsTabs .spx-settings-sub").forEach((b) => {
+        b.classList.toggle("active", b.getAttribute("data-sec") === rowSec);
+      });
+      this._syncSettingsSecHighlight(rowSec, false);
+    }
+  };
+
   SpxPopupHost.prototype._scrollSettingsSec = function (sec) {
     if (!this.bodyEl) return;
     const sid = sec || this.settingsSecId || "";
@@ -6489,8 +8845,11 @@
       if (scroller) scroller.scrollTop = 0;
       return;
     }
-    const target = this.bodyEl.querySelector('[data-sec-id="' + sid + '"]') || this.bodyEl.querySelector("#" + sid);
-    if (!target) return;
+    const target =
+      this.bodyEl.querySelector('.spx-settings-sec-group[data-sec-group="' + sid + '"]') ||
+      this.bodyEl.querySelector('[data-sec-id="' + sid + '"]') ||
+      this.bodyEl.querySelector("#" + sid);
+    if (!target || target.hidden) return;
     requestAnimationFrame(() => {
       try {
         target.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -6498,6 +8857,127 @@
         if (scroller) scroller.scrollTop = Math.max(0, target.offsetTop - 8);
       }
     });
+  };
+
+  /** 系统设置：按名称 / Key / 分区过滤；空搜索时完整恢复左右导航与当前 tab */
+  SpxPopupHost.prototype._applySettingsSearch = function () {
+    if (!this.bodyEl) return;
+    const root = this.bodyEl.querySelector(".spx-settings");
+    const input = this.bodyEl.querySelector("#popSettingsSearch");
+    const clearBtn = this.bodyEl.querySelector("#popSettingsSearchClear");
+    const emptyEl = this.bodyEl.querySelector("#popSettingsSearchEmpty");
+    if (!root) return;
+    const q = String((input && input.value) || this.settingsSearchQ || "")
+      .trim()
+      .toLowerCase();
+    this.settingsSearchQ = q;
+    root.classList.toggle("is-searching", !!q);
+    if (clearBtn) clearBtn.hidden = !q;
+
+    const setFiltered = (el, hide) => {
+      if (!el) return;
+      el.hidden = !!hide;
+      el.classList.toggle("is-filtered-out", !!hide);
+    };
+
+    let activeTab = this.settingsTabId || "";
+    if (!activeTab) {
+      const activeBtn = this.bodyEl.querySelector("#popSettingsTabs .spx-settings-nav-main.active");
+      if (activeBtn) activeTab = activeBtn.getAttribute("data-tab") || "";
+    }
+
+    // 空搜索：清掉所有过滤痕迹，只按当前 tab 显隐 pane
+    if (!q) {
+      this.bodyEl.querySelectorAll(
+        "#popSettingsTabs .spx-settings-nav-group, #popSettingsTabs .spx-settings-sub, #popSettingsBody [data-pane], #popSettingsBody .spx-settings-sec-group, #popSettingsBody .spx-settings-sec, #popSettingsBody .spx-settings-row, #popSettingsBody .spx-section"
+      ).forEach((el) => setFiltered(el, false));
+      this.bodyEl.querySelectorAll("#popSettingsBody [data-pane]").forEach((pane) => {
+        setFiltered(pane, !!activeTab && pane.getAttribute("data-pane") !== activeTab);
+      });
+      if (emptyEl) setFiltered(emptyEl, true);
+      return;
+    }
+
+    let anyHit = false;
+    const paneHits = {};
+    const secHits = {};
+    this.bodyEl.querySelectorAll("#popSettingsBody [data-pane]").forEach((pane) => {
+      const gid = pane.getAttribute("data-pane") || "";
+      let hitCount = 0;
+      const kids = Array.from(pane.children);
+      let curSec = null;
+      let secHas = false;
+      let curSecId = "";
+      const flushSec = () => {
+        if (curSec) {
+          setFiltered(curSec, !secHas);
+          if (curSecId) secHits[curSecId] = secHas ? 1 : 0;
+        }
+      };
+      kids.forEach((el) => {
+        if (el.classList && el.classList.contains("spx-section")) return;
+        if (el.classList && el.classList.contains("spx-settings-sec-group")) {
+          const secHead = el.querySelector(".spx-settings-sec");
+          const sid = el.getAttribute("data-sec-group") || (secHead && secHead.getAttribute("data-sec-id")) || "";
+          let grpHas = false;
+          el.querySelectorAll(".spx-settings-row").forEach((row) => {
+            const hay = String(row.getAttribute("data-search") || row.textContent || "").toLowerCase();
+            const hit = hay.indexOf(q) >= 0;
+            setFiltered(row, !hit);
+            if (hit) {
+              hitCount += 1;
+              grpHas = true;
+              anyHit = true;
+            }
+          });
+          setFiltered(secHead, !grpHas);
+          setFiltered(el, !grpHas);
+          if (sid) secHits[sid] = grpHas ? 1 : 0;
+          return;
+        }
+        if (el.classList && el.classList.contains("spx-settings-sec")) {
+          flushSec();
+          curSec = el;
+          curSecId = el.getAttribute("data-sec-id") || "";
+          secHas = false;
+          return;
+        }
+        if (!(el.classList && el.classList.contains("spx-settings-row"))) return;
+        const hay = String(el.getAttribute("data-search") || el.textContent || "").toLowerCase();
+        const hit = hay.indexOf(q) >= 0;
+        setFiltered(el, !hit);
+        if (hit) {
+          hitCount += 1;
+          secHas = true;
+          anyHit = true;
+        }
+      });
+      flushSec();
+      paneHits[gid] = hitCount;
+      const title = pane.querySelector(".spx-section");
+      setFiltered(pane, hitCount === 0);
+      if (title) setFiltered(title, hitCount === 0);
+    });
+
+    this.bodyEl.querySelectorAll("#popSettingsTabs .spx-settings-nav-group").forEach((g) => {
+      const gid = g.getAttribute("data-nav-group") || "";
+      const hits = paneHits[gid] || 0;
+      const show = hits > 0;
+      setFiltered(g, !show);
+      if (show) g.classList.add("is-open");
+      if (!show) return;
+      g.querySelectorAll(".spx-settings-sub").forEach((sub) => {
+        const sid = sub.getAttribute("data-sec") || "";
+        if (sid && Object.prototype.hasOwnProperty.call(secHits, sid)) {
+          setFiltered(sub, !secHits[sid]);
+          return;
+        }
+        const name = String(sub.getAttribute("data-search") || sub.textContent || "").toLowerCase();
+        setFiltered(sub, name.indexOf(q) < 0);
+      });
+    });
+
+    if (emptyEl) setFiltered(emptyEl, anyHit);
   };
 
   SpxPopupHost.prototype._captureInnerScroll = function () {
@@ -6597,16 +9077,18 @@
   SpxPopupHost.prototype.rebuild = function () {
     if (!this.activeKey || this.root.hidden) return;
     const ctx = this.getCtx() || {};
-    if (this.activeKey === "systemSettings" && this.settingsTabId) {
-      ctx.settingsTabId = this.settingsTabId;
+    if (this.activeKey === "systemSettings") {
+      if (this.settingsTabId) ctx.settingsTabId = this.settingsTabId;
       if (this.settingsSecId) ctx.settingsSecId = this.settingsSecId;
+      if (this.settingsSearchQ) ctx.settingsSearchQ = this.settingsSearchQ;
+      if (this.settingsRowKey) ctx.settingsRowKey = this.settingsRowKey;
     }
     this._defStepEditId = "";
     const y = this.bodyEl.scrollTop;
     const inner = this._captureInnerScroll();
     this.titleEl.textContent = this.activeKey === "login" ? "" : titleOf(this.activeKey, ctx.lang);
     this.bodyEl.innerHTML = buildBody(this.activeKey, ctx);
-    if (this.activeKey === "unwind") this._afterPlcTestBody();
+    if (this.activeKey === "unwind") this._mountUnwindPlc();
     this.bodyEl.scrollTop = y;
     this._restoreInnerScroll(inner);
     if (TOOL_KEYS.has(this.activeKey)) {
@@ -6614,7 +9096,11 @@
       requestAnimationFrame(() => this._initTool(key));
     }
     if (this.activeKey === "login") this._syncLoginType();
-    if (this.activeKey === "systemSettings") this._scrollSettingsSec();
+    if (this.activeKey === "systemSettings") {
+      this._applySettingsSearch();
+      this._syncSettingsSecHighlight(this.settingsSecId, false);
+      this._scrollSettingsSec();
+    }
     if (this.activeKey === "defectSettings") {
       requestAnimationFrame(() => this._syncDefectClothNav(true));
     }
@@ -6628,9 +9114,16 @@
     if (!this.activeKey || this.root.hidden) return;
     if (Array.isArray(keys) && keys.length && keys.indexOf(this.activeKey) < 0) return;
     const force = !!(opts && opts.force);
+    // 结检请求进行中：禁止重建，避免 busy/disabled 被冲掉、点击丢失
+    if (!force && this._finishClosing) return;
     // 相机：只补丁帧数/采集态，绝不重建（避免曝光输入无法操作）
     if (!force && this.activeKey === "camera") {
       this._patchCameraLive(this.getCtx() || {});
+      return;
+    }
+    // 报警：只刷列表/摘要，保留回零/复位按钮（整页重建会吃掉按下与点击）
+    if (!force && this.activeKey === "alarm") {
+      this._patchAlarmLive(this.getCtx() || {});
       return;
     }
     // 幅宽传感器：只刷 Fabric/PLC/L/R，保留开关与边距输入
@@ -6672,18 +9165,26 @@
     const prevFocus = document.activeElement;
     const keepFocus = this._placeMode === "left" && prevFocus && !this.root.contains(prevFocus);
     const ctx = this.getCtx() || {};
-    if (this.activeKey === "systemSettings" && this.settingsTabId) {
-      ctx.settingsTabId = this.settingsTabId;
+    if (this.activeKey === "systemSettings") {
+      if (this.settingsTabId) ctx.settingsTabId = this.settingsTabId;
       if (this.settingsSecId) ctx.settingsSecId = this.settingsSecId;
+      if (this.settingsSearchQ) ctx.settingsSearchQ = this.settingsSearchQ;
+      if (this.settingsRowKey) ctx.settingsRowKey = this.settingsRowKey;
     }
     this._defStepEditId = "";
+    if (this.activeKey === "alarm") this._alarmLiveSig = "";
     const y = this.bodyEl.scrollTop;
     const inner = this._captureInnerScroll();
     this.titleEl.textContent = titleOf(this.activeKey, ctx.lang);
     this.bodyEl.innerHTML = buildBody(this.activeKey, ctx);
-    if (this.activeKey === "unwind") this._afterPlcTestBody();
+    if (this.activeKey === "unwind") this._mountUnwindPlc();
     this.bodyEl.scrollTop = y;
     this._restoreInnerScroll(inner);
+    if (this.activeKey === "systemSettings") {
+      this._applySettingsSearch();
+      this._syncSettingsSecHighlight(this.settingsSecId, false);
+      this._scrollSettingsSec();
+    }
     if (this._placeMode === "left") {
       const closeBtn = this.shell.querySelector(".spx-popup-close");
       if (closeBtn) closeBtn.tabIndex = -1;
@@ -6701,6 +9202,80 @@
   SpxPopupHost.prototype._setPlct = function (id, text) {
     const el = this.bodyEl && this.bodyEl.querySelector(`[data-plct="${id}"]`);
     if (el) el.textContent = text;
+  };
+
+  /** 报警弹窗局部更新：列表与摘要，不重建回零/复位/刷新按钮 */
+  SpxPopupHost.prototype._patchAlarmLive = function (ctx) {
+    if (!this.bodyEl) return false;
+    const live = this.bodyEl.querySelector("#popAlarmLive");
+    const tbody = this.bodyEl.querySelector("#popAlarmBody");
+    if (!live || !tbody) return false;
+    const zh = (ctx.lang || "").indexOf("zh") === 0;
+    const list = Array.isArray(ctx.state && ctx.state.alarmList) ? ctx.state.alarmList : [];
+    const esc = (s) =>
+      String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    const typeClass = (t) => {
+      const s = String(t || "").trim();
+      if (s === "plc_warn" || s === "warning" || s === "warn") return "plc_warn";
+      if (s === "label_alarm") return "label_alarm";
+      if (s === "motor_alarm") return "motor_alarm";
+      if (s === "device_error" || s === "custom_alarm") return s;
+      if (s === "plc_alarm" || s === "error" || s === "alarm") return "plc_alarm";
+      return s || "plc_alarm";
+    };
+    const typeLabel = (t) => {
+      const c = typeClass(t);
+      if (c === "plc_warn") return zh ? "预警" : "Warn";
+      if (c === "label_alarm") return zh ? "贴标" : "Label";
+      if (c === "motor_alarm") return zh ? "电机" : "Motor";
+      if (c === "device_error" || c === "custom_alarm") return zh ? "设备" : "Device";
+      return zh ? "报警" : "Alarm";
+    };
+    const liveMsg = String((ctx.state && ctx.state.alarmMsg) || "");
+    const sig =
+      liveMsg +
+      "||" +
+      list
+        .map(
+          (a) =>
+            typeClass(a && a.type) +
+            "|" +
+            (a && (a.code || a.key) || "") +
+            "|" +
+            (a && (a.msg || a.message || a.title) || "")
+        )
+        .join(";");
+    // 内容未变：绝不改 DOM，避免 hover 被布局/重绘打断闪烁
+    if (this._alarmLiveSig === sig) return true;
+    this._alarmLiveSig = sig;
+    const worst = !list.length ? "ok" : list.every((a) => typeClass(a && a.type) === "plc_warn") ? "warn" : "alarm";
+    const onlyWarn = worst === "warn";
+    const liveLabel = list.length
+      ? (zh
+          ? (onlyWarn ? `当前共 ${list.length} 项预警` : `当前共 ${list.length} 项报警`)
+          : `${list.length} active ${onlyWarn ? "warning" : "alarm"}${list.length > 1 ? "s" : ""}`)
+      : (zh ? "当前无报警" : "No alarms");
+    live.className = "spx-msg spx-alarm-live " + worst;
+    live.innerHTML = `<span class="spx-alarm-live-dot" aria-hidden="true"></span><span>${liveLabel}</span>`;
+    live.setAttribute("data-alarm-sig", sig);
+    tbody.innerHTML = list.length
+      ? list
+          .map((a) => {
+            const cls = typeClass(a.type);
+            const code = esc(a.code || a.key || "-");
+            const msg = esc(a.msg || a.message || a.title || "-");
+            return `<tr class="spx-alarm-row ${cls}"><td><span class="spx-alarm-badge ${cls}">${esc(
+              typeLabel(a.type)
+            )}</span></td><td>${code}</td><td>${msg}</td></tr>`;
+          })
+          .join("")
+      : `<tr><td>-</td><td>-</td><td>${zh ? "当前无报警" : "No alarms"}</td></tr>`;
+    tbody.setAttribute("data-alarm-sig", sig);
+    return true;
   };
 
   /** 相机弹窗局部更新：帧数 / 采集态，不碰曝光输入与 Tab */
@@ -6782,6 +9357,43 @@
     return true;
   };
 
+  // 复用壳从 login 等页切到 unwind 时，不会再解析 unwind.html 的 script。
+  // spacex-plc-io.js / spacex-plc-sys.js 只在那一页里引用，这里按需补上。
+  function unwindPlcScriptSrc(file) {
+    try {
+      return new URL("../" + file, document.baseURI || location.href).href;
+    } catch (e) {
+      return "../" + file;
+    }
+  }
+
+  const unwindPlcScriptLoads = Object.create(null);
+
+  function loadUnwindPlcScript(file, globalName) {
+    if (global[globalName]) return Promise.resolve();
+    if (unwindPlcScriptLoads[file]) return unwindPlcScriptLoads[file];
+    unwindPlcScriptLoads[file] = new Promise(function (resolve, reject) {
+      const s = document.createElement("script");
+      s.src = unwindPlcScriptSrc(file);
+      s.async = false;
+      s.setAttribute("data-spx-plc", file);
+      s.onload = function () { resolve(); };
+      s.onerror = function () {
+        delete unwindPlcScriptLoads[file];
+        reject(new Error(file));
+      };
+      (document.head || document.documentElement).appendChild(s);
+    });
+    return unwindPlcScriptLoads[file];
+  }
+
+  function ensureUnwindPlcScripts() {
+    return Promise.all([
+      loadUnwindPlcScript("spacex-plc-sys.js", "SpxPlcSys"),
+      loadUnwindPlcScript("spacex-plc-io.js", "SpxPlcIo"),
+    ]);
+  }
+
   SpxPopupHost.prototype._afterPlcTestBody = function () {
     if (!this.bodyEl || !this.bodyEl.querySelector("#popPlcTest")) return;
     if (global.SpxPlcSys && typeof global.SpxPlcSys.unmount === "function") global.SpxPlcSys.unmount();
@@ -6790,6 +9402,25 @@
     const ctx = this.getCtx() || {};
     global.SpxPlcSys.mount(panel, { lang: ctx.lang || "zh-CN" });
     panel.setAttribute("data-sys-mounted", "1");
+  };
+
+  SpxPopupHost.prototype._mountUnwindPlc = function () {
+    const self = this;
+    const run = function () {
+      try {
+        self._afterPlcTestBody();
+      } catch (e) {
+        console.warn("_afterPlcTestBody", e);
+      }
+    };
+    if (global.SpxPlcSys && global.SpxPlcIo) {
+      run();
+      return;
+    }
+    ensureUnwindPlcScripts().then(run).catch(function (e) {
+      console.warn("unwind plc scripts", e);
+      run();
+    });
   };
 
   SpxPopupHost.prototype._ensurePlcSysMounted = function () {
@@ -6983,28 +9614,36 @@
         ));
       } else if (key === "login") {
         ({ w, h, x, y } = placeCentered(
-          sizeFrac("UI_POPUP_SIZE_LOGIN_W_PCT", 30),
-          sizeFrac("UI_POPUP_SIZE_LOGIN_H_PCT", 50)
+          sizeFrac("UI_POPUP_SIZE_LOGIN_W_PCT", 42),
+          sizeFrac("UI_POPUP_SIZE_LOGIN_H_PCT", 66)
         ));
+        if (w < Math.min(520, midW)) {
+          w = Math.min(520, midW);
+          x = midLeft + (midW - w) / 2;
+        }
+        if (h < Math.min(500, midH)) {
+          h = Math.min(500, midH);
+          y = midTop + (midH - h) / 2;
+        }
       } else {
         ({ w, h, x, y } = placeCentered(
-          sizeFrac("UI_POPUP_SIZE_SYSMSG_W_PCT", 50),
-          sizeFrac("UI_POPUP_SIZE_SYSMSG_H_PCT", 50)
+          sizeFrac("UI_POPUP_SIZE_SYSMSG_W_PCT", 40),
+          sizeFrac("UI_POPUP_SIZE_SYSMSG_H_PCT", 80)
         ));
       }
     } else if (mode === "info" || SHEET_EDITOR_KEYS.has(key)) {
       ({ w, h, x, y } = placeCentered(
-        sizeFrac("UI_POPUP_SIZE_SHEET_W_PCT", 40),
+        sizeFrac("UI_POPUP_SIZE_SHEET_W_PCT", 30),
         sizeFrac("UI_POPUP_SIZE_SHEET_H_PCT", 80)
       ));
     } else if (SETTINGS_KEYS.has(key)) {
       ({ w, h, x, y } = placeAnchored(
-        sizeFrac("UI_POPUP_SIZE_SETTINGS_W_PCT", 60),
+        sizeFrac("UI_POPUP_SIZE_SETTINGS_W_PCT", 55),
         sizeFrac("UI_POPUP_SIZE_SETTINGS_H_PCT", 100)
       ));
     } else {
       ({ w, h, x, y } = placeAnchored(
-        sizeFrac("UI_POPUP_SIZE_INFO_W_PCT", 60),
+        sizeFrac("UI_POPUP_SIZE_INFO_W_PCT", 40),
         sizeFrac("UI_POPUP_SIZE_INFO_H_PCT", 60)
       ));
     }
@@ -7026,6 +9665,10 @@
       if (!inEditor && !reopen && act !== "def-step-editor-delta") {
         this._closeDefStepEditor();
       }
+    }
+    if (this.activeKey === "systemSettings") {
+      const settingsRow = e.target && e.target.closest && e.target.closest("#popSettingsBody .spx-settings-row");
+      if (settingsRow) this._selectSettingsRow(settingsRow);
     }
     if (!actEl) {
       if (e.target.classList.contains("spx-light-card")) {
@@ -7112,6 +9755,25 @@
       this.onAction("login-del-user", this.activeKey, this);
       return;
     }
+    if (act === "login-pass-toggle") {
+      const inp = this.bodyEl && this.bodyEl.querySelector("#popLoginPass");
+      if (!inp) return;
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      inp.classList.toggle("is-shown", show);
+      actEl.classList.toggle("is-shown", show);
+      actEl.setAttribute("aria-pressed", show ? "true" : "false");
+      const zh = ((this.getCtx() || {}).lang || "").indexOf("zh") === 0;
+      const tip = show
+        ? (zh ? "隐藏密码" : "Hide password")
+        : (zh ? "显示密码" : "Show password");
+      actEl.setAttribute("aria-label", tip);
+      actEl.setAttribute("title", tip);
+      actEl.innerHTML = show
+        ? `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.2 0 10 7 10 7a16.8 16.8 0 0 1-3.1 4.1" /><path d="M6.6 6.6A17.3 17.3 0 0 0 2 12s3.8 7 10 7c1.7 0 3.3-.5 4.7-1.2" /></svg>`
+        : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" /><circle cx="12" cy="12" r="3" /></svg>`;
+      return;
+    }
     // 信息弹窗确认/取消/关闭：必须先走 onAction（写操作日志 + 业务），勿直接关窗跳过
     if (act === "close" || act === "finish-no" || act === "nocloth-cancel") {
       this._actEl = actEl;
@@ -7130,26 +9792,62 @@
       }
       return;
     }
+    if (act === "settings-search-clear") {
+      const input = this.bodyEl && this.bodyEl.querySelector("#popSettingsSearch");
+      if (input) input.value = "";
+      this.settingsSearchQ = "";
+      this._applySettingsSearch();
+      if (input) {
+        try { input.focus(); } catch (_) { /* ignore */ }
+      }
+      return;
+    }
     if (actEl.closest("#popSettingsTabs")) {
       const tab = actEl.getAttribute("data-tab");
       const sec = actEl.getAttribute("data-sec") || "";
       if (tab) {
+        const tabChanged = this.settingsTabId !== tab;
         this.settingsTabId = tab;
         this.settingsSecId = sec || null;
+        if (tabChanged || sec) {
+          this.settingsRowKey = "";
+          this._selectSettingsRow(null);
+        }
         this._applySettingsNav(tab, sec);
-        this.bodyEl.querySelectorAll("[data-pane]").forEach((p) => {
-          p.hidden = p.getAttribute("data-pane") !== tab;
-        });
+        // 统一走搜索恢复逻辑，避免 is-filtered-out / hidden 残留导致其它 tab 空白
+        this._applySettingsSearch();
+        this._syncSettingsSecHighlight(sec, !!sec);
         this._scrollSettingsSec(sec);
       }
       return;
     }
-    if (act === "debug-tab-scroll-prev") {
-      this._scrollDebugTabs(-1);
-      return;
-    }
-    if (act === "debug-tab-scroll-next") {
-      this._scrollDebugTabs(1);
+    if (act === "debug-nav-group") {
+      const groupEl = actEl.closest(".spx-settings-nav-group");
+      const current = this.debugTabId || "";
+      const inGroup = !!(groupEl && groupEl.querySelector('[data-act="debug-tab"][data-tab="' + current + '"]'));
+      if (groupEl && inGroup && groupEl.classList.contains("is-open")) {
+        groupEl.classList.remove("is-open");
+        actEl.setAttribute("aria-expanded", "false");
+        return;
+      }
+      const navRoot = groupEl && groupEl.parentElement;
+      if (navRoot) {
+        navRoot.querySelectorAll(".spx-settings-nav-group").forEach((g) => {
+          const open = g === groupEl;
+          g.classList.toggle("is-open", open);
+          const main = g.querySelector(".spx-settings-nav-main");
+          if (main) main.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+      } else if (groupEl) {
+        groupEl.classList.add("is-open");
+        actEl.setAttribute("aria-expanded", "true");
+      }
+      const tab = inGroup ? current : actEl.getAttribute("data-tab");
+      if (!tab) return;
+      const srcEl = inGroup
+        ? groupEl.querySelector('[data-act="debug-tab"][data-tab="' + tab + '"]')
+        : actEl;
+      this._activateDebugTab(tab, srcEl ? srcEl.getAttribute("data-src") : actEl.getAttribute("data-src"));
       return;
     }
     if (act === "debug-tab" || actEl.closest("#popDebugTabs")) {
@@ -7176,9 +9874,25 @@
         p.hidden = !on;
         if (!on) return;
         const frame = p.querySelector("iframe.spx-records-frame");
-        if (frame && !frame.getAttribute("src")) {
-          const src = frame.getAttribute("data-src");
-          if (src) frame.setAttribute("src", src);
+        if (!frame) return;
+        const lang = (ctx && ctx.lang) || "zh-CN";
+        const preset =
+          (typeof document !== "undefined" &&
+            document.documentElement &&
+            document.documentElement.getAttribute("data-spx-theme")) ||
+          "dark";
+        let accent = "";
+        try {
+          accent = new URLSearchParams(location.search).get("spxAccent") || "";
+        } catch (_) { /* ignore */ }
+        if (!frame.getAttribute("src")) {
+          const rec = (ctx && ctx.state && ctx.state.recordsUi) || {};
+          const freshUrl = recordsPanelFrameUrl(rec, panel, lang) || frame.getAttribute("data-src");
+          if (freshUrl) frame.setAttribute("src", freshUrl);
+        } else if (frame.contentWindow) {
+          try {
+            frame.contentWindow.postMessage({ type: "spx-sync", lang, preset, accent }, "*");
+          } catch (_) { /* ignore */ }
         }
       });
       return;
@@ -7187,12 +9901,16 @@
       const sub = this.bodyEl && this.bodyEl.querySelector("#popPlcIo");
       const host = this.bodyEl && this.bodyEl.querySelector("#popPlcIoHost");
       if (sub) sub.hidden = false;
-      if (host && global.SpxPlcIo && typeof global.SpxPlcIo.mount === "function") {
-        const ctx = this.getCtx() || {};
-        global.SpxPlcIo.mount(host, { lang: ctx.lang || "zh-CN" });
-      } else if (host) {
-        host.innerHTML = `<div class="spx-plc-io-empty">${(this.getCtx() || {}).lang === "zh-CN" ? "spacex-plc-io.js 未加载" : "spacex-plc-io.js missing"}</div>`;
-      }
+      const mountIo = () => {
+        if (host && global.SpxPlcIo && typeof global.SpxPlcIo.mount === "function") {
+          const ctx = this.getCtx() || {};
+          global.SpxPlcIo.mount(host, { lang: ctx.lang || "zh-CN" });
+        } else if (host) {
+          host.innerHTML = `<div class="spx-plc-io-empty">${(this.getCtx() || {}).lang === "zh-CN" ? "spacex-plc-io.js 未加载" : "spacex-plc-io.js missing"}</div>`;
+        }
+      };
+      if (global.SpxPlcIo) mountIo();
+      else ensureUnwindPlcScripts().then(mountIo).catch(mountIo);
       return;
     }
     if (act === "plct-io-close") {
@@ -7241,6 +9959,7 @@
       range.setAttribute("data-prev", cur);
       this._syncPlcVal(range);
       this._syncPlcUndoBtn(range);
+      this._actEl = range;
       this.onAction("plc-live", this.activeKey, this);
       return;
     }
@@ -7267,6 +9986,7 @@
       range.value = nextStr;
       this._syncPlcVal(range);
       this._syncPlcUndoBtn(range);
+      this._actEl = range;
       this.onAction("plc-live", this.activeKey, this);
       return;
     }
@@ -7364,8 +10084,9 @@
       const wrap = actEl.closest("[data-ws-step]");
       const inp = wrap ? wrap.querySelector("input[data-setting-key]") : null;
       if (!wrap || !inp) return;
-      const min = Number(wrap.getAttribute("data-min"));
-      const max = Number(wrap.getAttribute("data-max"));
+      // getAttribute 缺失时为 null，Number(null)===0，不能当有效上下限
+      const min = wrap.hasAttribute("data-min") ? Number(wrap.getAttribute("data-min")) : NaN;
+      const max = wrap.hasAttribute("data-max") ? Number(wrap.getAttribute("data-max")) : NaN;
       const step = Number(wrap.getAttribute("data-step")) || 1;
       const delta = Number(actEl.getAttribute("data-delta")) || 0;
       const lo = Number.isFinite(min) ? min : 0;
@@ -7377,6 +10098,48 @@
       // 边距 +/-：立即落库，顶栏幅宽按钮同步显示
       this._actEl = actEl;
       this.onAction("ws-margin-live", this.activeKey, this);
+      return;
+    }
+    if (act === "settings-step") {
+      const wrap = actEl.closest("[data-settings-step]");
+      const inp = wrap ? wrap.querySelector("input[data-setting-key]") : null;
+      if (!wrap || !inp || this.activeKey !== "systemSettings") return;
+      e.preventDefault();
+      e.stopPropagation();
+      // getAttribute 缺失时为 null，Number(null)===0 会被当成 max=0，把任意步进钳成 0
+      const min = wrap.hasAttribute("data-min") ? Number(wrap.getAttribute("data-min")) : NaN;
+      const max = wrap.hasAttribute("data-max") ? Number(wrap.getAttribute("data-max")) : NaN;
+      const stepRaw = Number(wrap.getAttribute("data-step"));
+      const step = Number.isFinite(stepRaw) && stepRaw > 0 ? stepRaw : 1;
+      const delta = Number(actEl.getAttribute("data-delta"));
+      const dir = Number.isFinite(delta) && delta !== 0 ? delta : 0;
+      if (!dir) return;
+      // Number("") === 0，空串必须先判空再解析，否则失焦清空会被当成 0
+      const raw = String(inp.value == null ? "" : inp.value).trim().replace(",", ".");
+      let cur = raw === "" ? NaN : Number(raw);
+      if (!Number.isFinite(cur)) {
+        const initRaw = String(inp.getAttribute("data-setting-init") || "").trim().replace(",", ".");
+        const init = initRaw === "" ? NaN : Number(initRaw);
+        cur = Number.isFinite(init) ? init : 0;
+      }
+      let next = cur + dir * step;
+      if (Number.isFinite(min)) next = Math.max(min, next);
+      if (Number.isFinite(max)) next = Math.min(max, next);
+      const decimals = Math.max(0, (String(step).split(".")[1] || "").length);
+      next = Number(next.toFixed(Math.min(6, decimals)));
+      if (!Number.isFinite(next)) return;
+      inp.value = String(next);
+      inp.setAttribute("data-setting-init", String(next));
+      this._settingsStepping = true;
+      this._actEl = inp;
+      try {
+        this.onAction("settings-live", this.activeKey, this);
+      } finally {
+        const host = this;
+        setTimeout(function () {
+          host._settingsStepping = false;
+        }, 0);
+      }
       return;
     }
     if (act === "ws-mode") {
@@ -7461,23 +10224,25 @@
       return;
     }
     if (act === "defect-settings-cloth-add") {
-      const box = this.bodyEl && this.bodyEl.querySelector("#popDefectClothAdd");
-      if (box) box.hidden = false;
-      const inp = this.bodyEl && this.bodyEl.querySelector("#popDefectClothName");
-      if (inp) {
-        inp.value = "";
-        requestAnimationFrame(() => {
-          try {
-            inp.focus({ preventScroll: true });
-            inp.select();
-          } catch (_) { /* ignore */ }
-        });
-      }
+      this._showDefectClothAddModal(true);
       return;
     }
     if (act === "defect-settings-cloth-add-cancel") {
-      const box = this.bodyEl && this.bodyEl.querySelector("#popDefectClothAdd");
-      if (box) box.hidden = true;
+      this._showDefectClothAddModal(false);
+      return;
+    }
+    if (act === "defect-settings-reset") {
+      const ctxAdmin = this.getCtx() || {};
+      if (!(ctxAdmin.about && ctxAdmin.about.isAdmin)) {
+        this._actEl = actEl;
+        this.onAction("defect-settings-reset-denied", this.activeKey, this);
+        return;
+      }
+      this._showDefectResetModal(true);
+      return;
+    }
+    if (act === "defect-settings-reset-cancel") {
+      this._showDefectResetModal(false);
       return;
     }
     // 原生 select 只在 change 里处理，避免点开下拉就 onAction
@@ -7604,8 +10369,22 @@
       b.classList.toggle("active", b.getAttribute("data-type") === typeEl.value);
     });
     const pass = this.bodyEl.querySelector("#popLoginPass");
+    const eye = this.bodyEl.querySelector("#popLoginPassEye");
     if (!admin) {
-      if (pass) pass.value = "";
+      if (pass) {
+        pass.value = "";
+        pass.type = "password";
+        pass.classList.remove("is-shown");
+      }
+      if (eye) {
+        const zh = ((this.getCtx() || {}).lang || "").indexOf("zh") === 0;
+        const tip = zh ? "显示密码" : "Show password";
+        eye.classList.remove("is-shown");
+        eye.setAttribute("aria-pressed", "false");
+        eye.setAttribute("aria-label", tip);
+        eye.setAttribute("title", tip);
+        eye.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.8-6 10-6 10 6 10 6-3.8 6-10 6-10-6-10-6z" /><circle cx="12" cy="12" r="3" /></svg>`;
+      }
     } else if (pass) {
       requestAnimationFrame(() => {
         try { pass.focus(); } catch (_) { /* ignore */ }
@@ -7620,8 +10399,10 @@
     const userEl = this.bodyEl.querySelector("#popLoginUser");
     const current = pickName || (userEl && userEl.value) || (list[0] && list[0].name) || "";
     const chips = this.bodyEl.querySelector("#popLoginUsers");
+    const countEl = this.bodyEl.querySelector("#popLoginUserCount");
     const zh = ((this.getCtx() || {}).lang || "").indexOf("zh") === 0;
     if (chips) chips.innerHTML = renderLoginUserChips(list, current, zh);
+    if (countEl) countEl.textContent = String(list.length);
     if (userEl) {
       userEl.innerHTML = renderLoginUserOptions(list, current);
       if (list.some((u) => u.name === current)) userEl.value = current;
@@ -7653,53 +10434,40 @@
 
   SpxPopupHost.prototype._scrollDefectCloth = function (dir) {
     if (!this.bodyEl) return;
-    const tabs = this.bodyEl.querySelector("#popDefectClothTabs");
-    if (!tabs) return;
-    const step = Math.max(140, Math.floor(tabs.clientWidth * 0.7));
-    const nextLeft = Math.max(0, Math.min(tabs.scrollWidth - tabs.clientWidth, tabs.scrollLeft + dir * step));
-    if (typeof tabs.scrollTo === "function") {
+    const list = this.bodyEl.querySelector("#popDefectClothTabs .spx-defect-cloth-side-list")
+      || this.bodyEl.querySelector("#popDefectClothTabs");
+    if (!list) return;
+    const step = Math.max(96, Math.floor(list.clientHeight * 0.7));
+    const max = Math.max(0, list.scrollHeight - list.clientHeight);
+    const nextTop = Math.max(0, Math.min(max, list.scrollTop + dir * step));
+    if (typeof list.scrollTo === "function") {
       try {
-        tabs.scrollTo({ left: nextLeft, behavior: "smooth" });
+        list.scrollTo({ top: nextTop, behavior: "smooth" });
       } catch (_) {
-        tabs.scrollLeft = nextLeft;
+        list.scrollTop = nextTop;
       }
     } else {
-      tabs.scrollLeft = nextLeft;
+      list.scrollTop = nextTop;
     }
-    window.setTimeout(() => this._syncDefectClothNav(false), 240);
   };
 
   SpxPopupHost.prototype._syncDefectClothNav = function (scrollActive) {
     if (!this.bodyEl) return;
     const tabs = this.bodyEl.querySelector("#popDefectClothTabs");
     if (!tabs) return;
+    const list = tabs.querySelector(".spx-defect-cloth-side-list") || tabs;
     if (scrollActive) {
       const active = tabs.querySelector(".spx-defect-cloth-tab.active");
       if (active && typeof active.scrollIntoView === "function") {
         try {
-          active.scrollIntoView({ inline: "nearest", block: "nearest" });
+          active.scrollIntoView({ block: "nearest", inline: "nearest" });
         } catch (_) {
           /* ignore */
         }
       }
     }
-    const max = Math.max(0, tabs.scrollWidth - tabs.clientWidth);
-    const prev = this.bodyEl.querySelector('[data-act="defect-settings-cloth-prev"]');
-    const next = this.bodyEl.querySelector('[data-act="defect-settings-cloth-next"]');
-    const atStart = tabs.scrollLeft <= 1;
-    const atEnd = tabs.scrollLeft >= max - 1;
-    if (prev) {
-      prev.disabled = max <= 0 || atStart;
-      prev.classList.toggle("is-disabled", prev.disabled);
-    }
-    if (next) {
-      next.disabled = max <= 0 || atEnd;
-      next.classList.toggle("is-disabled", next.disabled);
-    }
-    if (!tabs._spxClothNavBound) {
-      tabs._spxClothNavBound = true;
-      tabs.addEventListener("scroll", () => this._syncDefectClothNav(false), { passive: true });
-    }
+    // 左侧竖向列表无需左右箭头；保留函数供打开后滚入当前布种
+    void list;
   };
 
   SpxPopupHost.prototype._setDefectDetectAll = function (on) {
@@ -7711,6 +10479,79 @@
       const row = this.bodyEl.querySelector(`tr[data-defect-id="${id}"]`);
       if (row) row.classList.toggle("on", !!on);
     });
+  };
+
+  SpxPopupHost.prototype._showDefectClothAddModal = function (show) {
+    if (!this.bodyEl) return;
+    const modal = this.bodyEl.querySelector("#popDefectClothAdd");
+    if (!modal) return;
+    modal.hidden = !show;
+    const okBtn = this.bodyEl.querySelector("#popDefectClothAddOk");
+    if (okBtn) okBtn.disabled = false;
+    if (show) {
+      this.setDefectClothAddMsg("", "");
+      const inp = this.bodyEl.querySelector("#popDefectClothName");
+      if (inp) {
+        inp.value = "";
+        requestAnimationFrame(() => {
+          try {
+            inp.focus({ preventScroll: true });
+            inp.select();
+          } catch (_) { /* ignore */ }
+        });
+      }
+    }
+  };
+
+  SpxPopupHost.prototype.setDefectClothAddMsg = function (text, kind) {
+    if (!this.bodyEl) return;
+    const msg = this.bodyEl.querySelector("#popDefectClothAddMsg");
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.className = "spx-msg" + (kind ? " " + kind : "");
+  };
+
+  SpxPopupHost.prototype._showDefectResetModal = function (show) {
+    if (!this.bodyEl) return;
+    const modal = this.bodyEl.querySelector("#popDefectReset");
+    if (!modal) return;
+    modal.hidden = !show;
+    const okBtn = this.bodyEl.querySelector("#popDefectResetOk");
+    if (okBtn) okBtn.disabled = false;
+    if (show) {
+      this.setDefectResetMsg("", "");
+      const tip = this.bodyEl.querySelector("#popDefectResetTip");
+      if (tip) {
+        const zh = ((this.getCtx() || {}).lang || "").indexOf("zh") === 0;
+        const activeTab = this.bodyEl.querySelector(".spx-defect-cloth-tab.active");
+        const clothLabel = activeTab ? String(activeTab.textContent || "").trim() : "";
+        tip.textContent = zh
+          ? (clothLabel
+              ? `将「${clothLabel}」的疵点参数恢复为系统默认值，此操作不可撤销`
+              : "将当前布料的疵点参数恢复为系统默认值，此操作不可撤销")
+          : (clothLabel
+              ? `Restore defect parameters for "${clothLabel}" to system defaults.`
+              : "Restore defect parameters for the current cloth to system defaults.");
+      }
+      const inp = this.bodyEl.querySelector("#popDefectResetPass");
+      if (inp) {
+        inp.value = "";
+        requestAnimationFrame(() => {
+          try {
+            inp.focus({ preventScroll: true });
+            inp.select();
+          } catch (_) { /* ignore */ }
+        });
+      }
+    }
+  };
+
+  SpxPopupHost.prototype.setDefectResetMsg = function (text, kind) {
+    if (!this.bodyEl) return;
+    const msg = this.bodyEl.querySelector("#popDefectResetMsg");
+    if (!msg) return;
+    msg.textContent = text || "";
+    msg.className = "spx-msg" + (kind ? " " + kind : "");
   };
 
   SpxPopupHost.prototype._showDefectCustomModal = function (show) {
@@ -7871,8 +10712,8 @@
     ) {
       const wrap = t.closest("[data-ws-step]");
       if (wrap) {
-        const min = Number(wrap.getAttribute("data-min"));
-        const max = Number(wrap.getAttribute("data-max"));
+        const min = wrap.hasAttribute("data-min") ? Number(wrap.getAttribute("data-min")) : NaN;
+        const max = wrap.hasAttribute("data-max") ? Number(wrap.getAttribute("data-max")) : NaN;
         const lo = Number.isFinite(min) ? min : 0;
         const hi = Number.isFinite(max) ? max : 9999;
         const cur = Number(t.value);
@@ -7892,6 +10733,29 @@
     ) {
       this._actEl = t;
       this.onAction("ws-setting-live", this.activeKey, this);
+      return;
+    }
+    // 系统设置：任一参数 change 后立即写入 sys_SetValue
+    if (
+      e.type === "change" &&
+      this.activeKey === "systemSettings" &&
+      t.matches &&
+      t.matches("[data-setting-key]")
+    ) {
+      // 步进按钮期间忽略 blur/change，防止空值把参数写成 0
+      if (this._settingsStepping) return;
+      if (t.getAttribute("data-setting-control") === "number") {
+        const raw = String(t.value == null ? "" : t.value).trim().replace(",", ".");
+        // Number("")===0，不能把空输入当合法 0 写入
+        if (raw === "" || !Number.isFinite(Number(raw))) {
+          const init = t.getAttribute("data-setting-init");
+          if (init != null && init !== "") t.value = init;
+          return;
+        }
+      }
+      this._selectSettingsRow(t);
+      this._actEl = t;
+      this.onAction("settings-live", this.activeKey, this);
       return;
     }
     if (t.classList && t.classList.contains("spx-plct-inp")) {
@@ -7921,6 +10785,7 @@
       }
       this._syncPlcVal(t);
       this._syncPlcUndoBtn(t);
+      this._actEl = t;
       this.onAction("plc-live", this.activeKey, this);
     }
     if (t.getAttribute("data-act") === "light-slider") {
@@ -7981,6 +10846,12 @@
     }
     if (t.id === "popDefectCustomSearch") {
       this._applyDefectCustomFilter();
+      return;
+    }
+    if (t.id === "popSettingsSearch") {
+      if (e.type === "input" || e.type === "change" || e.type === "search") {
+        this._applySettingsSearch();
+      }
       return;
     }
     if (t.id === "popRecQueryType") {

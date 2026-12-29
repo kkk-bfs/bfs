@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-tr="InspectionEntry">检验单录入</title>
+    <link rel="stylesheet" href="../spacex-theme.css" />
+    <script src="../spacex-theme-boot.js"></script>
+    <script src="/js/erp-form-i18n.js"></script>
+    <style>
+    /* 与 records/systemSettings 等嵌入弹窗同一壳：占满原生对话框，吃 .spx-popup-shell 统一按钮/标题样式 */
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--space-black);
+      color: var(--spectral);
+    }
+    body.spx-erp-sheet { background: var(--space-black); color: var(--spectral); }
+    .spx-embed-shell {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: none !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      /* 与 records/设置等弹窗一致：ghost-border-strong 外框 */
+      border: 1px solid var(--ghost-border-strong, var(--ghost-border)) !important;
+      animation: none !important;
+      background: var(--space-black) !important;
+      color: var(--spectral);
+      font-family: var(--font);
+      font-size: var(--fs-sm);
+      z-index: 1;
+    }
+    .spx-embed-shell .spx-popup-title {
+      font-size: var(--fs-md);
+    }
+    .spx-embed-shell .spx-k,
+    .spx-embed-shell .spx-field input,
+    .spx-embed-shell .spx-field select,
+    .spx-embed-shell .spx-field textarea,
+    .spx-embed-shell .spx-sheet-form input,
+    .spx-embed-shell .spx-sheet-form select,
+    .spx-embed-shell .spx-sheet-form textarea {
+      font-size: var(--fs-sm);
+    }
+    .spx-embed-shell .spx-popup-body {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 16px 16px;
+    }
+    .spx-sheet-form {
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+      height: 100%;
+      gap: 8px;
+      padding: 0;
+    }
+    .spx-barcode-bar .spx-k { min-width: 0; }
+    .spx-barcode-bar input { flex: 1 1 160px; }
+    .spx-barcode-len {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--muted);
+      font-size: var(--fs-xs);
+      white-space: nowrap;
+    }
+    .spx-barcode-len .mono {
+      color: var(--spectral);
+      min-width: 1.5em;
+      text-align: right;
+    }
+    .spx-hint {
+      color: var(--bad);
+      font-size: var(--fs-xs);
+      line-height: 1.4;
+    }
+    .spx-hint[hidden] { display: none !important; }
+    .spx-form-grid {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      align-content: start;
+      padding-right: 2px;
+    }
+    .spx-form-grid .spx-field { align-items: center; }
+    .spx-form-grid .spx-k,
+    .spx-remarks .spx-k {
+      max-width: 46%;
+      text-align: right;
+      line-height: 1.3;
+      color: var(--muted);
+    }
+    .spx-field.is-long { grid-column: 1 / -1; align-items: flex-start; }
+    .spx-field.is-long textarea,
+    .spx-remarks textarea {
+      flex: 1;
+      min-width: 0;
+      min-height: 64px;
+      resize: vertical;
+    }
+    .spx-remarks {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .spx-remarks textarea { flex: 1; min-height: 48px; }
+    .spx-field input:read-only,
+    .spx-field textarea:read-only,
+    .spx-field select:disabled {
+      opacity: 0.55;
+    }
+    .required-mark { color: var(--bad); margin-left: 2px; }
+    .spx-field.error input,
+    .spx-field.error textarea,
+    .spx-field.error select,
+    .spx-field.error .spx-yn-bar {
+      border-color: var(--bad);
+    }
+    .spx-err {
+      flex: 1 0 100%;
+      color: var(--bad);
+      font-size: var(--fs-xs);
+    }
+    .spx-yn { flex: 1; min-width: 0; }
+    .spx-yn-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .spx-actions { flex-wrap: wrap; flex-shrink: 0; }
+    #btnSave:disabled { opacity: 0.45; }
+    .spx-form-grid::-webkit-scrollbar,
+    .spx-modal textarea::-webkit-scrollbar { width: 8px; }
+    .spx-form-grid::-webkit-scrollbar-thumb,
+    .spx-modal textarea::-webkit-scrollbar-thumb {
+      background: rgba(var(--ink-rgb), 0.28);
+      border-radius: 4px;
+    }
+    .spx-modal.editor {
+      width: min(860px, calc(100% - 24px));
+      height: min(72%, 520px);
+    }
+    .spx-modal h3 {
+      font-size: var(--fs-lg);
+      font-weight: 700;
+      letter-spacing: 0;
+      color: var(--spectral);
+    }
+    .spx-modal textarea {
+      flex: 1;
+      min-height: 160px;
+      resize: none;
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+    }
+    .spx-modal .spx-actions { margin-top: 0; }
+    @media (max-width: 560px) {
+      .spx-form-grid { grid-template-columns: 1fr; }
+      .spx-field.is-long { grid-column: auto; }
+    }
+    /* 编辑模式：布局与新建页相同，仅隐藏开单专用控件 */
+    body.spx-edit-mode #emptyToggleRow,
+    body.spx-edit-mode #btnLoadPrev,
+    body.spx-edit-mode #btnClear { display: none !important; }
+  </style>
+  </head>
+  <body class="spx-embed spx-erp-sheet" data-popup="erpNewSheet">
+    <div class="spx-popup-shell spx-embed-shell">
+      <header class="spx-popup-header">
+        <div class="spx-popup-title" id="labEntry" data-tr="InspectionEntry">检验单录入</div>
+        <button type="button" class="spx-popup-close" id="btnHeaderClose" aria-label="close">×</button>
+      </header>
+      <div class="spx-popup-body">
+        <form id="inspectionForm" class="spx-sheet-form" onsubmit="return false;">
+          <div class="spx-barcode-bar" id="barcode-group">
+            <span class="spx-k" id="labBarcode" data-tr="Barcode">条码</span>
+            <button type="button" class="ghost-btn compact" id="btnClearBarcode" data-tr="Clear">清除</button>
+            <input type="text" id="barcode" name="barcode" autocomplete="off" spellcheck="false" data-osk="1"
+              data-tr-placeholder="PleaseEnterBarcode" placeholder="请输入或扫描条码" />
+            <span class="spx-barcode-len"><span data-tr="Length1">长度:</span> <span id="barcodeLength"
+                class="mono">0</span></span>
+            <button type="button" class="ghost-btn compact" id="btnScan" data-tr="Scan">扫描</button>
+            <button type="button" class="ghost-btn compact" id="btnEdit" data-tr="Edit">编辑</button>
+          </div>
+          <div id="barcodeHint" class="spx-hint" hidden></div>
+          <div class="spx-form-grid compact" id="dynamicFields"></div>
+          <label class="spx-remarks" for="remarks">
+            <span class="spx-k" data-tr="Remarks">备注</span>
+            <textarea id="remarks" name="remarks" rows="2" data-osk="1" data-tr-placeholder="Remarks"></textarea>
+          </label>
+          <label class="spx-check-row" id="emptyToggleRow" for="emptyToggle">
+            <input type="checkbox" id="emptyToggle" />
+            <span data-tr="EmptySheet">空单</span>
+          </label>
+          <div class="spx-actions">
+            <button type="button" class="ghost-btn" id="btnLoadPrev" data-tr="LoadPreviousRoll">加载上一卷</button>
+            <button type="button" class="ghost-btn" id="btnClear" data-tr="ClearForm">清除</button>
+            <button type="button" class="ghost-btn" id="btnCancel" data-tr="Cancel">取消</button>
+            <button type="button" class="run-btn" id="btnSave" data-tr="Confirm">确定</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <script>
+    var previousFormData = null;
+    var fieldConfigs = [];
+    var isSaving = false;
+    var barcodeTimeout = null;
+    var cachedBarcodeJs = null;
+    var oskBlurTimer = null;
+    var isEditMode = false;
+    var activeSheetId = 0;
+
+    function readQueryMode() {
+      try {
+        var m = new URLSearchParams(location.search).get("mode");
+        if (m) return String(m).toLowerCase();
+      } catch (_) {}
+      try {
+        var embed = new URLSearchParams(location.search).get("embedPopup");
+        if (embed === "erpEditSheet") return "edit";
+      } catch (_) {}
+      if (window.__SPX_EMBED_POPUP__ === "erpEditSheet") return "edit";
+      return "create";
+    }
+    isEditMode = readQueryMode() === "edit";
+    if (isEditMode && document.body) document.body.classList.add("spx-edit-mode");
+
+    if (typeof window.tr !== "function") {
+      window.tr = function (key) { return key; };
+      window.updateTranslations = function () {};
+      window.loadLanguageFromServer = function () { return Promise.resolve("zh-CN"); };
+      window.ERP_YES_VALUE = "是";
+      window.ERP_NO_VALUE = "否";
+      window.normalizeYesNoValue = function (value) { return value == null ? "" : String(value).trim(); };
+      window.currentLang = "zh-CN";
+    }
+
+    function callBridge(name) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      if (window.CallBridge && typeof window.CallBridge.invoke === "function") {
+        window.CallBridge.invoke.apply(window.CallBridge, [name].concat(args));
+      }
+    }
+
+    // 检验单独立页：禁右键（与 WebView2 embed 设置一致）
+    try {
+      document.addEventListener("contextmenu", function (e) { e.preventDefault(); }, true);
+    } catch (e) { /* ignore */ }
+
+    function onInvokeMethodClicked(name) {
+      var args = Array.prototype.slice.call(arguments, 1);
+      var inIframe = window.self !== window.top;
+      if (!inIframe) callBridge.apply(null, [name].concat(args));
+      if (name === "close") {
+        try {
+          window.parent.postMessage({ type: "erp-close", result: args[0] !== undefined ? args[0] : 0 }, "*");
+        } catch (e) {}
+      }
+    }
+
+    function sendErpFinishSheetSignalClose() {
+      fetch("/api/v0/realtime/globalvars/set?key=signal.send.erpfinishsheet&value=false").catch(function () {});
+    }
+
+    function isTruthyFlag(value) {
+      return value === true || value === 1 || value === "1";
+    }
+
+    function defaultFieldConfigs() {
+      function row(fieldName, id, isEdit) {
+        return {
+          ConfigLanguage: "zh-CN",
+          CustomerName: "Default",
+          DataType: "String",
+          FieldName: fieldName,
+          FieldText: fieldName,
+          ID: id,
+          InputModel: 0,
+          IsBindSource: 0,
+          IsEdit: isEdit,
+          IsLongData: 0,
+          IsNotNull: 0,
+          IsQueryItem: 0,
+          IsSave: 0,
+          IsVisibleInAdd: 1,
+          Occasions: 0,
+          ShowIndex: 0,
+          TableTarget: "Sheet"
+        };
+      }
+      var fields = [
+        row("ClothName", 6, 1),
+        row("Color", 7, 1),
+        row("InspectedCompany", 2, 0),
+        row("Source", 2, 0),
+        row("Width", 2, 0),
+        row("LotNumber", 2, 0),
+        row("ClothFabricWeight", 2, 0)
+      ];
+      var report = row("InspectedCompany", 2, 0);
+      report.TableTarget = "Report";
+      fields.push(report);
+      return fields;
+    }
+
+    async function fetchFieldConfigs() {
+      try {
+        var lang = encodeURIComponent(window.currentLang || "zh-CN");
+        var url = isEditMode
+          ? "/api/v0/erp/inspectionkeysandvalues?language=" + lang
+          : "/api/v0/erp/inspectionkeys?language=" + lang;
+        var response = await fetch(url);
+        if (isEditMode) {
+          var sid = response.headers.get("X-Inspection-Sheet-ID");
+          if (sid) activeSheetId = parseInt(sid, 10) || 0;
+        }
+        var data = await response.json();
+        fieldConfigs = Array.isArray(data) ? data : [];
+        fieldConfigs.sort(function (a, b) { return a.ShowIndex - b.ShowIndex; });
+      } catch (e) {
+        console.log("Error fetching field configurations:", e);
+        fieldConfigs = defaultFieldConfigs();
+      }
+      generateFormFields();
+      if (isEditMode) applyLoadedValues();
+      if (typeof updateTranslations === "function") updateTranslations();
+    }
+
+    function applyLoadedValues() {
+      fieldConfigs.forEach(function (config) {
+        if (config && config.Value != null && config.Value !== "")
+          setFieldValue(config.FieldName, config.Value);
+      });
+      var remarksCfg = fieldConfigs.find(function (c) { return c && c.FieldName === "Remarks"; });
+      if (remarksCfg && remarksCfg.Value != null)
+        setFieldValue("remarks", remarksCfg.Value);
+      var barcodeCfg = fieldConfigs.find(function (c) {
+        return c && (c.FieldName === "FabricBarCode" || c.FieldName === "PrintBarCode");
+      });
+      if (barcodeCfg && barcodeCfg.Value) {
+        setFieldValue("barcode", barcodeCfg.Value);
+        var lenEl = document.getElementById("barcodeLength");
+        if (lenEl) lenEl.textContent = String(barcodeCfg.Value).length;
+      }
+    }
+
+    function inspectionKeyLabel(config) {
+      var customerName = String((config && config.CustomerName) || "").trim();
+      var fieldText = String((config && config.FieldText) || "").trim();
+      if (customerName && customerName !== "Default") return customerName;
+      return fieldText || (config && config.FieldName) || "";
+    }
+
+    function buildFieldLabel(config) {
+      var label = document.createElement("label");
+      label.htmlFor = config.FieldName;
+      label.className = "spx-k";
+      label.appendChild(document.createTextNode(inspectionKeyLabel(config)));
+      if (isTruthyFlag(config.IsNotNull)) {
+        var mark = document.createElement("span");
+        mark.className = "required-mark";
+        mark.textContent = "*";
+        mark.title = tr("FieldRequired");
+        label.appendChild(mark);
+      }
+      return label;
+    }
+
+    function isYesNoToggleField(config) {
+      return Number(config.InputModel) === 1 && !isTruthyFlag(config.IsBindSource);
+    }
+
+    function populateYesNoSelect(select) {
+      var placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = tr("PleaseSelect");
+      select.appendChild(placeholder);
+      [{ value: window.ERP_YES_VALUE, key: "Yes" }, { value: window.ERP_NO_VALUE, key: "No" }].forEach(function (item) {
+        var option = document.createElement("option");
+        option.value = item.value;
+        option.textContent = tr(item.key);
+        select.appendChild(option);
+      });
+    }
+
+    function setYesNoToggleSelection(fieldName, value) {
+      var hiddenInput = document.getElementById(fieldName);
+      if (!hiddenInput) return;
+      var normalizedValue = normalizeYesNoValue(value);
+      hiddenInput.value = normalizedValue;
+      var wrapper = hiddenInput.closest(".spx-yn");
+      if (!wrapper) return;
+      wrapper.querySelectorAll(".spx-yn-btn").forEach(function (btn) {
+        btn.classList.toggle("active", btn.dataset.value === normalizedValue);
+      });
+    }
+
+    function createYesNoToggleGroup(config) {
+      var wrapper = document.createElement("div");
+      wrapper.className = "spx-yn";
+      var hiddenInput = document.createElement("input");
+      hiddenInput.type = "hidden";
+      hiddenInput.id = config.FieldName;
+      hiddenInput.name = config.FieldName;
+      hiddenInput.value = "";
+      if (isTruthyFlag(config.IsNotNull)) {
+        hiddenInput.dataset.required = "true";
+        hiddenInput.setAttribute("aria-required", "true");
+      }
+      var toggleBar = document.createElement("div");
+      toggleBar.className = "spx-yn-bar";
+      [{ value: window.ERP_YES_VALUE, key: "Yes" }, { value: window.ERP_NO_VALUE, key: "No" }].forEach(function (item) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "ghost-btn compact spx-yn-btn";
+        button.textContent = tr(item.key);
+        button.dataset.value = item.value;
+        button.disabled = !isTruthyFlag(config.IsEdit);
+        button.addEventListener("click", function () {
+          if (button.disabled) return;
+          setYesNoToggleSelection(config.FieldName, item.value);
+          var group = button.closest(".spx-field");
+          if (group) {
+            var err = group.querySelector(".spx-err");
+            if (err) err.remove();
+            group.classList.remove("error");
+          }
+          wrapper.classList.remove("error");
+        });
+        toggleBar.appendChild(button);
+      });
+      wrapper.appendChild(hiddenInput);
+      wrapper.appendChild(toggleBar);
+      return wrapper;
+    }
+
+    function getInputType(dataType) {
+      switch (String(dataType || "").toLowerCase()) {
+        case "number":
+        case "int":
+        case "float":
+          return "number";
+        case "date":
+          return "date";
+        case "datetime":
+          return "datetime-local";
+        default:
+          return "text";
+      }
+    }
+
+    function assignFieldElement(el, config) {
+      el.id = config.FieldName;
+      el.name = config.FieldName;
+      el.required = isTruthyFlag(config.IsNotNull);
+      el.readOnly = !isTruthyFlag(config.IsEdit);
+      el.autocomplete = "off";
+      el.setAttribute("data-osk", el.readOnly ? "0" : "1");
+    }
+
+    function generateFormFields() {
+      var formGrid = document.getElementById("dynamicFields");
+      formGrid.innerHTML = "";
+      fieldConfigs.forEach(function (config) {
+        if (!isTruthyFlag(config.IsVisibleInAdd)) return;
+        var formGroup = document.createElement("div");
+        formGroup.className = "spx-field";
+        if (isTruthyFlag(config.IsNotNull)) formGroup.classList.add("is-required");
+        formGroup.appendChild(buildFieldLabel(config));
+        if (Number(config.InputModel) === 1) {
+          if (!isTruthyFlag(config.IsBindSource)) {
+            formGroup.appendChild(createYesNoToggleGroup(config));
+          } else {
+            var select = document.createElement("select");
+            select.id = config.FieldName;
+            select.name = config.FieldName;
+            select.required = isTruthyFlag(config.IsNotNull);
+            select.disabled = !isTruthyFlag(config.IsEdit);
+            populateYesNoSelect(select);
+            formGroup.appendChild(select);
+          }
+        } else if (isTruthyFlag(config.IsLongData)) {
+          formGroup.classList.add("is-long");
+          var area = document.createElement("textarea");
+          assignFieldElement(area, config);
+          formGroup.appendChild(area);
+        } else {
+          var input = document.createElement("input");
+          input.type = getInputType(config.DataType);
+          assignFieldElement(input, config);
+          formGroup.appendChild(input);
+        }
+        formGrid.appendChild(formGroup);
+      });
+    }
+
+    function getFieldValue(fieldName) {
+      var element = document.getElementById(fieldName);
+      if (!element) return "";
+      return String(element.value || "").trim();
+    }
+
+    function isFieldValueMissing(config) {
+      var value = getFieldValue(config.FieldName);
+      if (!value) return true;
+      if (isYesNoToggleField(config)) {
+        return [window.ERP_YES_VALUE, window.ERP_NO_VALUE].indexOf(value) < 0;
+      }
+      return false;
+    }
+
+    function setFieldValue(fieldName, value) {
+      var element = document.getElementById(fieldName);
+      if (!element) return;
+      if (element.closest(".spx-yn")) {
+        setYesNoToggleSelection(fieldName, value);
+        return;
+      }
+      if (element.type === "checkbox") element.checked = !!value;
+      else element.value = value == null ? "" : value;
+      if (fieldName === "barcode") {
+        document.getElementById("barcodeLength").textContent = String(element.value || "").length;
+      }
+    }
+
+    function showError(element, message) {
+      var formGroup = element && (element.closest(".spx-field") || element.parentNode);
+      var target = (element && element.closest(".spx-yn")) || element;
+      if (!target || !formGroup) return;
+      target.classList.add("error");
+      formGroup.classList.add("error");
+      var errorDiv = document.createElement("div");
+      errorDiv.className = "spx-err";
+      errorDiv.textContent = message;
+      formGroup.appendChild(errorDiv);
+    }
+
+    function removeAllErrors() {
+      document.querySelectorAll(".error").forEach(function (el) { el.classList.remove("error"); });
+      document.querySelectorAll(".spx-err").forEach(function (el) { el.remove(); });
+    }
+
+    function validateForm() {
+      var isValid = true;
+      var firstMissingLabel = "";
+      removeAllErrors();
+      fieldConfigs.forEach(function (config) {
+        if (!isTruthyFlag(config.IsNotNull) || !isTruthyFlag(config.IsVisibleInAdd)) return;
+        // 编辑：只校验可改字段，避免只读必填空值卡死保存
+        if (isEditMode && !isTruthyFlag(config.IsEdit)) return;
+        if (!isFieldValueMissing(config)) return;
+        var element = document.getElementById(config.FieldName);
+        showError(element, tr("FieldRequired"));
+        if (!firstMissingLabel) firstMissingLabel = inspectionKeyLabel(config);
+        isValid = false;
+      });
+      if (!isValid && firstMissingLabel) alert(tr("FieldRequired") + ": " + firstMissingLabel);
+      return isValid;
+    }
+
+    function collectFormData() {
+      var data = Object.fromEntries(new FormData(document.getElementById("inspectionForm")).entries());
+      // 显式补字段：FormData 会漏掉 disabled 的 select；编辑态仍要带出当前值给后端
+      fieldConfigs.forEach(function (config) {
+        if (!config || !config.FieldName) return;
+        if (!isTruthyFlag(config.IsVisibleInAdd)) return;
+        var name = config.FieldName;
+        if (data[name] == null || data[name] === "") {
+          var v = getFieldValue(name);
+          if (v !== "") data[name] = v;
+        }
+      });
+      var remarksEl = document.getElementById("remarks");
+      if (remarksEl) data.remarks = String(remarksEl.value || "");
+      var barcodeEl = document.getElementById("barcode");
+      if (barcodeEl) data.barcode = String(barcodeEl.value || "");
+      var emptyEl = document.getElementById("emptyToggle");
+      data.isemptysheet = emptyEl && emptyEl.checked ? 1 : 0;
+      if (isEditMode && activeSheetId > 0) data.SheetID = activeSheetId;
+      return data;
+    }
+
+    function clearBarcode() {
+      var barcode = document.getElementById("barcode");
+      barcode.value = "";
+      document.getElementById("barcodeLength").textContent = "0";
+      if (barcodeTimeout) {
+        clearTimeout(barcodeTimeout);
+        barcodeTimeout = null;
+      }
+      showBarcodeHint("");
+      fieldConfigs.forEach(function (config) { setFieldValue(config.FieldName, ""); });
+      barcode.focus();
+    }
+
+    function clearForm() {
+      document.getElementById("inspectionForm").reset();
+      removeAllErrors();
+      clearBarcode();
+    }
+
+    function cancelForm() {
+      sendErpFinishSheetSignalClose();
+      onInvokeMethodClicked("close", 0);
+    }
+
+    async function loadPreviousRoll() {
+      try {
+        var response = await fetch("/api/v0/erp/lastsheetjson");
+        var previousRoll = await response.json();
+        if (previousRoll && typeof previousRoll === "object") {
+          Object.keys(previousRoll).forEach(function (key) { setFieldValue(key, previousRoll[key]); });
+        }
+      } catch (error) {
+        alert(tr("LoadFailed") + (error && error.message ? error.message : error));
+      }
+    }
+
+    async function saveForm() {
+      if (isSaving) return;
+      isSaving = true;
+      var btn = document.getElementById("btnSave");
+      if (btn) btn.disabled = true;
+      try {
+        var data = collectFormData();
+        var emptyToggle = document.getElementById("emptyToggle");
+        if (!isEditMode && !(emptyToggle && emptyToggle.checked)) {
+          if (!validateForm()) return;
+        }
+        if (isEditMode && !validateForm()) return;
+        previousFormData = Object.assign({}, data);
+        var endpoint = isEditMode ? "/api/v0/erp/postupdatesheet" : "/api/v0/erp/postcreatesheet";
+        var result = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        if (!result.ok) {
+          var failText = result.statusText || String(result.status);
+          try {
+            var failJson = await result.json();
+            if (failJson && failJson.message) failText = failJson.message;
+          } catch (_) { /* ignore */ }
+          alert(tr("SaveFailedColon") + failText);
+          return;
+        }
+        try {
+          var resultData = await result.json();
+          if (resultData && resultData.success === false) {
+            alert(tr("SaveFailedColon") + (resultData.message || tr("UnknownError")));
+            return;
+          }
+        } catch (parseError) {
+          console.warn((isEditMode ? "postupdatesheet" : "postcreatesheet") + " response parse failed:", parseError);
+        }
+        sendErpFinishSheetSignalClose();
+        // await 后再关窗，让出本次点击的鼠标 ACK（与 spacex-embed 一致）
+        onInvokeMethodClicked("close", 1);
+      } catch (error) {
+        alert(tr("SaveFailedColon") + (error && error.message ? error.message : error));
+      } finally {
+        isSaving = false;
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function getBarcodeJsFunction() {
+      if (cachedBarcodeJs) return cachedBarcodeJs;
+      var jsresponse = await fetch("/api/v0/erp/barcodejs");
+      cachedBarcodeJs = await jsresponse.text();
+      return cachedBarcodeJs;
+    }
+
+    function updateBarcodeLength() {
+      var el = document.getElementById("barcode");
+      if (/[\r\n]/.test(el.value)) {
+        el.value = el.value.replace(/[\r\n]+/g, "");
+        document.getElementById("barcodeLength").textContent = String(el.value.length);
+        if (barcodeTimeout) {
+          clearTimeout(barcodeTimeout);
+          barcodeTimeout = null;
+        }
+        processBarcode();
+        return;
+      }
+      var barcode = el.value;
+      document.getElementById("barcodeLength").textContent = String(barcode.length);
+      if (barcodeTimeout) clearTimeout(barcodeTimeout);
+      if (barcode.trim()) {
+        barcodeTimeout = setTimeout(function () { processBarcode(); }, 300);
+      } else {
+        showBarcodeHint("");
+      }
+    }
+
+    function handleBarcodeKeyDown(event) {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      if (barcodeTimeout) {
+        clearTimeout(barcodeTimeout);
+        barcodeTimeout = null;
+      }
+      processBarcode();
+    }
+
+    function showBarcodeHint(message) {
+      var hint = document.getElementById("barcodeHint");
+      if (!hint) return;
+      hint.textContent = message || "";
+      hint.hidden = !message;
+    }
+
+    async function processBarcode() {
+      var barcode = document.getElementById("barcode").value;
+      if (!barcode) {
+        showBarcodeHint("");
+        return;
+      }
+      var encodedBarcode = encodeURIComponent(barcode);
+      try {
+        var response = await fetch("/api/v0/erp/runfunc?module=erpinterface&func=query&barcode=" + encodedBarcode);
+        var barcodeerp = await response.text();
+        var queryRet = null;
+        try { queryRet = barcodeerp ? JSON.parse(barcodeerp) : null; } catch (e) { queryRet = null; }
+        var queryFailed = queryRet && (queryRet.wms_connected === false || (typeof queryRet.code === "number" && queryRet.code !== 0));
+        if (queryFailed) {
+          showBarcodeHint(queryRet.msg || "当前WMS未接入，请手动输入字段");
+          return;
+        }
+        var recordText = barcodeerp;
+        if (queryRet && queryRet.data !== undefined && queryRet.data !== null && queryRet.data !== "") {
+          recordText = typeof queryRet.data === "string" ? queryRet.data : JSON.stringify(queryRet.data);
+        }
+        if (!recordText) {
+          showBarcodeHint("未查询到布料信息，请手动输入字段");
+          return;
+        }
+        showBarcodeHint("");
+        var jsfunction = await getBarcodeJsFunction();
+        var result = await fetch("/api/v0/erp/postbarcodeinput", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ barcode: recordText, jsfunc: jsfunction })
+        });
+        var data = await result.json();
+        if (data.error) {
+          showBarcodeHint("条码数据映射失败：" + data.error);
+          return;
+        }
+        Object.keys(data).forEach(function (key) { setFieldValue(key, data[key]); });
+      } catch (error) {
+        showBarcodeHint(tr("BarcodeProcessFailed") + (error && error.message ? error.message : error));
+      }
+    }
+
+    function removeNode(node) {
+      if (node && node.parentNode) node.parentNode.removeChild(node);
+    }
+
+    function openBarcodeEditor() {
+      var overlay = document.createElement("div");
+      overlay.className = "spx-overlay";
+      var dialog = document.createElement("div");
+      dialog.className = "spx-modal";
+      var title = document.createElement("h3");
+      title.textContent = tr("PleaseEnterAdminPassword");
+      var input = document.createElement("input");
+      input.type = "password";
+      input.id = "adminPassword";
+      input.autocomplete = "off";
+      input.setAttribute("data-osk", "1");
+      input.placeholder = tr("Password");
+      var actions = document.createElement("div");
+      actions.className = "spx-actions";
+      var cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "ghost-btn";
+      cancelBtn.textContent = tr("Cancel");
+      var okBtn = document.createElement("button");
+      okBtn.type = "button";
+      okBtn.className = "run-btn";
+      okBtn.id = "btnVerifyPassword";
+      okBtn.textContent = tr("Confirm");
+      actions.appendChild(cancelBtn);
+      actions.appendChild(okBtn);
+      dialog.appendChild(title);
+      dialog.appendChild(input);
+      dialog.appendChild(actions);
+      document.body.appendChild(overlay);
+      document.body.appendChild(dialog);
+      input.focus();
+
+      function closePasswordDialog() {
+        removeNode(overlay);
+        removeNode(dialog);
+      }
+      cancelBtn.addEventListener("click", closePasswordDialog);
+      input.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          verifyPassword();
+        }
+      });
+      okBtn.addEventListener("click", verifyPassword);
+
+      function verifyPassword() {
+        var password = input.value;
+        if (password === "520980") {
+          closePasswordDialog();
+          openEditorWindow();
+          return;
+        }
+        alert(tr("PasswordWrong"));
+      }
+    }
+
+    function openEditorWindow() {
+      var overlay = document.createElement("div");
+      overlay.className = "spx-overlay";
+      var dialog = document.createElement("div");
+      dialog.className = "spx-modal editor";
+      var title = document.createElement("h3");
+      title.textContent = tr("BarcodeParseEditor");
+      var editor = document.createElement("textarea");
+      editor.id = "jsEditor";
+      editor.spellcheck = false;
+      editor.setAttribute("data-osk", "0");
+      var actions = document.createElement("div");
+      actions.className = "spx-actions";
+      var loadBtn = document.createElement("button");
+      loadBtn.type = "button";
+      loadBtn.className = "ghost-btn";
+      loadBtn.textContent = tr("Load");
+      var saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "run-btn";
+      saveBtn.textContent = tr("Save");
+      var closeBtn = document.createElement("button");
+      closeBtn.type = "button";
+      closeBtn.className = "ghost-btn";
+      closeBtn.textContent = tr("Close");
+      actions.appendChild(loadBtn);
+      actions.appendChild(saveBtn);
+      actions.appendChild(closeBtn);
+      dialog.appendChild(title);
+      dialog.appendChild(editor);
+      dialog.appendChild(actions);
+      document.body.appendChild(overlay);
+      document.body.appendChild(dialog);
+
+      function closeEditorWindow() {
+        removeNode(overlay);
+        removeNode(dialog);
+      }
+      async function loadJsFunction() {
+        try {
+          var response = await fetch("/api/v0/erp/barcodejs");
+          if (!response.ok) throw new Error(tr("LoadFailed") + response.status);
+          editor.value = await response.text();
+        } catch (error) {
+          alert(tr("LoadFailed") + (error && error.message ? error.message : error));
+        }
+      }
+      async function saveJsFunction() {
+        try {
+          var jsFunction = editor.value;
+          var response = await fetch("/api/v0/erp/postbarcodejs", {
+            method: "POST",
+            headers: { "Content-Type": "text/plain" },
+            body: jsFunction
+          });
+          if (!response.ok) throw new Error(tr("SaveFailedColon") + response.status);
+          var result = await response.json();
+          if (result.success) {
+            cachedBarcodeJs = jsFunction;
+            alert(tr("SaveSuccess"));
+          } else {
+            alert(tr("SaveFailedColon") + (result.error || tr("UnknownError")));
+          }
+        } catch (error) {
+          alert(tr("SaveFailedColon") + (error && error.message ? error.message : error));
+        }
+      }
+      closeBtn.addEventListener("click", closeEditorWindow);
+      loadBtn.addEventListener("click", function () { loadJsFunction(); });
+      saveBtn.addEventListener("click", function () { saveJsFunction(); });
+      loadJsFunction();
+    }
+
+    function oskEditable(node) {
+      if (!node || node.disabled || node.readOnly) return false;
+      if (node.getAttribute && node.getAttribute("data-osk") === "0") return false;
+      var tag = node.tagName;
+      if (tag === "TEXTAREA") return true;
+      if (tag !== "INPUT") return false;
+      var t = String(node.type || "text").toLowerCase();
+      return t === "text" || t === "password" || t === "number" || t === "search" || t === "tel";
+    }
+
+    function oskMode(node) {
+      var t = String(node.type || "").toLowerCase();
+      var mode = node.getAttribute("inputmode");
+      if (t === "number" || t === "tel" || mode === "numeric" || mode === "decimal") return "num";
+      return "alpha";
+    }
+
+    function bindStatic() {
+      var barcode = document.getElementById("barcode");
+      barcode.addEventListener("input", updateBarcodeLength);
+      barcode.addEventListener("blur", updateBarcodeLength);
+      barcode.addEventListener("keydown", handleBarcodeKeyDown);
+      document.getElementById("btnClearBarcode").addEventListener("click", clearBarcode);
+      document.getElementById("btnScan").addEventListener("click", function () {
+        if (barcodeTimeout) {
+          clearTimeout(barcodeTimeout);
+          barcodeTimeout = null;
+        }
+        processBarcode();
+      });
+      document.getElementById("btnEdit").addEventListener("click", openBarcodeEditor);
+      document.getElementById("btnLoadPrev").addEventListener("click", function () { loadPreviousRoll(); });
+      document.getElementById("btnClear").addEventListener("click", clearForm);
+      document.getElementById("btnHeaderClose").addEventListener("click", cancelForm);
+      document.getElementById("btnCancel").addEventListener("click", cancelForm);
+      document.getElementById("btnSave").addEventListener("click", saveForm);
+      document.addEventListener("focusin", function (event) {
+        var el = event.target;
+        if (!oskEditable(el)) return;
+        callBridge("showOsk", oskMode(el), el.id || "");
+      });
+      document.addEventListener("focusout", function () {
+        clearTimeout(oskBlurTimer);
+        oskBlurTimer = setTimeout(function () {
+          if (oskEditable(document.activeElement)) return;
+          callBridge("hideOsk");
+        }, 220);
+      });
+    }
+
+    function applyEditChrome() {
+      if (document.body) {
+        document.body.setAttribute("data-popup", isEditMode ? "erpEditSheet" : "erpNewSheet");
+        if (isEditMode) document.body.classList.add("spx-edit-mode");
+        else document.body.classList.remove("spx-edit-mode");
+      }
+      if (!isEditMode) return;
+      var title = document.getElementById("labEntry");
+      if (title) {
+        title.removeAttribute("data-tr");
+        title.textContent = (window.currentLang || "").indexOf("zh") === 0 || !window.currentLang
+          ? "检验单信息"
+          : "Sheet Info";
+      }
+      var saveBtn = document.getElementById("btnSave");
+      if (saveBtn) {
+        saveBtn.setAttribute("data-tr", "Save");
+        saveBtn.textContent = tr("Save") !== "Save" ? tr("Save") : ((window.currentLang || "zh").indexOf("zh") === 0 ? "保存" : "Save");
+      }
+    }
+
+    function notifyBootDone(tag) {
+      // 摘掉 WebView2 导航加载环：本页不走 spacex-embed，须自行上报 popupPerf/bootDone
+      try {
+        callBridge("popupPerf", "bootDone", String(tag || "erpSheet"));
+      } catch (e) { /* ignore */ }
+    }
+
+    async function boot() {
+      var t0 = Date.now();
+      try {
+        bindStatic();
+        applyEditChrome();
+        // 先摘罩再拉语言/字段，避免编辑检验单一直盖加载环等 800ms 兜底
+        notifyBootDone("chrome");
+        if (typeof loadLanguageFromServer === "function") await loadLanguageFromServer();
+        applyEditChrome();
+        await fetchFieldConfigs();
+        var barcode = document.getElementById("barcode");
+        if (barcode && !isEditMode) barcode.focus();
+        notifyBootDone("readyMs=" + (Date.now() - t0));
+      } catch (e) {
+        console.warn("erp sheet boot", e);
+        notifyBootDone("error");
+      }
+    }
+
+    boot();
+  </script>
+  </body>
+</html>

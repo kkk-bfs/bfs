@@ -1,0 +1,2354 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="black">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bullmer 验布机 · CustomUI V1 在线测试模拟</title>
+  <meta name="description" content="CustomUI V1（Apple macOS HIG 风格）纯静态在线测试模拟页面，可模拟完整验布流程、疵点分布图/列表、疵点弹窗选择与编辑、开单结检、三套主题及多语言切换。" />
+  <style>
+    /* ============================================================
+     * CustomUI V1 — Apple macOS HIG Design Tokens
+     * 对齐 CustomUI/MainUI_StyleDesign.md 三套主题 (Black / White / Gray)
+     * ============================================================ */
+    :root {
+      --font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", Tahoma, Arial, sans-serif;
+      --mono: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
+      --r-l0: 14px;   /* 模态弹窗外框 */
+      --r-l1: 12px;   /* 主卡片容器 */
+      --r-l2: 11px;   /* 卡片标题条上圆角 */
+      --r-l3: 8px;    /* 嵌套面板/表格/按钮 */
+      --r-l4: 7px;    /* 输入框/下拉框 */
+      --r-cap: 10px;  /* 底部胶囊状态栏 */
+      --ctrl-h: 34px;
+    }
+
+    html[data-theme="black"] {
+      --canvas: #0F1722;
+      --title-bg: #111B27;
+      --title-border: #243447;
+      --title-fg: #EDF2F7;
+      --bottom-bg: #162230;
+      --bottom-border: #26384C;
+      --bottom-fg: #E2E8F0;
+      --card: #1A2636;
+      --card-border: #2B3B4E;
+      --header: #1E3A5F;
+      --header-border: #2D507D;
+      --header-fg: #EDF2F7;
+      --nested: #131D2B;
+      --nested-border: #28384B;
+      --table-head: #142030;
+      --table-head-fg: #9FB4CE;
+      --table-alt: #1E2C3E;
+      --table-grid: #253548;
+      --text: #EDF2F7;
+      --muted: #9FB4CE;
+      --btn-bg: #243347;
+      --btn-border: #344860;
+      --btn-fg: #E2E8F0;
+      --btn-hover: #2E4158;
+      --accent: #0A84FF;
+      --accent-hover: #2693FF;
+      --accent-press: #0070DF;
+      --accent-soft: rgba(10, 132, 255, 0.18);
+      --ok: #3DDC97;
+      --ok-soft: rgba(61, 220, 151, 0.16);
+      --warn: #F5B841;
+      --warn-soft: rgba(245, 184, 65, 0.16);
+      --danger: #E53935;
+      --danger-hover: #FF453A;
+      --danger-soft: rgba(229, 57, 53, 0.18);
+      --input-bg: #111A26;
+      --input-border: #2E4158;
+      --input-fg: #EDF2F7;
+      --sep: #31445A;
+      --nav-bg: #131D2B;
+      --nav-active: #1E3A5F;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+    }
+
+    html[data-theme="white"] {
+      --canvas: #EEF2F7;
+      --title-bg: #0067D6;
+      --title-border: #0053AD;
+      --title-fg: #FFFFFF;
+      --bottom-bg: #FFFFFF;
+      --bottom-border: #D5E0EE;
+      --bottom-fg: #334155;
+      --card: #FFFFFF;
+      --card-border: #D8E0EA;
+      --header: #0067D6;
+      --header-border: #0053AD;
+      --header-fg: #FFFFFF;
+      --nested: #F6F8FB;
+      --nested-border: #D8E0EA;
+      --table-head: #EDF2F8;
+      --table-head-fg: #243447;
+      --table-alt: #F5F8FC;
+      --table-grid: #E1E7F0;
+      --text: #1D2939;
+      --muted: #5D6B7E;
+      --btn-bg: #F0F4F9;
+      --btn-border: #CCD6E4;
+      --btn-fg: #1E3A5F;
+      --btn-hover: #E2EAF4;
+      --accent: #007AFF;
+      --accent-hover: #1A88FF;
+      --accent-press: #0062CC;
+      --accent-soft: rgba(0, 122, 255, 0.12);
+      --ok: #0E9F6E;
+      --ok-soft: rgba(14, 159, 110, 0.12);
+      --warn: #C27803;
+      --warn-soft: rgba(194, 120, 3, 0.12);
+      --danger: #E53935;
+      --danger-hover: #FF3B30;
+      --danger-soft: rgba(229, 57, 53, 0.12);
+      --input-bg: #FFFFFF;
+      --input-border: #C8D3E1;
+      --input-fg: #1D2939;
+      --sep: #D5E0EE;
+      --nav-bg: #FFFFFF;
+      --nav-active: #E6F1FF;
+      --shadow: 0 18px 48px rgba(15, 23, 34, 0.22);
+    }
+
+    html[data-theme="gray"] {
+      --canvas: #D5DAE0;
+      --title-bg: #3E4652;
+      --title-border: #2F3640;
+      --title-fg: #F4F6F9;
+      --bottom-bg: #EEF0F3;
+      --bottom-border: #C5CCD5;
+      --bottom-fg: #2D3540;
+      --card: #EEF0F3;
+      --card-border: #C5CCD5;
+      --header: #4A5360;
+      --header-border: #3C4450;
+      --header-fg: #F4F6F9;
+      --nested: #E5E8EC;
+      --nested-border: #C0C8D2;
+      --table-head: #DCE1E7;
+      --table-head-fg: #2D3540;
+      --table-alt: #E3E7EC;
+      --table-grid: #CBD2DA;
+      --text: #1E242B;
+      --muted: #5A6472;
+      --btn-bg: #E2E6EB;
+      --btn-border: #BAC2CC;
+      --btn-fg: #1F2630;
+      --btn-hover: #D4D9E0;
+      --accent: #4A5360;
+      --accent-hover: #3B434F;
+      --accent-press: #2E343E;
+      --accent-soft: rgba(74, 83, 96, 0.16);
+      --ok: #0D8A5E;
+      --ok-soft: rgba(13, 138, 94, 0.14);
+      --warn: #B45309;
+      --warn-soft: rgba(180, 83, 9, 0.14);
+      --danger: #D32F2F;
+      --danger-hover: #E53935;
+      --danger-soft: rgba(211, 47, 47, 0.14);
+      --input-bg: #FFFFFF;
+      --input-border: #BCC4CE;
+      --input-fg: #1E242B;
+      --sep: #BFC5CC;
+      --nav-bg: #E8EBEF;
+      --nav-active: #D4DBE3;
+      --shadow: 0 18px 48px rgba(15, 23, 34, 0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13px;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.36); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.58); }
+
+    /* App shell */
+    .app {
+      display: grid;
+      grid-template-rows: 48px 1fr 38px;
+      height: 100vh;
+      width: 100vw;
+      gap: 0;
+    }
+
+    /* TitleBar */
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 12px;
+      background: var(--title-bg);
+      border-bottom: 1px solid var(--title-border);
+      color: var(--title-fg);
+      user-select: none;
+    }
+    .tb-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .tb-logo {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, #0A84FF, #3DDC97);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 13px; color: #fff;
+      flex: none;
+    }
+    .tb-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .tb-badge {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.14); color: var(--title-fg);
+      white-space: nowrap;
+    }
+    .tb-sim-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: rgba(61, 220, 151, 0.2); color: #3DDC97;
+      border: 1px solid rgba(61, 220, 151, 0.35);
+      white-space: nowrap;
+    }
+    html[data-theme="white"] .tb-sim-pill { background: rgba(255,255,255,0.18); color: #fff; border-color: rgba(255,255,255,0.35); }
+    .tb-sim-pill i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .tb-right { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+    .tb-select {
+      height: 28px; padding: 0 8px; border-radius: var(--r-l4);
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.10);
+      color: var(--title-fg); font-size: 12px; outline: none;
+    }
+    .tb-select option { background: #1A2636; color: #EDF2F7; }
+    .tb-icon-btn {
+      width: 52px; height: 26px; /* 2:1 宽高比，对齐 TitleBar 规范 */
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: var(--r-l4);
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.10);
+      color: var(--title-fg);
+      transition: background 140ms ease, transform 100ms ease;
+    }
+    .tb-icon-btn:hover { background: rgba(255,255,255,0.22); }
+    .tb-icon-btn:active { transform: translateY(1px); }
+    .tb-icon-btn.danger { background: var(--danger); border-color: transparent; color: #fff; }
+    .tb-icon-btn.danger:hover { background: var(--danger-hover); }
+    .tb-link-btn {
+      height: 26px; padding: 0 10px;
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: var(--r-l4);
+      border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.10);
+      color: var(--title-fg); text-decoration: none; font-size: 12px;
+      white-space: nowrap;
+    }
+    .tb-link-btn:hover { background: rgba(255,255,255,0.22); }
+
+    /* Main workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 98px 1fr;
+      gap: 8px;
+      padding: 8px 8px 6px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Left Navigation Rail */
+    .nav-rail {
+      background: var(--nav-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-l1);
+      padding: 6px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .nav-item {
+      position: relative;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 5px;
+      padding: 10px 4px 8px;
+      border-radius: var(--r-l3);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px; font-weight: 600;
+      text-align: center;
+      line-height: 1.25;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .nav-item:hover { background: var(--btn-bg); color: var(--text); }
+    .nav-item.active {
+      background: var(--nav-active);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    html[data-theme="black"] .nav-item.active { color: #68B5FF; }
+    .nav-item.active::before {
+      content: "";
+      position: absolute; left: 0; top: 10px; bottom: 10px;
+      width: 3px; border-radius: 0 3px 3px 0;
+      background: var(--accent);
+    }
+    .nav-item svg { width: 20px; height: 20px; flex: none; }
+
+    /* Content Pages */
+    .content { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .page { display: none; flex: 1; min-height: 0; overflow: hidden; }
+    .page.active { display: flex; flex-direction: column; gap: 8px; }
+
+    /* Cards (L1/L2) */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-l1);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .card-head {
+      height: 36px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px;
+      padding: 0 8px 0 12px;
+      background: var(--header);
+      border-bottom: 1px solid var(--header-border);
+      border-radius: var(--r-l2) var(--r-l2) 0 0;
+      color: var(--header-fg);
+      font-size: 13.5px; font-weight: 700;
+    }
+    .card-head-left { display: flex; align-items: center; gap: 7px; min-width: 0; white-space: nowrap; }
+    .card-head-actions { display: flex; align-items: center; gap: 5px; }
+    .hd-btn {
+      height: 24px; min-width: 44px; padding: 0 8px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.12);
+      color: var(--header-fg);
+      font-size: 11.5px; font-weight: 600;
+    }
+    .hd-btn:hover { background: rgba(255,255,255,0.24); }
+    .card-body { flex: 1; min-height: 0; padding: 8px; overflow: auto; }
+
+    /* Buttons & Inputs */
+    .btn {
+      height: var(--ctrl-h); padding: 0 12px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border-radius: var(--r-l3);
+      border: 1px solid var(--btn-border);
+      background: var(--btn-bg);
+      color: var(--btn-fg);
+      font-size: 12.5px; font-weight: 600;
+      white-space: nowrap;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--btn-hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn.ok { background: var(--ok); border-color: var(--ok); color: #0B1510; }
+    .btn.warn { background: var(--warn); border-color: var(--warn); color: #1A1200; }
+    .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn.danger:hover:not(:disabled) { background: var(--danger-hover); }
+    .btn.sm { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 7px; }
+
+    .input, .select, .textarea {
+      width: 100%; height: var(--ctrl-h); padding: 0 10px;
+      border-radius: var(--r-l4);
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      color: var(--input-fg);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .textarea { height: 64px; padding: 7px 10px; resize: vertical; }
+
+    /* ============================================================
+     * RealTimeDetection — 3 Layouts (MainLayout 0 / 1 / 2)
+     * ============================================================ */
+    .rt-grid {
+      flex: 1; min-height: 0;
+      display: grid;
+      gap: 8px;
+    }
+    .rt-grid.layout-0 {
+      grid-template-columns: 1fr 1fr 340px;
+      grid-template-rows: 86px 176px 1fr;
+      grid-template-areas:
+        "strip strip strip"
+        "info info status"
+        "map list status";
+    }
+    .rt-grid.layout-1 {
+      grid-template-columns: 300px 1fr 1fr;
+      grid-template-rows: 86px 218px 1fr;
+      grid-template-areas:
+        "strip strip strip"
+        "info status status"
+        "info map list";
+    }
+    .rt-grid.layout-2 {
+      grid-template-columns: 300px 1fr 1fr;
+      grid-template-rows: 78px 78px 190px 1fr;
+      grid-template-areas:
+        "strip strip strip"
+        "strip2 strip2 strip2"
+        "info status status"
+        "info map list";
+    }
+    .area-strip { grid-area: strip; }
+    .area-strip2 { grid-area: strip2; display: none; }
+    .rt-grid.layout-2 .area-strip2 { display: flex; }
+    .area-info { grid-area: info; }
+    .area-status { grid-area: status; }
+    .area-map { grid-area: map; }
+    .area-list { grid-area: list; }
+
+    /* Fabric Strip */
+    .strip-card {
+      position: relative;
+      background: #0B1119;
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-l1);
+      overflow: hidden;
+      display: flex;
+    }
+    .strip-card canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .strip-tag {
+      position: absolute; left: 8px; top: 6px;
+      padding: 2px 7px; border-radius: 5px;
+      background: rgba(15, 23, 34, 0.78);
+      border: 1px solid rgba(255,255,255,0.14);
+      color: #E2E8F0; font-size: 11px; font-weight: 600;
+      pointer-events: none;
+    }
+    .strip-tools {
+      position: absolute; right: 8px; top: 6px;
+      display: flex; align-items: center; gap: 5px;
+    }
+    .strip-pill {
+      height: 22px; padding: 0 8px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(15, 23, 34, 0.80);
+      color: #E2E8F0; font-size: 11px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .strip-pill:hover { background: rgba(10, 132, 255, 0.45); border-color: rgba(10,132,255,0.7); }
+
+    /* CheckInfo */
+    .info-split { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; height: 100%; }
+    .rt-grid.layout-1 .info-split,
+    .rt-grid.layout-2 .info-split { grid-template-columns: 1fr; align-content: start; }
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 10px; align-content: start;
+    }
+    .rt-grid.layout-1 .kv-grid,
+    .rt-grid.layout-2 .kv-grid { grid-template-columns: 1fr; }
+    .kv-row {
+      display: grid; grid-template-columns: 68px 1fr;
+      align-items: center; gap: 6px; min-width: 0;
+    }
+    .kv-k { color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kv-v {
+      height: 24px; padding: 0 7px; border-radius: 6px;
+      background: var(--nested); border: 1px solid var(--nested-border);
+      display: flex; align-items: center;
+      font-size: 12px; font-weight: 600;
+      overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+    }
+    .info-side { display: flex; flex-direction: column; gap: 5px; }
+    .result-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      height: 24px; padding: 0 10px; border-radius: 6px;
+      font-weight: 800; font-size: 12px; letter-spacing: 0.04em;
+    }
+    .result-badge.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid var(--ok); }
+    .result-badge.ng { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger); }
+    .lib-box {
+      flex: 1; min-height: 44px; padding: 6px 8px;
+      border-radius: var(--r-l4);
+      background: var(--nested); border: 1px solid var(--nested-border);
+      font-size: 11.5px; color: var(--muted); line-height: 1.45;
+      overflow-y: auto;
+    }
+
+    /* RealTimeStatus: 6 metric cards + 2x2 buttons */
+    .status-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; }
+    .rt-grid.layout-1 .status-wrap,
+    .rt-grid.layout-2 .status-wrap { flex-direction: row; align-items: stretch; }
+    .metrics-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr);
+      gap: 7px; flex: 1; min-height: 0;
+    }
+    .rt-grid.layout-1 .metrics-grid,
+    .rt-grid.layout-2 .metrics-grid { grid-template-columns: repeat(3, 1fr); flex: 1.8; }
+    .metric-card {
+      background: var(--nested);
+      border: 1px solid var(--nested-border);
+      border-radius: var(--r-l3);
+      padding: 8px 10px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      min-width: 0;
+    }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .metric-label { font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 26px; font-weight: 800; line-height: 1.1;
+      color: var(--text);
+      margin-top: 2px;
+      white-space: nowrap;
+    }
+    .metric-sub { font-size: 11px; color: var(--muted); }
+    .metric-card.accent .metric-val { color: var(--accent); }
+    html[data-theme="black"] .metric-card.accent .metric-val { color: #68B5FF; }
+    .metric-card.ok .metric-val { color: var(--ok); }
+    .metric-card.warn .metric-val { color: var(--warn); }
+    .metric-card.danger .metric-val { color: var(--danger); }
+    .measure-btn {
+      height: 22px; padding: 0 6px; border-radius: 5px;
+      border: 1px solid var(--btn-border); background: var(--btn-bg);
+      color: var(--accent); font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    html[data-theme="black"] .measure-btn { color: #68B5FF; }
+    .measure-btn:hover { background: var(--btn-hover); }
+
+    .op-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+      flex: none;
+    }
+    .rt-grid.layout-1 .op-grid,
+    .rt-grid.layout-2 .op-grid { flex: 1; min-width: 240px; max-width: 300px; }
+    .op-btn {
+      height: 58px; border-radius: var(--r-l1);
+      border: 1px solid transparent;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 14px; font-weight: 800;
+      transition: transform 100ms ease, filter 120ms ease, opacity 120ms ease;
+    }
+    .rt-grid.layout-1 .op-btn,
+    .rt-grid.layout-2 .op-btn { height: auto; }
+    .op-btn:hover:not(:disabled) { filter: brightness(1.08); }
+    .op-btn:active:not(:disabled) { transform: scale(0.98); }
+    .op-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .op-btn.select { background: var(--btn-bg); border-color: var(--btn-border); color: var(--text); }
+    .op-btn.start { background: #16A34A; color: #fff; }
+    .op-btn.pause { background: #D97706; color: #fff; }
+    .op-btn.stop { background: var(--danger); color: #fff; }
+    .op-btn.finish { background: var(--accent); color: #fff; }
+    .op-btn svg { width: 20px; height: 20px; flex: none; }
+
+    /* DefectMap */
+    .map-wrap { display: flex; flex-direction: column; height: 100%; gap: 6px; }
+    .map-canvas-box {
+      flex: 1; min-height: 0; position: relative;
+      background: var(--nested);
+      border: 1px solid var(--nested-border);
+      border-radius: var(--r-l3);
+      overflow: hidden;
+    }
+    .map-canvas-box canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+    .map-legend {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 11px; color: var(--muted); flex-wrap: wrap;
+    }
+    .legend-items { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; vertical-align: middle; }
+
+    /* DefectList Table */
+    .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+    .filter-tabs { display: flex; gap: 4px; }
+    .tab-pill {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid var(--btn-border); background: var(--nested);
+      color: var(--muted); font-size: 11.5px; font-weight: 600;
+    }
+    .tab-pill.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .table-box {
+      flex: 1; min-height: 0; overflow: auto;
+      border: 1px solid var(--table-grid);
+      border-radius: var(--r-l3);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      position: sticky; top: 0; z-index: 2;
+      background: var(--table-head); color: var(--table-head-fg);
+      border-bottom: 1px solid var(--table-grid);
+      padding: 7px 6px; text-align: left; font-weight: 700; white-space: nowrap;
+    }
+    tbody td {
+      padding: 6px; border-bottom: 1px solid var(--table-grid);
+      white-space: nowrap;
+    }
+    tbody tr:nth-child(even) { background: var(--table-alt); }
+    tbody tr:hover { background: var(--accent-soft); cursor: pointer; }
+    tbody tr.selected { background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: -1px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 7px; border-radius: 999px;
+      font-size: 11px; font-weight: 700;
+    }
+    .tag.valid { background: var(--danger-soft); color: var(--danger); }
+    .tag.missed { background: var(--warn-soft); color: var(--warn); }
+    .tag.ignored { background: rgba(148,163,184,0.2); color: var(--muted); }
+    .tag.labeled { background: var(--ok-soft); color: var(--ok); }
+    .tag.ok { background: var(--ok-soft); color: var(--ok); }
+    .tag.info { background: var(--accent-soft); color: var(--accent); }
+
+    /* Sub pages */
+    .sub-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sub-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .setting-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 8px 10px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+    }
+    .setting-row .desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .switch {
+      width: 40px; height: 22px; border-radius: 999px;
+      background: var(--btn-border); position: relative; border: none; flex: none;
+      transition: background 150ms ease;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%; background: #fff;
+      transition: transform 150ms ease;
+    }
+    .switch.on { background: var(--ok); }
+    .switch.on::after { transform: translateX(18px); }
+    .io-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 7px; }
+    .io-cell {
+      padding: 8px 10px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .io-led { width: 12px; height: 12px; border-radius: 50%; background: #64748B; box-shadow: inset 0 0 0 2px rgba(0,0,0,0.2); }
+    .io-led.on { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+
+    /* Capsule BottomStatus */
+    .bottom-wrap { padding: 0 8px 6px; display: flex; }
+    .bottom-status {
+      flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 0 14px;
+      background: var(--bottom-bg);
+      border: 1px solid var(--bottom-border);
+      border-radius: var(--r-cap);
+      color: var(--bottom-fg);
+      font-size: 12px;
+      overflow: hidden;
+    }
+    .bs-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .bs-sep { width: 1px; height: 14px; background: var(--sep); flex: none; }
+    .bs-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .bs-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .bs-dot.err { background: var(--danger); }
+    .bs-dot.warn { background: var(--warn); }
+    .bs-alarm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+
+    /* ============================================================
+     * Modals (L0 14px Concentric Radii + SubTitleBar)
+     * ============================================================ */
+    .modal-mask {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(6, 10, 16, 0.62);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      width: min(760px, 100%);
+      max-height: calc(100vh - 36px);
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--r-l0);
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; overflow: hidden;
+      animation: popIn 140ms ease-out;
+    }
+    .modal.wide { width: min(920px, 100%); }
+    .modal.narrow { width: min(460px, 100%); }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-head {
+      height: 42px; flex: none;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px 0 14px;
+      background: var(--header);
+      border-bottom: 1px solid var(--header-border);
+      color: var(--header-fg);
+      font-size: 14.5px; font-weight: 700;
+    }
+    .modal-close {
+      width: 44px; height: 26px;
+      border-radius: 7px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.12); color: #fff;
+      font-size: 15px; line-height: 1;
+    }
+    .modal-close:hover { background: var(--danger); border-color: transparent; }
+    .modal-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .modal-foot {
+      padding: 10px 14px; border-top: 1px solid var(--card-border);
+      background: var(--nested);
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      flex-wrap: wrap;
+    }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field.full { grid-column: 1 / -1; }
+    .form-field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+    /* Defect Edit Modal Picker */
+    .defect-edit-split { display: grid; grid-template-columns: 310px 1fr; gap: 12px; }
+    .defect-preview-box {
+      background: #0B1119; border: 1px solid var(--nested-border); border-radius: var(--r-l3);
+      overflow: hidden; position: relative; aspect-ratio: 4/3;
+    }
+    .defect-preview-box canvas { width: 100%; height: 100%; display: block; }
+    .type-picker-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+      max-height: 196px; overflow-y: auto; padding: 2px;
+    }
+    .type-chip {
+      padding: 7px 8px; border-radius: var(--r-l3);
+      border: 1px solid var(--nested-border);
+      background: var(--nested);
+      text-align: left;
+      display: flex; flex-direction: column; gap: 2px;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .type-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .type-chip.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+    .type-chip-name { font-size: 12.5px; font-weight: 700; color: var(--text); }
+    .type-chip-meta { font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+
+    /* Toast */
+    .toast-host {
+      position: fixed; right: 16px; bottom: 52px; z-index: 200;
+      display: flex; flex-direction: column; gap: 6px; pointer-events: none;
+    }
+    .toast {
+      padding: 8px 14px; border-radius: 8px;
+      background: rgba(15, 23, 34, 0.92); color: #EDF2F7;
+      border: 1px solid rgba(255,255,255,0.16);
+      font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      animation: popIn 140ms ease-out;
+    }
+    html[data-theme="white"] .toast { background: rgba(29, 41, 57, 0.92); }
+
+    @media (max-width: 1180px) {
+      .rt-grid.layout-0 {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: 80px auto auto 1fr;
+        grid-template-areas: "strip strip" "info info" "status status" "map list";
+      }
+      .rt-grid.layout-1, .rt-grid.layout-2 {
+        grid-template-columns: 1fr;
+        grid-template-rows: 74px auto auto 220px 240px;
+        grid-template-areas: "strip" "info" "status" "map" "list";
+      }
+      .rt-grid.layout-2 .area-strip2 { display: none; }
+      .defect-edit-split { grid-template-columns: 1fr; }
+      .sub-grid-2, .sub-grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- TitleBar -->
+    <header class="titlebar">
+      <div class="tb-left">
+        <div class="tb-logo">B</div>
+        <span class="tb-title" data-i18n="appTitle">Bullmer 验布机</span>
+        <span class="tb-badge">CustomUI V1 · Apple HIG</span>
+        <span class="tb-sim-pill"><i></i><span id="simStateText">待机</span></span>
+      </div>
+      <div class="tb-right">
+        <a class="tb-link-btn" href="./index.html">← 站点首页</a>
+        <a class="tb-link-btn" href="./spacex-main.html">切换 V3</a>
+        <select class="tb-select" id="layoutSelect" title="主界面布局 (MainLayout 0/1/2)">
+          <option value="0">布局 0 · 经典右侧状态</option>
+          <option value="1">布局 1 · 左侧检验单</option>
+          <option value="2">布局 2 · 双面预览</option>
+        </select>
+        <select class="tb-select" id="themeSelect" title="主题切换 (Black / White / Gray)">
+          <option value="black">Black 暗夜</option>
+          <option value="white">White 亮蓝</option>
+          <option value="gray">Gray 工业灰</option>
+        </select>
+        <select class="tb-select" id="langSelect" title="界面语言">
+          <option value="zh">中文</option>
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+          <option value="pt">Português</option>
+          <option value="de">Deutsch</option>
+        </select>
+        <button class="tb-icon-btn" id="btnLogin" title="登录 / 切换操作员">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+        </button>
+        <button class="tb-icon-btn" id="btnHelp" title="使用说明与模拟快捷键">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.7v.5"/><path d="M12 17h.01"/></svg>
+        </button>
+        <button class="tb-icon-btn" id="btnAbout" title="关于">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        </button>
+        <button class="tb-icon-btn danger" id="btnExit" title="退出确认演示">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v9"/><path d="M7 6a8 8 0 1 0 10 0"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Workspace -->
+    <div class="workspace">
+      <!-- 9 Left Nav Items -->
+      <nav class="nav-rail" id="navRail" aria-label="主导航"></nav>
+
+      <!-- Pages -->
+      <main class="content">
+        <!-- 1. RealTimeDetection -->
+        <section class="page active" id="page-realtime">
+          <div class="rt-grid layout-0" id="rtGrid">
+            <!-- Front Fabric Strip -->
+            <div class="strip-card area-strip">
+              <canvas id="fabricCanvas"></canvas>
+              <span class="strip-tag" id="stripTagFront">正面检测图像 · 点击疵点框可直接编辑</span>
+              <div class="strip-tools">
+                <button class="strip-pill" id="btnSimDefect">+ 模拟疵点</button>
+                <button class="strip-pill" id="btnSimNoCloth">模拟无布停机</button>
+                <button class="strip-pill" id="btnSimColorAlarm">模拟色差报警</button>
+              </div>
+            </div>
+            <!-- Back Fabric Strip (Layout 2) -->
+            <div class="strip-card area-strip2">
+              <canvas id="fabricBackCanvas"></canvas>
+              <span class="strip-tag">背面检测图像 · 双面合批模式</span>
+            </div>
+
+            <!-- CheckInfo Card -->
+            <div class="card area-info">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+                  <span data-i18n="checkInfo">检验单信息</span>
+                </div>
+                <div class="card-head-actions">
+                  <button class="hd-btn" id="btnWeight" title="布料称重">克重</button>
+                  <button class="hd-btn" id="btnEditSheet" title="编辑检验单">编辑</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="info-split">
+                  <div class="kv-grid" id="checkInfoFields"></div>
+                  <div class="info-side">
+                    <div class="kv-row">
+                      <span class="kv-k">检验标准</span>
+                      <div class="kv-v" id="ciStandard">美标四分制</div>
+                    </div>
+                    <div class="kv-row">
+                      <span class="kv-k">判定结果</span>
+                      <div><span class="result-badge ok" id="ciConclusion">OK</span></div>
+                    </div>
+                    <div class="kv-k" style="margin-top:2px">缺陷库 / 备注</div>
+                    <div class="lib-box" id="ciLibrary"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- RealTimeStatus Card -->
+            <div class="card area-status">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>
+                  <span data-i18n="rtStatus">实时状态</span>
+                </div>
+                <span class="tag ok" id="runBadge">READY</span>
+              </div>
+              <div class="card-body">
+                <div class="status-wrap">
+                  <div class="metrics-grid">
+                    <div class="metric-card accent">
+                      <div class="metric-label">当前米数 (m)</div>
+                      <div class="metric-val" id="mLength">0.00</div>
+                      <div class="metric-sub" id="mTarget">目标 120.0 m</div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-label">实时速度 (m/min)</div>
+                      <div class="metric-val" id="mSpeed">0.0</div>
+                      <div class="metric-sub">主电机 · 前进</div>
+                    </div>
+                    <div class="metric-card">
+                      <div class="metric-top">
+                        <span class="metric-label">幅宽 / 净幅宽</span>
+                        <button class="measure-btn" id="btnMeasureWidth" title="测量净幅宽">↔ 测量</button>
+                      </div>
+                      <div class="metric-val" id="mWidth" style="font-size:21px">182.4 / —</div>
+                      <div class="metric-sub">cm · 实时传感器</div>
+                    </div>
+                    <div class="metric-card" id="cardScore">
+                      <div class="metric-label">四分制评分</div>
+                      <div class="metric-val" id="mScore">0.0</div>
+                      <div class="metric-sub" id="mPointsSub">总扣分 0 pts</div>
+                    </div>
+                    <div class="metric-card warn" id="cardDefects">
+                      <div class="metric-label">有效疵点</div>
+                      <div class="metric-val" id="mDefects">0</div>
+                      <div class="metric-sub" id="mDefectSub">漏检 0 · 误检 0</div>
+                    </div>
+                    <div class="metric-card" id="cardDeltaE">
+                      <div class="metric-label">色差 ΔE</div>
+                      <div class="metric-val" id="mDeltaE">0.42</div>
+                      <div class="metric-sub">限值 ≤ 1.50</div>
+                    </div>
+                  </div>
+                  <!-- 2x2 Action Buttons -->
+                  <div class="op-grid">
+                    <button class="op-btn select" id="opNew">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>
+                      <span>新建/选单</span>
+                    </button>
+                    <button class="op-btn start" id="opStartPause">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
+                      <span>开始检测</span>
+                    </button>
+                    <button class="op-btn stop" id="opStop" disabled>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>
+                      <span>停止</span>
+                    </button>
+                    <button class="op-btn finish" id="opFinish">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+                      <span>完成出报告</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DefectMap Card -->
+            <div class="card area-map">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="9.5" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="2" fill="currentColor"/><circle cx="11" cy="17" r="1.2" fill="currentColor"/></svg>
+                  <span data-i18n="defectMap">疵点分布图</span>
+                </div>
+                <div class="card-head-actions">
+                  <button class="hd-btn" id="btnMapFit">适配</button>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="map-wrap">
+                  <div class="map-canvas-box">
+                    <canvas id="defectMapCanvas"></canvas>
+                  </div>
+                  <div class="map-legend">
+                    <div class="legend-items">
+                      <span><i class="dot" style="background:#E53935"></i>有效疵点</span>
+                      <span><i class="dot" style="background:#F5B841"></i>漏检</span>
+                      <span><i class="dot" style="background:#94A3B8"></i>误检/忽略</span>
+                      <span><i class="dot" style="background:#3DDC97"></i>已贴标</span>
+                    </div>
+                    <span>X: 幅宽(mm) · Y: 米长(m) · 点击圆点编辑</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- DefectList Card -->
+            <div class="card area-list">
+              <div class="card-head">
+                <div class="card-head-left">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+                  <span data-i18n="defectList">疵点列表</span>
+                </div>
+                <div class="card-head-actions">
+                  <button class="hd-btn" id="btnAddDefect">+ 新增</button>
+                  <button class="hd-btn" id="btnAidedSelect">贴标辅助</button>
+                </div>
+              </div>
+              <div class="card-body" style="display:flex;flex-direction:column;">
+                <div class="list-toolbar">
+                  <div class="filter-tabs" id="defectFilterTabs">
+                    <button class="tab-pill active" data-filter="all">全部</button>
+                    <button class="tab-pill" data-filter="valid">有效</button>
+                    <button class="tab-pill" data-filter="missed">漏检</button>
+                    <button class="tab-pill" data-filter="ignored">误检</button>
+                  </div>
+                  <span style="font-size:11.5px;color:var(--muted)">点击行打开疵点编辑弹窗</span>
+                </div>
+                <div class="table-box">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>类型 (ID)</th>
+                        <th>米长</th>
+                        <th>X(mm)</th>
+                        <th>尺寸</th>
+                        <th>扣分</th>
+                        <th>状态</th>
+                      </tr>
+                    </thead>
+                    <tbody id="defectTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. DetectionRecords -->
+        <section class="page" id="page-records">
+          <div class="card" style="flex:1">
+            <div class="card-head">
+              <div class="card-head-left">检测记录 (DetectionRecords)</div>
+              <div class="card-head-actions">
+                <button class="hd-btn" id="btnExportRecords">导出 CSV</button>
+              </div>
+            </div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <input class="input" id="recordSearch" placeholder="搜索单号 / 缸号 / 布种 / 客户..." style="max-width:300px;" />
+                <button class="btn primary sm" id="btnQueryRecords">查询</button>
+                <span style="color:var(--muted);font-size:12px;">完成本卷检验后将自动追加到记录列表</span>
+              </div>
+              <div class="table-box">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>检验单号</th>
+                      <th>布种</th>
+                      <th>颜色</th>
+                      <th>缸号 / 卷号</th>
+                      <th>米数 (m)</th>
+                      <th>平均幅宽</th>
+                      <th>有效疵点</th>
+                      <th>四分制分</th>
+                      <th>结论</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recordsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. LotReport -->
+        <section class="page" id="page-lotreport">
+          <div class="card" style="flex:1">
+            <div class="card-head"><div class="card-head-left">缸报告 (bfslotreport · 汇总预览)</div></div>
+            <div class="card-body">
+              <div class="sub-grid-3" style="margin-bottom:10px">
+                <div class="metric-card accent"><div class="metric-label">本缸总米数</div><div class="metric-val">1,482.5 m</div><div class="metric-sub">共 12 卷</div></div>
+                <div class="metric-card ok"><div class="metric-label">合格率</div><div class="metric-val">91.7%</div><div class="metric-sub">OK 11 · NG 1</div></div>
+                <div class="metric-card warn"><div class="metric-label">平均四分制</div><div class="metric-val">11.4</div><div class="metric-sub">pts / 100 yd²</div></div>
+              </div>
+              <div class="table-box">
+                <table>
+                  <thead><tr><th>缸号</th><th>布种</th><th>卷数</th><th>总疵点</th><th>最常见疵点</th><th>平均 ΔE</th><th>状态</th></tr></thead>
+                  <tbody>
+                    <tr><td>LOT-2026-081</td><td>全棉斜纹 280GSM</td><td>6</td><td>19</td><td>油污 (D003)</td><td>0.48</td><td><span class="tag ok">合格</span></td></tr>
+                    <tr><td>LOT-2026-082</td><td>针织汗布 190GSM</td><td>4</td><td>11</td><td>破洞 (D001)</td><td>0.63</td><td><span class="tag ok">合格</span></td></tr>
+                    <tr><td>LOT-2026-085</td><td>氨纶弹力布 240GSM</td><td>2</td><td>14</td><td>抽纱 (D005)</td><td>1.32</td><td><span class="tag valid">待复核</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. RunStat -->
+        <section class="page" id="page-runstat">
+          <div class="card" style="flex:1">
+            <div class="card-head"><div class="card-head-left">运行统计 (bfsrunstat)</div></div>
+            <div class="card-body">
+              <div class="sub-grid-3" style="margin-bottom:10px">
+                <div class="metric-card accent"><div class="metric-label">今日验布</div><div class="metric-val">3,240 m</div><div class="metric-sub">开机 6.4 小时</div></div>
+                <div class="metric-card ok"><div class="metric-label">检出率</div><div class="metric-val">96.8%</div><div class="metric-sub">漏检 3 · 误检 9</div></div>
+                <div class="metric-card"><div class="metric-label">平均车速</div><div class="metric-val">26.4</div><div class="metric-sub">m/min</div></div>
+              </div>
+              <div class="card" style="height:260px">
+                <div class="card-head"><div class="card-head-left">近 7 日验布产量 (模拟)</div></div>
+                <div class="card-body"><canvas id="runStatCanvas" style="width:100%;height:100%;display:block;"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SettingsPanel -->
+        <section class="page" id="page-settings">
+          <div class="card" style="flex:1">
+            <div class="card-head">
+              <div class="card-head-left">设置中心 (SettingsPanel)</div>
+              <div class="card-head-actions"><button class="hd-btn" id="btnSaveSettings">保存</button></div>
+            </div>
+            <div class="card-body">
+              <div class="sub-grid-2" id="settingsGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. DefectSettings -->
+        <section class="page" id="page-defectsettings">
+          <div class="card" style="flex:1">
+            <div class="card-head">
+              <div class="card-head-left">疵点设置 (DefectSettings · 支持多语言自定义名与 DefectID 隔离)</div>
+              <div class="card-head-actions"><button class="hd-btn" id="btnSaveDefectSettings">保存设置</button></div>
+            </div>
+            <div class="card-body">
+              <div class="table-box">
+                <table>
+                  <thead><tr><th>启用</th><th>DefectID</th><th>分组</th><th>默认名称</th><th>当前自定义显示名</th><th>默认扣分</th><th>停机贴标</th></tr></thead>
+                  <tbody id="defectSettingsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Tension -->
+        <section class="page" id="page-tension">
+          <div class="card" style="flex:1">
+            <div class="card-head"><div class="card-head-left">布料张力调节 (bfsfabrictension)</div></div>
+            <div class="card-body">
+              <div class="sub-grid-2">
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <div style="display:flex;justify-content:space-between"><strong>放卷张力</strong><span id="valUnwind" style="font-family:var(--mono)">32%</span></div>
+                  <input type="range" min="0" max="100" value="32" id="rangeUnwind" />
+                  <div class="desc">控制送布端松紧，防止薄料拉伸变形</div>
+                </div>
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <div style="display:flex;justify-content:space-between"><strong>收卷张力</strong><span id="valRewind" style="font-family:var(--mono)">45%</span></div>
+                  <input type="range" min="0" max="100" value="45" id="rangeRewind" />
+                  <div class="desc">控制成品卷齐整度，建议厚料 45%–65%</div>
+                </div>
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <div style="display:flex;justify-content:space-between"><strong>主电机速度设定</strong><span id="valSpeedSet" style="font-family:var(--mono)">28 m/min</span></div>
+                  <input type="range" min="5" max="60" value="28" id="rangeSpeedSet" />
+                  <div class="desc">运行中调整会即时影响模拟走布速度</div>
+                </div>
+                <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:8px;">
+                  <div style="display:flex;justify-content:space-between"><strong>LED 光源亮度</strong><span id="valLight" style="font-family:var(--mono)">72%</span></div>
+                  <input type="range" min="10" max="100" value="72" id="rangeLight" />
+                  <div class="desc">模拟自动调光目标亮度输出</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. PLC Test -->
+        <section class="page" id="page-plc">
+          <div class="card" style="flex:1">
+            <div class="card-head">
+              <div class="card-head-left">PLC 调试 (PLCTest · IO 状态与动作测试)</div>
+              <div class="card-head-actions">
+                <button class="hd-btn" id="btnPlcZero">编码器清零</button>
+                <button class="hd-btn" id="btnPlcLabelTest">测试贴标</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="io-grid" id="plcIoGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. AdvancedSetup -->
+        <section class="page" id="page-advanced">
+          <div class="card" style="flex:1">
+            <div class="card-head"><div class="card-head-left">高级设置 (AdvancedSetup)</div></div>
+            <div class="card-body">
+              <div class="sub-grid-2">
+                <div class="setting-row"><div><strong>机型配置</strong><div class="desc">当前：bfsmV1（标准单面/双面）</div></div><span class="tag info">bfsmV1</span></div>
+                <div class="setting-row"><div><strong>UI 主题模式</strong><div class="desc">Black / White / Gray 像素级同源令牌</div></div><span class="tag ok" id="advThemeTag">BLACK</span></div>
+                <div class="setting-row"><div><strong>主界面布局</strong><div class="desc">支持 MainLayout 0 / 1 / 2 实时切换</div></div><span class="tag info" id="advLayoutTag">Layout 0</span></div>
+                <div class="setting-row"><div><strong>ERP 接口同步</strong><div class="desc">纯前端模拟模式（不连接真实数据库）</div></div><span class="tag ok">SIM READY</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Capsule BottomStatus -->
+    <div class="bottom-wrap">
+      <footer class="bottom-status">
+        <div class="bs-group">
+          <span class="bs-item"><i class="bs-dot"></i>PLC 正常</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item"><i class="bs-dot"></i>相机 4/4</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item"><i class="bs-dot"></i>光源 ON</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item"><i class="bs-dot"></i>幅宽传感器 OK</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item bs-alarm" id="bsAlarm"><i class="bs-dot"></i>无报警 · 系统就绪</span>
+        </div>
+        <div class="bs-group">
+          <span class="bs-item" id="bsOperator">操作员: 张工 (admin)</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item" style="font-family:var(--mono)" id="bsCpu">CPU 22% · GPU 38%</span>
+          <span class="bs-sep"></span>
+          <span class="bs-item" style="font-family:var(--mono)" id="bsClock">--:--:--</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Modal Host -->
+  <div class="modal-mask" id="modalMask" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <div class="modal-head">
+        <span id="modalTitle">弹窗</span>
+        <button class="modal-close" id="modalClose" aria-label="关闭">×</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Toast Host -->
+  <div class="toast-host" id="toastHost"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* --------------------------------------------------------
+       * 1. 数据与多语言字典
+       * -------------------------------------------------------- */
+      const DEFECT_TYPES = [
+        { id: "D001", name: "破洞", en: "Hole", group: "严重", color: "#E53935", score: 4, enabled: true, stop: true },
+        { id: "D002", name: "断经", en: "Broken Warp", group: "经向", color: "#EF4444", score: 3, enabled: true, stop: true },
+        { id: "D003", name: "油污", en: "Oil Stain", group: "污渍", color: "#F59E0B", score: 2, enabled: true, stop: true },
+        { id: "D004", name: "纬档", en: "Weft Bar", group: "纬向", color: "#FB923C", score: 2, enabled: true, stop: false },
+        { id: "D005", name: "抽纱", en: "Snag", group: "纱线", color: "#A855F7", score: 2, enabled: true, stop: true },
+        { id: "D006", name: "色差", en: "Color Diff", group: "外观", color: "#06B6D4", score: 3, enabled: true, stop: false },
+        { id: "D007", name: "跳纱", en: "Skip Yarn", group: "纱线", color: "#3B82F6", score: 1, enabled: true, stop: false },
+        { id: "D008", name: "杂毛", en: "Lint", group: "污渍", color: "#84CC16", score: 1, enabled: true, stop: false },
+        { id: "D009", name: "褶皱", en: "Crease", group: "外观", color: "#14B8A6", score: 1, enabled: true, stop: false },
+        { id: "D010", name: "污渍", en: "Stain", group: "污渍", color: "#F43F5E", score: 2, enabled: true, stop: true },
+        { id: "D011", name: "粗节", en: "Slub", group: "纱线", color: "#EAB308", score: 1, enabled: true, stop: false },
+        { id: "D012", name: "破洞", en: "Hole (Edge)", group: "严重", color: "#B91C1C", score: 4, enabled: true, stop: true },
+      ];
+
+      const NAV_ITEMS = [
+        { id: "realtime", label: "实时检测", icon: '<path d="M3 12h4l3-7 4 14 3-7h4"/>' },
+        { id: "records", label: "检测记录", icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>' },
+        { id: "lotreport", label: "缸报告", icon: '<path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 17v-5M12 17V9M16 17v-3"/>' },
+        { id: "runstat", label: "运行统计", icon: '<path d="M4 20h16"/><path d="M7 16l4-5 3 3 5-7"/>' },
+        { id: "settings", label: "设置中心", icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>' },
+        { id: "defectsettings", label: "疵点设置", icon: '<path d="M12 3l2.6 5.3L20 9.1l-4 3.9.9 5.5L12 16l-4.9 2.5L8 13l-4-3.9 5.4-.8z"/>' },
+        { id: "tension", label: "布料张力", icon: '<path d="M3 12h18"/><path d="M7 8l-4 4 4 4M17 8l4 4-4 4"/>' },
+        { id: "plc", label: "PLC 调试", icon: '<rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h2M14 10h2M8 14h8"/>' },
+        { id: "advanced", label: "高级设置", icon: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M2 14h4M10 12h4M18 16h4"/>' },
+      ];
+
+      const I18N = {
+        zh: { appTitle: "Bullmer 验布机", checkInfo: "检验单信息", rtStatus: "实时状态", defectMap: "疵点分布图", defectList: "疵点列表" },
+        en: { appTitle: "Bullmer Scanner", checkInfo: "Inspection Sheet", rtStatus: "Real-Time Status", defectMap: "Defect Map", defectList: "Defect List" },
+        vi: { appTitle: "Bullmer Kiểm Vải", checkInfo: "Phiếu kiểm", rtStatus: "Trạng thái thực", defectMap: "Bản đồ lỗi", defectList: "Danh sách lỗi" },
+        pt: { appTitle: "Bullmer Inspetor", checkInfo: "Ficha de Inspeção", rtStatus: "Estado em Tempo Real", defectMap: "Mapa de Defeitos", defectList: "Lista de Defeitos" },
+        de: { appTitle: "Bullmer Prüfer", checkInfo: "Prüfauftrag", rtStatus: "Echtzeitstatus", defectMap: "Fehlerkarte", defectList: "Fehlerliste" },
+      };
+
+      const state = {
+        lang: "zh",
+        theme: "black",
+        layout: 0,
+        operator: "张工 (admin)",
+        role: "admin",
+        machine: "idle", // idle | running | paused
+        lengthM: 28.4,
+        targetM: 120.0,
+        speed: 0,
+        speedSet: 28,
+        widthCm: 182.4,
+        netWidthCm: null,
+        weightKg: 24.6,
+        deltaE: 0.42,
+        defectFilter: "all",
+        selectedDefectId: null,
+        scrollPx: 0,
+        sheet: {
+          checkId: "CHK-20261229-018",
+          lot: "LOT-2026-081",
+          roll: "R006",
+          cloth: "全棉斜纹 280GSM",
+          color: "藏青 Navy",
+          spec: "180cm / 280g",
+          customer: "华盛纺织",
+          remarks: "客户要求边部 3cm 内不计入",
+          standard: "美标四分制 (≤20 分合格)",
+          library: "通用棉纺标准库 v3.2（12 类，含双破洞 ID 隔离演示 D001 / D012）",
+        },
+        defects: [
+          { uid: 1, typeId: "D003", xMm: 412, yM: 4.8, wMm: 18, hMm: 14, score: 2, status: "labeled", remark: "边缘轻微油点" },
+          { uid: 2, typeId: "D001", xMm: 938, yM: 11.2, wMm: 22, hMm: 19, score: 4, status: "valid", remark: "针洞破损" },
+          { uid: 3, typeId: "D005", xMm: 1320, yM: 16.5, wMm: 65, hMm: 6, score: 2, status: "valid", remark: "" },
+          { uid: 4, typeId: "D007", xMm: 620, yM: 21.1, wMm: 12, hMm: 9, score: 1, status: "ignored", remark: "浮毛误报" },
+          { uid: 5, typeId: "D012", xMm: 1695, yM: 25.4, wMm: 16, hMm: 12, score: 4, status: "missed", remark: "右侧布边破洞(同名不同ID)" },
+        ],
+        nextUid: 6,
+        records: [
+          { checkId: "CHK-20261229-017", cloth: "全棉斜纹 280GSM", color: "米白", lotRoll: "LOT-081 / R005", len: 118.4, width: 182.1, defects: 4, score: 6.2, ok: true },
+          { checkId: "CHK-20261229-016", cloth: "针织汗布 190GSM", color: "浅灰", lotRoll: "LOT-082 / R003", len: 96.0, width: 168.5, defects: 11, score: 22.8, ok: false },
+          { checkId: "CHK-20261228-041", cloth: "氨纶弹力布 240GSM", color: "黑色", lotRoll: "LOT-085 / R002", len: 105.2, width: 175.0, defects: 3, score: 4.5, ok: true },
+        ],
+        settings: [
+          { key: "ENABLE_COLOR_DIFF", title: "启用色差检测", desc: "实时监测 ΔE 并在超限时触发弹窗", val: true },
+          { key: "ENABLE_AUTO_LABEL", title: "启用自动贴标", desc: "检测到有效疵点时联动 PLC 贴标", val: true },
+          { key: "STOP_ON_DEFECT", title: "严重疵点停机复核", desc: "扣分 ≥ 4 分时自动暂停待确认", val: false },
+          { key: "NO_CLOTH_STOP", title: "无布自动停机", desc: "检测到布尾自动停机并弹结检提示", val: true },
+          { key: "EDGE_AUTO_TRACK", title: "布边自动跟踪", desc: "幅宽传感器联动双侧边缘线显示", val: true },
+          { key: "SAVE_MISSED_IMG", title: "保存漏检原图", desc: "人工新增漏检疵点时归档局部 ROI", val: true },
+        ],
+        plcIo: [
+          { code: "X0", name: "急停信号", on: false },
+          { code: "X1", name: "启动按钮", on: false },
+          { code: "X2", name: "无布光电", on: true },
+          { code: "X3", name: "贴标原点", on: true },
+          { code: "X4", name: "安全光栅", on: true },
+          { code: "Y0", name: "主电机使能", on: false },
+          { code: "Y1", name: "贴标汽缸", on: false },
+          { code: "Y2", name: "报警红灯", on: false },
+          { code: "Y3", name: "运行绿灯", on: false },
+          { code: "Y4", name: "光源继电器", on: true },
+        ],
+      };
+
+      const $ = (id) => document.getElementById(id);
+      const defectTypeById = (id) => DEFECT_TYPES.find((t) => t.id === id) || DEFECT_TYPES[0];
+      const defectTypeLabel = (t) => (state.lang === "zh" ? t.name : t.en);
+
+      function toast(msg) {
+        const el = document.createElement("div");
+        el.className = "toast";
+        el.textContent = msg;
+        $("toastHost").appendChild(el);
+        setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 220ms"; }, 2000);
+        setTimeout(() => el.remove(), 2260);
+      }
+
+      /* --------------------------------------------------------
+       * 2. Modal Helper
+       * -------------------------------------------------------- */
+      function openModal({ title, bodyHtml, footHtml, cls = "" }) {
+        const box = $("modalBox");
+        box.className = "modal" + (cls ? " " + cls : "");
+        $("modalTitle").textContent = title;
+        $("modalBody").innerHTML = bodyHtml;
+        $("modalFoot").innerHTML = footHtml || "";
+        $("modalMask").classList.add("open");
+      }
+      function closeModal() {
+        $("modalMask").classList.remove("open");
+      }
+      $("modalClose").addEventListener("click", closeModal);
+      $("modalMask").addEventListener("click", (e) => {
+        if (e.target === $("modalMask")) closeModal();
+      });
+
+      /* --------------------------------------------------------
+       * 3. 导航、主题、布局与多语言
+       * -------------------------------------------------------- */
+      function renderNav() {
+        const rail = $("navRail");
+        rail.innerHTML = NAV_ITEMS.map((item, idx) => `
+          <button class="nav-item${idx === 0 ? " active" : ""}" data-page="${item.id}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg>
+            <span>${item.label}</span>
+          </button>
+        `).join("");
+        rail.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            rail.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+            $("page-" + btn.dataset.page).classList.add("active");
+            if (btn.dataset.page === "realtime") { drawAllCanvases(); }
+            if (btn.dataset.page === "runstat") { drawRunStatChart(); }
+          });
+        });
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute("data-theme", theme);
+        $("themeSelect").value = theme;
+        $("advThemeTag").textContent = theme.toUpperCase();
+        drawAllCanvases();
+        drawRunStatChart();
+      }
+      function applyLayout(layout) {
+        state.layout = Number(layout);
+        $("rtGrid").className = "rt-grid layout-" + state.layout;
+        $("layoutSelect").value = String(state.layout);
+        $("advLayoutTag").textContent = "Layout " + state.layout;
+        setTimeout(drawAllCanvases, 30);
+      }
+      function applyLang(lang) {
+        state.lang = lang;
+        const pack = I18N[lang] || I18N.zh;
+        document.querySelectorAll("[data-i18n]").forEach((el) => {
+          const k = el.getAttribute("data-i18n");
+          if (pack[k]) el.textContent = pack[k];
+        });
+        renderDefectList();
+        renderDefectSettings();
+        toast("语言已切换：" + lang.toUpperCase());
+      }
+
+      /* --------------------------------------------------------
+       * 4. 实时指标与表格渲染
+       * -------------------------------------------------------- */
+      function computeStats() {
+        const valid = state.defects.filter((d) => d.status === "valid" || d.status === "labeled");
+        const missed = state.defects.filter((d) => d.status === "missed");
+        const ignored = state.defects.filter((d) => d.status === "ignored");
+        const totalPts = valid.concat(missed).reduce((s, d) => s + Number(d.score || 0), 0);
+        const areaYd2 = Math.max(0.5, (state.lengthM * 1.09361) * ((state.widthCm / 100) * 1.09361));
+        const score100 = state.lengthM > 0.5 ? (totalPts / areaYd2) * 100 : 0;
+        return { validCount: valid.length + missed.length, missedCount: missed.length, ignoredCount: ignored.length, totalPts, score100, ok: score100 <= 20 };
+      }
+
+      function renderCheckInfo() {
+        const s = state.sheet;
+        const fields = [
+          ["检验单号", s.checkId],
+          ["缸号", s.lot],
+          ["卷号", s.roll],
+          ["布种", s.cloth],
+          ["颜色", s.color],
+          ["规格", s.spec],
+          ["客户", s.customer],
+          ["克重(kg)", state.weightKg.toFixed(1)],
+        ];
+        $("checkInfoFields").innerHTML = fields.map(([k, v]) => `
+          <div class="kv-row"><span class="kv-k">${k}</span><div class="kv-v" title="${v}">${v}</div></div>
+        `).join("");
+        $("ciStandard").textContent = s.standard;
+        $("ciLibrary").textContent = s.library + (s.remarks ? "\n备注：" + s.remarks : "");
+      }
+
+      function renderMetrics() {
+        const st = computeStats();
+        $("mLength").textContent = state.lengthM.toFixed(2);
+        $("mTarget").textContent = `目标 ${state.targetM.toFixed(1)} m`;
+        $("mSpeed").textContent = state.speed.toFixed(1);
+        $("mWidth").textContent = `${state.widthCm.toFixed(1)} / ${state.netWidthCm ? state.netWidthCm.toFixed(1) : "—"}`;
+        $("mScore").textContent = st.score100.toFixed(1);
+        $("mPointsSub").textContent = `总扣分 ${st.totalPts} pts`;
+        $("mDefects").textContent = st.validCount;
+        $("mDefectSub").textContent = `漏检 ${st.missedCount} · 误检 ${st.ignoredCount}`;
+        $("mDeltaE").textContent = state.deltaE.toFixed(2);
+        $("cardDeltaE").className = "metric-card" + (state.deltaE > 1.5 ? " danger" : "");
+        $("cardScore").className = "metric-card " + (st.ok ? "ok" : "danger");
+
+        const badge = $("ciConclusion");
+        badge.className = "result-badge " + (st.ok ? "ok" : "ng");
+        badge.textContent = st.ok ? "OK" : "NG";
+
+        // Machine state UI
+        const simText = $("simStateText");
+        const runBadge = $("runBadge");
+        const sp = $("opStartPause");
+        if (state.machine === "running") {
+          simText.textContent = "运行中";
+          runBadge.textContent = "RUNNING";
+          runBadge.className = "tag ok";
+          sp.className = "op-btn pause";
+          sp.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg><span>暂停</span>`;
+          $("opStop").disabled = false;
+        } else if (state.machine === "paused") {
+          simText.textContent = "已暂停";
+          runBadge.textContent = "PAUSED";
+          runBadge.className = "tag info";
+          sp.className = "op-btn start";
+          sp.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 8v8M12 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg><span>继续</span>`;
+          $("opStop").disabled = false;
+        } else {
+          simText.textContent = "待机";
+          runBadge.textContent = "READY";
+          runBadge.className = "tag ok";
+          sp.className = "op-btn start";
+          sp.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg><span>开始检测</span>`;
+          $("opStop").disabled = true;
+        }
+
+        // Sync PLC IO LEDs
+        state.plcIo[5].on = state.machine === "running";
+        state.plcIo[8].on = state.machine === "running";
+        state.plcIo[7].on = state.deltaE > 1.5;
+        renderPlcIo();
+      }
+
+      function statusTag(status) {
+        if (status === "labeled") return '<span class="tag labeled">已贴标</span>';
+        if (status === "missed") return '<span class="tag missed">漏检</span>';
+        if (status === "ignored") return '<span class="tag ignored">误检</span>';
+        return '<span class="tag valid">有效</span>';
+      }
+
+      function renderDefectList() {
+        const list = state.defects.filter((d) => {
+          if (state.defectFilter === "all") return true;
+          if (state.defectFilter === "valid") return d.status === "valid" || d.status === "labeled";
+          return d.status === state.defectFilter;
+        });
+        $("defectTableBody").innerHTML = list.map((d, idx) => {
+          const t = defectTypeById(d.typeId);
+          return `
+            <tr data-uid="${d.uid}" class="${d.uid === state.selectedDefectId ? "selected" : ""}">
+              <td>${idx + 1}</td>
+              <td><span class="dot" style="background:${t.color}"></span>${defectTypeLabel(t)} <span style="color:var(--muted);font-family:var(--mono);font-size:10.5px">${t.id}</span></td>
+              <td style="font-family:var(--mono)">${d.yM.toFixed(1)}m</td>
+              <td style="font-family:var(--mono)">${Math.round(d.xMm)}</td>
+              <td style="font-family:var(--mono)">${d.wMm}×${d.hMm}</td>
+              <td style="font-family:var(--mono);font-weight:700">${d.score}</td>
+              <td>${statusTag(d.status)}</td>
+            </tr>`;
+        }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">暂无符合条件的疵点</td></tr>`;
+
+        $("defectTableBody").querySelectorAll("tr[data-uid]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const uid = Number(tr.dataset.uid);
+            state.selectedDefectId = uid;
+            renderDefectList();
+            drawDefectMap();
+            openDefectEditModal(uid);
+          });
+        });
+      }
+
+      function renderRecords() {
+        const kw = ($("recordSearch").value || "").trim().toLowerCase();
+        const rows = state.records.filter((r) => !kw || (r.checkId + r.cloth + r.lotRoll).toLowerCase().includes(kw));
+        $("recordsBody").innerHTML = rows.map((r) => `
+          <tr>
+            <td style="font-family:var(--mono);font-weight:700">${r.checkId}</td>
+            <td>${r.cloth}</td>
+            <td>${r.color}</td>
+            <td style="font-family:var(--mono)">${r.lotRoll}</td>
+            <td style="font-family:var(--mono)">${r.len.toFixed(1)}</td>
+            <td style="font-family:var(--mono)">${r.width.toFixed(1)} cm</td>
+            <td>${r.defects}</td>
+            <td style="font-family:var(--mono);font-weight:700">${r.score.toFixed(1)}</td>
+            <td>${r.ok ? '<span class="tag ok">OK</span>' : '<span class="tag valid">NG</span>'}</td>
+            <td><button class="btn sm" onclick="window.__v1PreviewReport('${r.checkId}')">查看报告</button></td>
+          </tr>
+        `).join("");
+      }
+
+      window.__v1PreviewReport = (cid) => toast(`模拟打开检验报告 PDF：${cid}`);
+
+      function renderSettings() {
+        $("settingsGrid").innerHTML = state.settings.map((s, i) => `
+          <div class="setting-row">
+            <div>
+              <strong>${s.title}</strong>
+              <div class="desc">${s.desc} · <code style="font-family:var(--mono);font-size:10.5px">${s.key}</code></div>
+            </div>
+            <button class="switch${s.val ? " on" : ""}" data-sidx="${i}" aria-label="${s.title}"></button>
+          </div>
+        `).join("");
+        $("settingsGrid").querySelectorAll(".switch").forEach((sw) => {
+          sw.addEventListener("click", () => {
+            const idx = Number(sw.dataset.sidx);
+            state.settings[idx].val = !state.settings[idx].val;
+            sw.classList.toggle("on", state.settings[idx].val);
+            toast(`${state.settings[idx].title}：${state.settings[idx].val ? "已启用" : "已关闭"}`);
+          });
+        });
+      }
+
+      function renderDefectSettings() {
+        $("defectSettingsBody").innerHTML = DEFECT_TYPES.map((t, i) => `
+          <tr>
+            <td><button class="switch${t.enabled ? " on" : ""}" data-tidx="${i}" style="transform:scale(0.82)"></button></td>
+            <td style="font-family:var(--mono);font-weight:700">${t.id}</td>
+            <td>${t.group}</td>
+            <td>${t.name} / ${t.en}</td>
+            <td><input class="input" data-name-idx="${i}" value="${state.lang === "zh" ? t.name : t.en}" style="height:26px;max-width:160px;" /></td>
+            <td style="font-family:var(--mono)">${t.score}</td>
+            <td>${t.stop ? '<span class="tag valid">停机贴标</span>' : '<span class="tag info">仅记录</span>'}</td>
+          </tr>
+        `).join("");
+        $("defectSettingsBody").querySelectorAll(".switch").forEach((sw) => {
+          sw.addEventListener("click", () => {
+            const i = Number(sw.dataset.tidx);
+            DEFECT_TYPES[i].enabled = !DEFECT_TYPES[i].enabled;
+            sw.classList.toggle("on", DEFECT_TYPES[i].enabled);
+          });
+        });
+        $("defectSettingsBody").querySelectorAll("input[data-name-idx]").forEach((inp) => {
+          inp.addEventListener("change", () => {
+            const i = Number(inp.dataset.nameIdx);
+            if (state.lang === "zh") DEFECT_TYPES[i].name = inp.value.trim() || DEFECT_TYPES[i].name;
+            else DEFECT_TYPES[i].en = inp.value.trim() || DEFECT_TYPES[i].en;
+            renderDefectList();
+            toast(`已更新 ${DEFECT_TYPES[i].id} 当前语言自定义名称`);
+          });
+        });
+      }
+
+      function renderPlcIo() {
+        $("plcIoGrid").innerHTML = state.plcIo.map((io, i) => `
+          <div class="io-cell" data-io="${i}" style="cursor:pointer" title="点击翻转模拟信号">
+            <div>
+              <div style="font-family:var(--mono);font-weight:800;font-size:12px">${io.code}</div>
+              <div style="font-size:11px;color:var(--muted)">${io.name}</div>
+            </div>
+            <i class="io-led${io.on ? " on" : ""}"></i>
+          </div>
+        `).join("");
+        $("plcIoGrid").querySelectorAll(".io-cell").forEach((el) => {
+          el.addEventListener("click", () => {
+            const i = Number(el.dataset.io);
+            state.plcIo[i].on = !state.plcIo[i].on;
+            renderPlcIo();
+            toast(`PLC ${state.plcIo[i].code} (${state.plcIo[i].name}) → ${state.plcIo[i].on ? "ON" : "OFF"}`);
+          });
+        });
+      }
+
+      /* --------------------------------------------------------
+       * 5. Canvas 绘制：布面实时图像、疵点分布图、运行统计
+       * -------------------------------------------------------- */
+      let hitBoxesFront = [];
+      function drawFabricStrip(canvas, isBack = false) {
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const w = rect.width, h = rect.height;
+
+        // Woven background
+        ctx.fillStyle = isBack ? "#101B29" : "#152336";
+        ctx.fillRect(0, 0, w, h);
+        const step = 18;
+        const offset = (state.scrollPx * (isBack ? 0.9 : 1)) % step;
+        ctx.strokeStyle = isBack ? "rgba(125,165,215,0.08)" : "rgba(148,184,230,0.10)";
+        ctx.lineWidth = 1;
+        for (let x = -offset; x < w; x += step) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let y = 0; y < h; y += 12) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+        }
+
+        // Fabric edge lines (left/right represented top/bottom on horizontal strip)
+        const margin = 8;
+        ctx.strokeStyle = "#3DDC97";
+        ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, margin); ctx.lineTo(w, margin);
+        ctx.moveTo(0, h - margin); ctx.lineTo(w, h - margin);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Labeling scan line
+        const scanX = w * 0.82;
+        ctx.strokeStyle = "rgba(10, 132, 255, 0.75)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(scanX, 0); ctx.lineTo(scanX, h); ctx.stroke();
+
+        // Draw recent defects as clickable boxes
+        if (!isBack) hitBoxesFront = [];
+        const maxM = Math.max(state.lengthM, 30);
+        const minM = Math.max(0, maxM - 30);
+        state.defects.forEach((d) => {
+          if (d.yM < minM || d.yM > maxM) return;
+          const t = defectTypeById(d.typeId);
+          const x = ((d.yM - minM) / 30) * (w - 40) + 20;
+          const y = margin + (d.xMm / 1850) * (h - margin * 2);
+          const bw = 24, bh = 18;
+          ctx.fillStyle = "rgba(229, 57, 53, 0.16)";
+          ctx.strokeStyle = d.uid === state.selectedDefectId ? "#fff" : t.color;
+          ctx.lineWidth = d.uid === state.selectedDefectId ? 2 : 1.4;
+          ctx.fillRect(x - bw / 2, y - bh / 2, bw, bh);
+          ctx.strokeRect(x - bw / 2, y - bh / 2, bw, bh);
+          ctx.fillStyle = "#EDF2F7";
+          ctx.font = "bold 10px sans-serif";
+          ctx.fillText(t.id, x - bw / 2 + 2, Math.max(12, y - bh / 2 - 2));
+          if (!isBack) hitBoxesFront.push({ uid: d.uid, x: x - bw / 2, y: y - bh / 2, w: bw, h: bh });
+        });
+      }
+
+      let mapPoints = [];
+      function drawDefectMap() {
+        const canvas = $("defectMapCanvas");
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const w = rect.width, h = rect.height;
+        const padL = 42, padR = 14, padT = 14, padB = 26;
+        const pw = w - padL - padR, ph = h - padT - padB;
+        const dark = state.theme === "black";
+
+        ctx.clearRect(0, 0, w, h);
+        // Grid
+        ctx.strokeStyle = dark ? "rgba(159,180,206,0.14)" : "rgba(45,53,64,0.12)";
+        ctx.fillStyle = dark ? "#9FB4CE" : "#5D6B7E";
+        ctx.font = "10.5px monospace";
+        const maxM = Math.max(30, Math.ceil(Math.max(state.lengthM, 30) / 10) * 10);
+        for (let i = 0; i <= 5; i++) {
+          const y = padT + (ph * i) / 5;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.fillText(`${Math.round(maxM * (1 - i / 5))}m`, 6, y + 3);
+        }
+        for (let i = 0; i <= 4; i++) {
+          const x = padL + (pw * i) / 4;
+          ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+          ctx.fillText(`${Math.round((1850 * i) / 4)}`, x - 12, h - 8);
+        }
+        // Current progress line
+        const curY = padT + ph * (1 - Math.min(1, state.lengthM / maxM));
+        ctx.strokeStyle = "#0A84FF";
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(padL, curY); ctx.lineTo(w - padR, curY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Defect dots
+        mapPoints = [];
+        state.defects.forEach((d) => {
+          const x = padL + Math.min(1, Math.max(0, d.xMm / 1850)) * pw;
+          const y = padT + (1 - Math.min(1, Math.max(0, d.yM / maxM))) * ph;
+          const color = d.status === "labeled" ? "#3DDC97"
+            : d.status === "missed" ? "#F5B841"
+            : d.status === "ignored" ? "#94A3B8"
+            : "#E53935";
+          const r = d.uid === state.selectedDefectId ? 7.5 : 5.5;
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fillStyle = color; ctx.fill();
+          ctx.lineWidth = d.uid === state.selectedDefectId ? 2 : 1;
+          ctx.strokeStyle = d.uid === state.selectedDefectId ? (dark ? "#fff" : "#0F1722") : "rgba(0,0,0,0.35)";
+          ctx.stroke();
+          mapPoints.push({ uid: d.uid, x, y, r: r + 5 });
+        });
+      }
+
+      function drawRunStatChart() {
+        const canvas = $("runStatCanvas");
+        if (!canvas) return;
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(dpr, dpr);
+        const w = rect.width, h = rect.height;
+        const data = [2420, 2980, 3150, 2760, 3410, 3080, 3240];
+        const days = ["12/23", "12/24", "12/25", "12/26", "12/27", "12/28", "12/29"];
+        const padL = 48, padR = 20, padT = 20, padB = 30;
+        const bw = (w - padL - padR) / data.length;
+        ctx.font = "11px sans-serif";
+        data.forEach((v, i) => {
+          const bh = ((v / 3800) * (h - padT - padB));
+          const x = padL + i * bw + bw * 0.22;
+          const y = h - padB - bh;
+          ctx.fillStyle = i === data.length - 1 ? "#0A84FF" : "rgba(10, 132, 255, 0.55)";
+          ctx.fillRect(x, y, bw * 0.56, bh);
+          ctx.fillStyle = state.theme === "black" ? "#EDF2F7" : "#1D2939";
+          ctx.fillText(String(v), x + 2, y - 5);
+          ctx.fillStyle = state.theme === "black" ? "#9FB4CE" : "#5D6B7E";
+          ctx.fillText(days[i], x + 2, h - 10);
+        });
+      }
+
+      function drawDefectPreviewCanvas(canvas, d) {
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const w = canvas.width = 400, h = canvas.height = 300;
+        ctx.fillStyle = "#162436";
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "rgba(148,184,230,0.12)";
+        for (let x = 0; x < w; x += 14) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+        for (let y = 0; y < h; y += 14) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+        const t = defectTypeById(d.typeId);
+        // Defect blob simulation
+        const grad = ctx.createRadialGradient(w/2, h/2, 6, w/2, h/2, 46);
+        grad.addColorStop(0, t.color);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.ellipse(w/2, h/2, 48, 34, 0.25, 0, Math.PI * 2); ctx.fill();
+        // Bounding box
+        ctx.strokeStyle = t.color;
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(w/2 - 58, h/2 - 44, 116, 88);
+        ctx.fillStyle = "rgba(15,23,34,0.85)";
+        ctx.fillRect(10, 10, 210, 24);
+        ctx.fillStyle = "#EDF2F7";
+        ctx.font = "bold 12px monospace";
+        ctx.fillText(`${t.id} ${defectTypeLabel(t)} · ${d.wMm}×${d.hMm}mm`, 18, 26);
+      }
+
+      function drawAllCanvases() {
+        drawFabricStrip($("fabricCanvas"), false);
+        drawFabricStrip($("fabricBackCanvas"), true);
+        drawDefectMap();
+      }
+
+      /* --------------------------------------------------------
+       * 6. 业务弹窗（开单、疵点编辑/选择、新增、辅助贴标、测量、结检）
+       * -------------------------------------------------------- */
+      function openSheetModal(isNew = false) {
+        const s = state.sheet;
+        openModal({
+          title: isNew ? "新建检验单 (InspectionListEntry)" : "编辑检验单信息",
+          bodyHtml: `
+            <div class="form-grid">
+              <div class="form-field"><label>检验单号</label><input class="input" id="fCheckId" value="${isNew ? "CHK-20261229-0" + (19 + state.records.length) : s.checkId}" /></div>
+              <div class="form-field"><label>客户</label><input class="input" id="fCustomer" value="${s.customer}" /></div>
+              <div class="form-field"><label>缸号</label><input class="input" id="fLot" value="${s.lot}" /></div>
+              <div class="form-field"><label>卷号</label><input class="input" id="fRoll" value="${isNew ? "R00" + (7 + state.records.length) : s.roll}" /></div>
+              <div class="form-field"><label>布种名称</label><input class="input" id="fCloth" value="${s.cloth}" /></div>
+              <div class="form-field"><label>颜色</label><input class="input" id="fColor" value="${s.color}" /></div>
+              <div class="form-field"><label>规格</label><input class="input" id="fSpec" value="${s.spec}" /></div>
+              <div class="form-field"><label>目标米数 (m)</label><input class="input" id="fTarget" type="number" value="${state.targetM}" /></div>
+              <div class="form-field full"><label>备注</label><textarea class="textarea" id="fRemarks">${s.remarks}</textarea></div>
+            </div>
+          `,
+          footHtml: `
+            <button class="btn" id="mCancel">取消</button>
+            <button class="btn primary" id="mSave">${isNew ? "创建并载入" : "保存修改"}</button>
+          `,
+        });
+        $("mCancel").onclick = closeModal;
+        $("mSave").onclick = () => {
+          state.sheet.checkId = $("fCheckId").value.trim() || s.checkId;
+          state.sheet.customer = $("fCustomer").value.trim();
+          state.sheet.lot = $("fLot").value.trim();
+          state.sheet.roll = $("fRoll").value.trim();
+          state.sheet.cloth = $("fCloth").value.trim();
+          state.sheet.color = $("fColor").value.trim();
+          state.sheet.spec = $("fSpec").value.trim();
+          state.sheet.remarks = $("fRemarks").value.trim();
+          state.targetM = Math.max(10, Number($("fTarget").value) || 120);
+          if (isNew) {
+            state.lengthM = 0;
+            state.defects = [];
+            state.machine = "idle";
+            state.speed = 0;
+            state.selectedDefectId = null;
+          }
+          renderCheckInfo(); renderMetrics(); renderDefectList(); drawAllCanvases();
+          closeModal();
+          toast(isNew ? `已新建检验单 ${state.sheet.checkId}` : "检验单信息已保存");
+        };
+      }
+
+      function openDefectEditModal(uid) {
+        const d = state.defects.find((x) => x.uid === uid);
+        if (!d) return;
+        let selectedTypeId = d.typeId;
+        openModal({
+          title: `疵点详情 / 编辑 (DefectEdit2 · #${d.uid})`,
+          cls: "wide",
+          bodyHtml: `
+            <div class="defect-edit-split">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div class="defect-preview-box"><canvas id="editPreviewCanvas"></canvas></div>
+                <div class="form-grid">
+                  <div class="form-field"><label>米长 (m)</label><input class="input" id="edY" type="number" step="0.1" value="${d.yM.toFixed(1)}" /></div>
+                  <div class="form-field"><label>位置 X (mm)</label><input class="input" id="edX" type="number" value="${Math.round(d.xMm)}" /></div>
+                  <div class="form-field"><label>宽 W (mm)</label><input class="input" id="edW" type="number" value="${d.wMm}" /></div>
+                  <div class="form-field"><label>高 H (mm)</label><input class="input" id="edH" type="number" value="${d.hMm}" /></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input class="input" id="edTypeSearch" placeholder="按名称或 DefectID 搜索 (支持区分同名 D001 / D012)..." />
+                </div>
+                <div class="type-picker-grid" id="edTypeGrid"></div>
+                <div class="form-grid">
+                  <div class="form-field"><label>疵点状态</label>
+                    <select class="select" id="edStatus">
+                      <option value="valid" ${d.status==="valid"?"selected":""}>有效 (Valid)</option>
+                      <option value="labeled" ${d.status==="labeled"?"selected":""}>已贴标 (Labeled)</option>
+                      <option value="missed" ${d.status==="missed"?"selected":""}>漏检 (Missed)</option>
+                      <option value="ignored" ${d.status==="ignored"?"selected":""}>误检/忽略 (Ignored)</option>
+                    </select>
+                  </div>
+                  <div class="form-field"><label>四分制扣分 (pts)</label>
+                    <select class="select" id="edScore">
+                      ${[1,2,3,4].map((v) => `<option value="${v}" ${d.score===v?"selected":""}>${v} 分</option>`).join("")}
+                    </select>
+                  </div>
+                  <div class="form-field full"><label>备注</label><input class="input" id="edRemark" value="${d.remark || ""}" placeholder="输入人工复核备注..." /></div>
+                </div>
+              </div>
+            </div>
+          `,
+          footHtml: `
+            <button class="btn danger" id="edDelete" style="margin-right:auto">删除疵点</button>
+            <button class="btn warn" id="edLabelNow">立即贴标</button>
+            <button class="btn" id="edCancel">取消</button>
+            <button class="btn primary" id="edSave">保存更改</button>
+          `,
+        });
+
+        const drawPicker = (kw = "") => {
+          const q = kw.trim().toLowerCase();
+          $("edTypeGrid").innerHTML = DEFECT_TYPES.filter((t) => !q || (t.id + t.name + t.en + t.group).toLowerCase().includes(q)).map((t) => `
+            <button type="button" class="type-chip${t.id === selectedTypeId ? " selected" : ""}" data-tid="${t.id}">
+              <span class="type-chip-name"><i class="dot" style="background:${t.color}"></i>${defectTypeLabel(t)}</span>
+              <span class="type-chip-meta">${t.id} · ${t.group} · ${t.score}分</span>
+            </button>
+          `).join("");
+          $("edTypeGrid").querySelectorAll(".type-chip").forEach((chip) => {
+            chip.onclick = () => {
+              selectedTypeId = chip.dataset.tid;
+              const t = defectTypeById(selectedTypeId);
+              $("edScore").value = String(t.score);
+              drawPicker($("edTypeSearch").value);
+              drawDefectPreviewCanvas($("editPreviewCanvas"), { ...d, typeId: selectedTypeId });
+            };
+          });
+        };
+        drawPicker();
+        drawDefectPreviewCanvas($("editPreviewCanvas"), d);
+        $("edTypeSearch").addEventListener("input", (e) => drawPicker(e.target.value));
+        $("edCancel").onclick = closeModal;
+        $("edDelete").onclick = () => {
+          state.defects = state.defects.filter((x) => x.uid !== uid);
+          state.selectedDefectId = null;
+          renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+          toast("已删除疵点 #" + uid);
+        };
+        $("edLabelNow").onclick = () => {
+          d.status = "labeled";
+          renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+          toast(`PLC 已触发贴标 → X=${Math.round(d.xMm)} mm`);
+        };
+        $("edSave").onclick = () => {
+          const typeChanged = selectedTypeId !== d.typeId;
+          d.typeId = selectedTypeId;
+          d.yM = Number($("edY").value) || d.yM;
+          d.xMm = Number($("edX").value) || d.xMm;
+          d.wMm = Number($("edW").value) || d.wMm;
+          d.hMm = Number($("edH").value) || d.hMm;
+          d.status = $("edStatus").value;
+          d.score = Number($("edScore").value) || 1;
+          d.remark = $("edRemark").value.trim();
+          renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+          toast(typeChanged ? `已更新类型为 ${defectTypeById(d.typeId).id} ${defectTypeLabel(defectTypeById(d.typeId))}` : "疵点信息已保存");
+        };
+      }
+
+      function openAddDefectModal() {
+        let pickId = DEFECT_TYPES[0].id;
+        openModal({
+          title: "人工新增疵点 (DefectAdd)",
+          cls: "wide",
+          bodyHtml: `
+            <div class="type-picker-grid" id="addTypeGrid"></div>
+            <div class="form-grid">
+              <div class="form-field"><label>米长 Y (m)</label><input class="input" id="adY" type="number" step="0.1" value="${state.lengthM.toFixed(1)}" /></div>
+              <div class="form-field"><label>位置 X (mm)</label><input class="input" id="adX" type="number" value="860" /></div>
+              <div class="form-field"><label>宽 W (mm)</label><input class="input" id="adW" type="number" value="18" /></div>
+              <div class="form-field"><label>高 H (mm)</label><input class="input" id="adH" type="number" value="15" /></div>
+              <div class="form-field"><label>标记状态</label><select class="select" id="adStatus"><option value="missed">漏检 (Missed)</option><option value="valid">有效 (Valid)</option></select></div>
+              <div class="form-field"><label>扣分</label><select class="select" id="adScore"><option value="1">1 分</option><option value="2" selected>2 分</option><option value="3">3 分</option><option value="4">4 分</option></select></div>
+              <div class="form-field full"><label>备注</label><input class="input" id="adRemark" placeholder="人工标注说明..." /></div>
+            </div>
+          `,
+          footHtml: `<button class="btn" id="adCancel">取消</button><button class="btn primary" id="adSave">添加到列表</button>`,
+        });
+        const renderPick = () => {
+          $("addTypeGrid").innerHTML = DEFECT_TYPES.map((t) => `
+            <button type="button" class="type-chip${t.id === pickId ? " selected" : ""}" data-tid="${t.id}">
+              <span class="type-chip-name"><i class="dot" style="background:${t.color}"></i>${defectTypeLabel(t)}</span>
+              <span class="type-chip-meta">${t.id} · ${t.score}分</span>
+            </button>
+          `).join("");
+          $("addTypeGrid").querySelectorAll(".type-chip").forEach((c) => {
+            c.onclick = () => { pickId = c.dataset.tid; $("adScore").value = String(defectTypeById(pickId).score); renderPick(); };
+          });
+        };
+        renderPick();
+        $("adCancel").onclick = closeModal;
+        $("adSave").onclick = () => {
+          const item = {
+            uid: state.nextUid++,
+            typeId: pickId,
+            yM: Number($("adY").value) || state.lengthM,
+            xMm: Math.min(1850, Math.max(0, Number($("adX").value) || 860)),
+            wMm: Number($("adW").value) || 18,
+            hMm: Number($("adH").value) || 15,
+            score: Number($("adScore").value) || 2,
+            status: $("adStatus").value,
+            remark: $("adRemark").value.trim(),
+          };
+          state.defects.unshift(item);
+          state.selectedDefectId = item.uid;
+          renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+          toast(`已新增疵点 ${defectTypeById(pickId).id} ${defectTypeLabel(defectTypeById(pickId))}`);
+        };
+      }
+
+      function openAidedSelectModal() {
+        const pending = state.defects.filter((d) => d.status === "valid" || d.status === "missed");
+        openModal({
+          title: "疵点贴标辅助选择 (DefectAidedSelection)",
+          bodyHtml: pending.length
+            ? `<div style="font-size:12px;color:var(--muted)">选择需要批量贴标或跳过的未贴标疵点：</div>
+               <div class="table-box" style="max-height:260px;">
+                 <table><thead><tr><th><input type="checkbox" id="aidAll" checked /></th><th>类型</th><th>米长</th><th>X(mm)</th><th>状态</th></tr></thead>
+                 <tbody>${pending.map((d) => {
+                   const t = defectTypeById(d.typeId);
+                   return `<tr><td><input type="checkbox" class="aidChk" value="${d.uid}" checked /></td><td>${defectTypeLabel(t)} (${t.id})</td><td>${d.yM.toFixed(1)}m</td><td>${Math.round(d.xMm)}</td><td>${statusTag(d.status)}</td></tr>`;
+                 }).join("")}</tbody></table>
+               </div>`
+            : `<div style="padding:18px;text-align:center;color:var(--muted)">当前没有待贴标疵点</div>`,
+          footHtml: `
+            <button class="btn" id="aidCancel">关闭</button>
+            ${pending.length ? `<button class="btn warn" id="aidSkip">全部跳过(误检)</button><button class="btn primary" id="aidLabel">批量贴标</button>` : ""}
+          `,
+        });
+        $("aidCancel").onclick = closeModal;
+        if (pending.length) {
+          $("aidAll").onchange = (e) => document.querySelectorAll(".aidChk").forEach((c) => c.checked = e.target.checked);
+          $("aidLabel").onclick = () => {
+            const ids = Array.from(document.querySelectorAll(".aidChk:checked")).map((c) => Number(c.value));
+            state.defects.forEach((d) => { if (ids.includes(d.uid)) d.status = "labeled"; });
+            renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+            toast(`已批量贴标 ${ids.length} 个疵点`);
+          };
+          $("aidSkip").onclick = () => {
+            const ids = Array.from(document.querySelectorAll(".aidChk:checked")).map((c) => Number(c.value));
+            state.defects.forEach((d) => { if (ids.includes(d.uid)) d.status = "ignored"; });
+            renderDefectList(); renderMetrics(); drawAllCanvases(); closeModal();
+            toast(`已跳过 ${ids.length} 个疵点`);
+          };
+        }
+      }
+
+      function openFinishModal() {
+        const st = computeStats();
+        openModal({
+          title: "完成检验与四分制报告 (FinishSheet)",
+          bodyHtml: `
+            <div class="sub-grid-2">
+              <div class="metric-card accent"><div class="metric-label">本卷检验米数</div><div class="metric-val">${state.lengthM.toFixed(2)} m</div></div>
+              <div class="metric-card ${st.ok ? "ok" : "danger"}"><div class="metric-label">四分制评分</div><div class="metric-val">${st.score100.toFixed(1)}</div><div class="metric-sub">结论：${st.ok ? "OK 合格" : "NG 待复核"}</div></div>
+            </div>
+            <div class="setting-row"><span>有效疵点：<strong>${st.validCount}</strong> · 漏检：<strong>${st.missedCount}</strong> · 误检：<strong>${st.ignoredCount}</strong></span><span>总扣分：<strong>${st.totalPts} pts</strong></span></div>
+            <div style="font-size:12px;color:var(--muted)">确认完成后将写入「检测记录」并可模拟打印标签/查看报告。</div>
+          `,
+          footHtml: `
+            <button class="btn" id="fnCancel">返回继续</button>
+            <button class="btn primary" id="fnConfirm">确认完成并归档</button>
+          `,
+        });
+        $("fnCancel").onclick = closeModal;
+        $("fnConfirm").onclick = () => {
+          state.machine = "idle"; state.speed = 0;
+          state.records.unshift({
+            checkId: state.sheet.checkId,
+            cloth: state.sheet.cloth,
+            color: state.sheet.color,
+            lotRoll: `${state.sheet.lot} / ${state.sheet.roll}`,
+            len: state.lengthM,
+            width: state.widthCm,
+            defects: st.validCount,
+            score: st.score100,
+            ok: st.ok,
+          });
+          renderRecords(); renderMetrics(); closeModal();
+          toast(`检验单 ${state.sheet.checkId} 已完成并归档`);
+        };
+      }
+
+      /* --------------------------------------------------------
+       * 7. 事件绑定与仿真循环
+       * -------------------------------------------------------- */
+      function addRandomDefect() {
+        const pool = DEFECT_TYPES.filter((t) => t.enabled);
+        const t = pool[Math.floor(Math.random() * pool.length)] || DEFECT_TYPES[0];
+        const d = {
+          uid: state.nextUid++,
+          typeId: t.id,
+          xMm: 100 + Math.random() * 1650,
+          yM: Math.max(0.5, state.lengthM),
+          wMm: Math.round(10 + Math.random() * 32),
+          hMm: Math.round(8 + Math.random() * 24),
+          score: t.score,
+          status: "valid",
+          remark: "AI 模拟检出",
+        };
+        state.defects.unshift(d);
+        state.selectedDefectId = d.uid;
+        renderDefectList(); renderMetrics(); drawAllCanvases();
+        toast(`发现模拟疵点：${defectTypeLabel(t)} (${t.id}) @ ${d.yM.toFixed(1)}m`);
+        if (state.settings[2].val && d.score >= 4 && state.machine === "running") {
+          state.machine = "paused"; state.speed = 0; renderMetrics();
+          openDefectEditModal(d.uid);
+        }
+      }
+
+      // Header / Op buttons
+      $("themeSelect").addEventListener("change", (e) => applyTheme(e.target.value));
+      $("layoutSelect").addEventListener("change", (e) => applyLayout(e.target.value));
+      $("langSelect").addEventListener("change", (e) => applyLang(e.target.value));
+      $("opNew").addEventListener("click", () => openSheetModal(true));
+      $("btnEditSheet").addEventListener("click", () => openSheetModal(false));
+      $("btnAddDefect").addEventListener("click", openAddDefectModal);
+      $("btnAidedSelect").addEventListener("click", openAidedSelectModal);
+      $("opFinish").addEventListener("click", openFinishModal);
+      $("btnSimDefect").addEventListener("click", addRandomDefect);
+      $("btnMapFit").addEventListener("click", () => { drawDefectMap(); toast("疵点分布图已适配"); });
+      $("btnQueryRecords").addEventListener("click", renderRecords);
+      $("recordSearch").addEventListener("input", renderRecords);
+      $("btnExportRecords").addEventListener("click", () => toast("已模拟导出检测记录 CSV"));
+      $("btnSaveSettings").addEventListener("click", () => toast("系统设置已保存（模拟）"));
+      $("btnSaveDefectSettings").addEventListener("click", () => toast("疵点设置已保存（模拟）"));
+      $("btnPlcZero").addEventListener("click", () => { state.lengthM = 0; renderMetrics(); drawAllCanvases(); toast("编码器已清零"); });
+      $("btnPlcLabelTest").addEventListener("click", () => toast("已发送模拟贴标测试脉冲"));
+
+      $("opStartPause").addEventListener("click", () => {
+        if (state.machine === "running") {
+          state.machine = "paused"; state.speed = 0;
+          toast("已暂停检测");
+        } else {
+          state.machine = "running"; state.speed = state.speedSet;
+          toast("已启动实时检测模拟");
+        }
+        renderMetrics();
+      });
+      $("opStop").addEventListener("click", () => {
+        state.machine = "idle"; state.speed = 0;
+        renderMetrics();
+        toast("已停机");
+      });
+
+      $("btnSimNoCloth").addEventListener("click", () => {
+        state.machine = "paused"; state.speed = 0; renderMetrics();
+        $("bsAlarm").innerHTML = `<i class="bs-dot warn"></i>报警：未检测到布料`;
+        openModal({
+          title: "无布停机提示 (NoClothStopDialog)",
+          cls: "narrow",
+          bodyHtml: `<div>未检测到布料，机台已自动停机！请确认布匹位置或是否已完成本卷检验。</div>`,
+          footHtml: `<button class="btn" id="ncKeep">继续检测</button><button class="btn primary" id="ncFinish">结束本卷</button>`,
+        });
+        $("ncKeep").onclick = () => { $("bsAlarm").innerHTML = `<i class="bs-dot"></i>无报警 · 系统就绪`; closeModal(); };
+        $("ncFinish").onclick = () => { closeModal(); openFinishModal(); };
+      });
+
+      $("btnSimColorAlarm").addEventListener("click", () => {
+        state.deltaE = 2.34; renderMetrics();
+        $("bsAlarm").innerHTML = `<i class="bs-dot err"></i>报警：色差 ΔE=2.34 超出限值 1.50`;
+        openModal({
+          title: "色差超限报警 (ColorDiffAlarm)",
+          cls: "narrow",
+          bodyHtml: `<div style="color:var(--danger);font-weight:700">当前 ΔE = 2.34（限值 ≤ 1.50）</div><div>请复核色差情况后点击确认恢复正常显示。</div>`,
+          footHtml: `<button class="btn primary" id="cdOk">确认并复位</button>`,
+        });
+        $("cdOk").onclick = () => {
+          state.deltaE = 0.45; renderMetrics();
+          $("bsAlarm").innerHTML = `<i class="bs-dot"></i>无报警 · 系统就绪`;
+          closeModal();
+        };
+      });
+
+      $("btnMeasureWidth").addEventListener("click", () => {
+        openModal({
+          title: "净幅宽测量 (ArtificalAddWidth)",
+          cls: "narrow",
+          bodyHtml: `
+            <div class="form-field"><label>模拟触摸板或手动输入净幅宽 (cm)</label><input class="input" id="mwVal" type="number" step="0.1" value="${(state.widthCm - 3.6).toFixed(1)}" /></div>
+            <div style="font-size:12px;color:var(--muted)">当前传感器毛幅宽：${state.widthCm.toFixed(1)} cm</div>
+          `,
+          footHtml: `<button class="btn" id="mwCancel">取消</button><button class="btn primary" id="mwSave">保存净幅宽</button>`,
+        });
+        $("mwCancel").onclick = closeModal;
+        $("mwSave").onclick = () => {
+          state.netWidthCm = Number($("mwVal").value) || null;
+          renderMetrics(); closeModal();
+          toast("已保存净幅宽：" + (state.netWidthCm ? state.netWidthCm.toFixed(1) + " cm" : "—"));
+        };
+      });
+
+      $("btnWeight").addEventListener("click", () => {
+        openModal({
+          title: "布料称重 (FabricWeight)",
+          cls: "narrow",
+          bodyHtml: `<div class="form-field"><label>当前称重读数 (kg)</label><input class="input" id="wtVal" type="number" step="0.1" value="${state.weightKg.toFixed(1)}" /></div>`,
+          footHtml: `<button class="btn" id="wtCancel">取消</button><button class="btn primary" id="wtSave">保存克重</button>`,
+        });
+        $("wtCancel").onclick = closeModal;
+        $("wtSave").onclick = () => { state.weightKg = Number($("wtVal").value) || 0; renderCheckInfo(); closeModal(); toast("已保存克重"); };
+      });
+
+      $("btnLogin").addEventListener("click", () => {
+        openModal({
+          title: "登录 / 切换操作员",
+          cls: "narrow",
+          bodyHtml: `
+            <div class="form-field"><label>角色</label><select class="select" id="lgRole"><option value="admin">管理员 (admin)</option><option value="operator">检验员 (operator)</option></select></div>
+            <div class="form-field"><label>姓名 / 工号</label><input class="input" id="lgName" value="${state.operator.split(" ")[0]}" /></div>
+          `,
+          footHtml: `<button class="btn" id="lgCancel">取消</button><button class="btn primary" id="lgOk">登录</button>`,
+        });
+        $("lgCancel").onclick = closeModal;
+        $("lgOk").onclick = () => {
+          state.role = $("lgRole").value;
+          state.operator = `${$("lgName").value.trim() || "操作员"} (${state.role})`;
+          $("bsOperator").textContent = "操作员: " + state.operator;
+          closeModal(); toast("已切换登录：" + state.operator);
+        };
+      });
+
+      $("btnHelp").addEventListener("click", () => openModal({
+        title: "CustomUI V1 在线模拟 · 操作指南",
+        bodyHtml: `
+          <ul style="padding-left:18px;line-height:1.8;">
+            <li><strong>完整验布流程</strong>：点击「新建/选单」→「开始检测」→ 观察米数/速度/布面滚动 → 模拟发现疵点或点击「+ 新增」→「停止」→「完成出报告」自动写入「检测记录」。</li>
+            <li><strong>疵点弹窗与选择</strong>：点击布面疵点框、疵点分布图圆点或列表任意行，可打开疵点编辑弹窗，体验搜索、同名词典按 <code>DefectID</code> 隔离选择（如 <code>D001</code> 与 <code>D012</code>）。</li>
+            <li><strong>三主题 / 三布局</strong>：顶栏支持即时切换 <code>Black / White / Gray</code> 与 <code>MainLayout 0 / 1 / 2（双面）</code>。</li>
+            <li><strong>快捷键</strong>：<code>Space</code> 启动/暂停 · <code>N</code> 新建单 · <code>D</code> 模拟发现疵点。</li>
+          </ul>
+        `,
+        footHtml: `<button class="btn primary" id="hlpOk">知道了</button>`,
+      }) || ($("hlpOk").onclick = closeModal));
+
+      $("btnAbout").addEventListener("click", () => openModal({
+        title: "关于 CustomUI V1 静态模拟",
+        cls: "narrow",
+        bodyHtml: `<div><strong>Bullmer Fabric Scanner · CustomUI V1</strong></div><div style="color:var(--muted);font-size:12.5px">基于 <code>CustomUI/MainUI_StyleDesign.md</code> Apple macOS HIG 视觉令牌构建的纯前端学习与演示页面，不连接真实硬件。</div>`,
+        footHtml: `<button class="btn primary" id="abOk">关闭</button>`,
+      }) || ($("abOk").onclick = closeModal));
+
+      $("btnExit").addEventListener("click", () => {
+        if (state.machine === "running") {
+          toast("验布运行中，请先暂停/停机后再退出");
+          return;
+        }
+        openModal({
+          title: "退出确认",
+          cls: "narrow",
+          bodyHtml: `<div>确定退出 CustomUI V1 演示并返回站点首页吗？</div>`,
+          footHtml: `<button class="btn" id="exNo">取消</button><a class="btn danger" href="./index.html" style="text-decoration:none">返回首页</a>`,
+        });
+        $("exNo").onclick = closeModal;
+      });
+
+      // Filter tabs
+      $("defectFilterTabs").querySelectorAll(".tab-pill").forEach((b) => {
+        b.addEventListener("click", () => {
+          $("defectFilterTabs").querySelectorAll(".tab-pill").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          state.defectFilter = b.dataset.filter;
+          renderDefectList();
+        });
+      });
+
+      // Tension sliders
+      $("rangeUnwind").oninput = (e) => $("valUnwind").textContent = e.target.value + "%";
+      $("rangeRewind").oninput = (e) => $("valRewind").textContent = e.target.value + "%";
+      $("rangeLight").oninput = (e) => $("valLight").textContent = e.target.value + "%";
+      $("rangeSpeedSet").oninput = (e) => {
+        state.speedSet = Number(e.target.value);
+        $("valSpeedSet").textContent = state.speedSet + " m/min";
+        if (state.machine === "running") state.speed = state.speedSet;
+        renderMetrics();
+      };
+
+      // Canvas clicks
+      $("fabricCanvas").addEventListener("click", (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const hit = hitBoxesFront.find((b) => x >= b.x - 4 && x <= b.x + b.w + 4 && y >= b.y - 4 && y <= b.y + b.h + 4);
+        if (hit) { state.selectedDefectId = hit.uid; renderDefectList(); drawDefectMap(); openDefectEditModal(hit.uid); }
+      });
+      $("defectMapCanvas").addEventListener("click", (e) => {
+        const rect = e.target.getBoundingClientRect();
+        const x = e.clientX - rect.left, y = e.clientY - rect.top;
+        const hit = mapPoints.find((p) => Math.hypot(p.x - x, p.y - y) <= p.r);
+        if (hit) { state.selectedDefectId = hit.uid; renderDefectList(); drawDefectMap(); openDefectEditModal(hit.uid); }
+      });
+
+      // Keyboard shortcuts
+      window.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+        if (e.code === "Space") { e.preventDefault(); $("opStartPause").click(); }
+        if (e.key === "n" || e.key === "N") openSheetModal(true);
+        if (e.key === "d" || e.key === "D") addRandomDefect();
+        if (e.key === "Escape") closeModal();
+      });
+
+      // Simulation loop
+      setInterval(() => {
+        const now = new Date();
+        $("bsClock").textContent = now.toTimeString().slice(0, 8);
+        if (state.machine === "running") {
+          const dt = 0.25;
+          state.lengthM += (state.speed / 60) * dt;
+          state.scrollPx += state.speed * 0.18;
+          state.widthCm = 182.4 + Math.sin(Date.now() / 1600) * 0.6;
+          if (Math.random() < 0.028) addRandomDefect();
+          if (state.lengthM >= state.targetM) {
+            state.lengthM = state.targetM;
+            state.machine = "paused"; state.speed = 0;
+            toast("已达到目标米数，自动暂停待结检");
+            openFinishModal();
+          }
+          renderMetrics();
+          drawAllCanvases();
+        }
+        $("bsCpu").textContent = `CPU ${18 + Math.round(Math.random() * 14)}% · GPU ${state.machine === "running" ? 56 + Math.round(Math.random() * 16) : 14}%`;
+      }, 250);
+
+      // Init
+      window.addEventListener("resize", () => { drawAllCanvases(); drawRunStatChart(); });
+      renderNav();
+      renderCheckInfo();
+      renderMetrics();
+      renderDefectList();
+      renderRecords();
+      renderSettings();
+      renderDefectSettings();
+      renderPlcIo();
+      drawAllCanvases();
+      // 修正 help/about 弹窗内关闭按钮绑定（避免短路未绑定）
+      document.addEventListener("click", (e) => {
+        if (e.target && (e.target.id === "hlpOk" || e.target.id === "abOk")) closeModal();
+      });
+    })();
+  </script>
+</body>
+</html>
