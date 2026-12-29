@@ -1,5 +1,13 @@
 # 验布机软件更新说明
 
+## 1.26.1229.092200（2026-12-29）
+
+### 面阵相机单路调节与软触发（Pre-release）
+
+- **单相机预览与拼接调节：** 面阵调试页 `debugcameraarea.html` 新增「单相机调节」标签页与「曝光设置」分组，支持按每个相机独立显示预览图像，在线调整拼接顺序、拼接方向、水平/垂直翻转、左右裁剪与旋转角度，并保存到 `configs/ikapcamera2area.json` 即时生效；`/api/v0/devices/camera/currentimage` 新增 `sub_camera` / `sub_index` 参数支持单路取图。
+- **回调中心等宽高旋转与热重排：** `CameraContext` 新增 `rotate_angle` 配置，在 `IKapCamera2AreaV2::onImageGrabbed` 回调中按图像中心旋转并保持原始宽高；`refreshSettings()` 支持按 JSON 顺序热重排已打开相机并重建通道映射。
+- **软触发自动配置与相机名称输出：** 面阵定时/PLC 回调软触发模式下，`grab()` 前自动将各路相机配置为 `TriggerSelector=FrameStart`、`TriggerMode=On`、`TriggerSource=Software`；`getDefaultSettings()` 输出 `user_defined_name` 且初始化兼容按序列号或 `UserDefinedName` 匹配。
+
 ## 1.26.1228.155500（2026-12-28）
 
 ### IKap SDK 运行时多版本切换（Pre-release）
