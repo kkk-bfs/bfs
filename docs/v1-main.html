@@ -745,6 +745,127 @@
     .md-group-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .md-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
+    /* CEF-aligned Popups: artifical_add_defect_v2 / v1_colordiffmanual / artifical_add_width */
+    .cef-add-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+    .cef-add-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.55fr 1fr; gap: 10px; }
+    .cef-add-left { display: flex; flex-direction: column; gap: 6px; min-height: 0; min-width: 0; }
+    .cef-add-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 6px 8px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+    }
+    .cef-mode-grp { display: inline-flex; gap: 4px; }
+    .cef-mode-btn {
+      height: 28px; padding: 0 11px; border-radius: 6px;
+      border: 1px solid var(--btn-border); background: var(--card); color: var(--text);
+      font-size: 12px; font-weight: 700;
+    }
+    .cef-mode-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .cef-workarea {
+      flex: 1; min-height: 300px; position: relative;
+      border: 1px solid var(--table-grid); border-radius: var(--r-l3);
+      overflow: hidden; background: #101926;
+    }
+    .cef-workarea canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .cef-add-right { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+    .cef-status-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 6px 10px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+      font-size: 12px; color: var(--muted);
+    }
+    .tp-badge {
+      display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 4px;
+      background: #0F938F; color: #fff; font-size: 11px; font-weight: 700;
+    }
+    .label-picker-overlay {
+      position: absolute; inset: 0; z-index: 20;
+      background: rgba(10, 16, 26, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .label-picker-overlay.open { display: flex; }
+    .label-picker-card {
+      width: min(520px, 100%); background: var(--card);
+      border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .label-picker-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px;
+      max-height: 240px; overflow-y: auto;
+    }
+
+    /* v1_colordiffmanual (02_measure_initial / 04_measure_pc_records) */
+    .cd-top {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 10px 14px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--card-border);
+    }
+    .cd-guide {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 12px; border-radius: 10px;
+      background: var(--accent-soft); border: 1px solid var(--accent);
+    }
+    .cd-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .cd-slot {
+      border-radius: 10px; border: 1px solid var(--card-border); background: var(--card);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .cd-slot.active { border: 2px solid var(--accent); box-shadow: 0 4px 16px var(--accent-soft); }
+    .cd-slot-head {
+      padding: 7px 10px; display: flex; align-items: center; justify-content: space-between;
+      font-weight: 700; font-size: 13px; background: var(--nested);
+    }
+    .cd-slot.active .cd-slot-head { background: var(--accent); color: #fff; }
+    .cd-slot-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .cd-lab-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .cd-lab-box {
+      padding: 6px 4px; border-radius: 7px; text-align: center;
+      background: var(--nested); border: 1px solid var(--nested-border);
+    }
+    .cd-lab-box .k { font-size: 10.5px; color: var(--muted); }
+    .cd-lab-box .v { font-family: var(--mono); font-size: 16px; font-weight: 800; margin-top: 2px; }
+    .cd-de-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 9px; border-radius: 7px;
+      background: var(--nested); border: 1px solid var(--nested-border);
+    }
+    .cd-swatch { width: 28px; height: 28px; border-radius: 5px; border: 1px solid var(--table-grid); flex: none; }
+    .cd-std-card {
+      padding: 10px 12px; border-radius: 10px;
+      background: var(--card); border: 1px solid var(--card-border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .cd-std-ready {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 8px 10px; border-radius: 8px;
+      background: var(--ok-soft); border: 1px solid var(--ok);
+    }
+
+    /* artifical_add_width */
+    .nw-stage {
+      flex: 1; min-height: 320px; position: relative;
+      background: #11161E; border: 1px solid var(--card-border); border-radius: var(--r-l3);
+      overflow: hidden;
+    }
+    .nw-stage canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .nw-float {
+      display: none; position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+      padding: 6px 16px; border-radius: 8px;
+      background: rgba(0, 0, 0, 0.80); color: #fff;
+      font-family: var(--mono); font-size: 24px; font-weight: 800; pointer-events: none;
+    }
+    .nw-float.show { display: block; }
+    .nw-bar {
+      display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+      padding: 10px 12px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+    }
+    .nw-metric { min-width: 96px; }
+    .nw-metric .k { font-size: 11.5px; color: var(--muted); }
+    .nw-metric .v { font-family: var(--mono); font-size: 21px; font-weight: 800; }
+    .nw-metric.left .v { color: #E53935; }
+    .nw-metric.right .v { color: var(--accent); }
+
     /* Cloth Tension (bfsfabrictension) */
     .tension-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; gap: 8px; }
     .param-card {
@@ -2356,143 +2477,295 @@
         $("de2FinishBtn").onclick = () => { closeModal(); toast("完成疵点编辑"); };
       }
 
-      // 5.2 人工新增疵点弹窗 (DefectAddDialog: 模式切换 + 可框选布面图像 + 坐标显示 + ROI 列表)
+      // 5.2 新增疵点 CEF 弹窗 (对齐 PublicServer/views/artifical_add_defect_v2.html)
       function openDefectAddDialog() {
-        let mode = "rect"; // normal | measure | rect
+        let mode = "rect"; // move | rect | measure
+        let zoom = 1.0;
+        let showCross = true;
+        let selectedRoiIdx = -1;
         let rois = [];
-        let dragStart = null, dragCur = null;
+        let dragStart = null, dragCur = null, hoverPt = null;
+        let pendingLabelTargetIdx = -1;
+        const stopYMm = Math.max(0, Math.round(state.lengthM * 1000) - 620);
+
         openModal({
-          title: "人工新增疵点 (DefectAddDialog · 框选漏检 ROI)",
+          title: "新增疵点 (CEF · artifical_add_defect_v2.html)",
           cls: "xl",
           bodyHtml: `
-            <div class="da-grid">
-              <div class="de2-panel">
-                <div class="toolbar-row">
-                  <div class="toolbar-group">
-                    <span style="font-weight:700;">模式：</span>
-                    <label><input type="radio" name="daMode" value="normal" /> 普通</label>
-                    <label><input type="radio" name="daMode" value="measure" /> 测量</label>
-                    <label><input type="radio" name="daMode" value="rect" checked /> 矩形框选</label>
+            <div class="cef-add-wrap">
+              <div class="cef-add-main">
+                <div class="cef-add-left">
+                  <div class="cef-add-bar">
+                    <div class="cef-mode-grp" id="daModeGrp">
+                      <button type="button" class="cef-mode-btn" data-mode="move">移动</button>
+                      <button type="button" class="cef-mode-btn active" data-mode="rect">矩形</button>
+                      <button type="button" class="cef-mode-btn" data-mode="measure">测量</button>
+                    </div>
+                    <div class="toolbar-group">
+                      <button type="button" class="btn sm" id="daZoomOut">−</button>
+                      <span class="bs-mono" id="daZoomTxt" style="min-width:44px;text-align:center;">100%</span>
+                      <button type="button" class="btn sm" id="daZoomIn">+</button>
+                      <button type="button" class="btn sm" id="daZoomReset">重置</button>
+                      <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="daCrossChk" checked /> 十字定位</label>
+                    </div>
                   </div>
-                  <span style="font-size:11.5px;color:var(--muted)">在下方布面拖动鼠标绘制漏检框</span>
+                  <div class="cef-workarea" id="daWorkArea">
+                    <canvas id="daCanvas"></canvas>
+                    <div class="label-picker-overlay" id="daLabelModal">
+                      <div class="label-picker-card">
+                        <div class="modal-head" style="height:36px;">
+                          <span>请选择标签 (DefectID 隔离)</span>
+                          <button type="button" class="modal-close" id="daLabelClose">×</button>
+                        </div>
+                        <div class="label-picker-grid" id="daLabelBtns"></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <div style="flex:1;min-height:260px;border:1px solid var(--table-grid);border-radius:7px;overflow:hidden;background:#132032;">
-                  <canvas id="daCanvas" style="width:100%;height:100%;display:block;cursor:crosshair;"></canvas>
-                </div>
-                <div class="toolbar-row" style="font-family:var(--mono);font-size:11.5px;color:var(--muted);">
-                  <span id="daImgPos">图像 X: 0, Y: 0 px</span>
-                  <span id="daPhyPos">物理 X: 0, Y: ${(state.lengthM * 1000).toFixed(0)} mm</span>
+
+                <div class="cef-add-right">
+                  <div class="card" style="flex:0.9;">
+                    <div class="card-head" style="height:30px;font-size:12px;"><span>已存在疵点</span><span id="daExistCnt" class="bs-mono">0</span></div>
+                    <div class="table-box" style="border:none;border-radius:0;">
+                      <table>
+                        <thead><tr><th>编号</th><th>X坐标</th><th>Y坐标</th><th>宽×高</th><th>标签</th><th>操作</th></tr></thead>
+                        <tbody id="daExistBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="card" style="flex:1.1;">
+                    <div class="card-head" style="height:30px;font-size:12px;"><span>新增疵点</span><span id="daNewCnt" class="bs-mono">0</span></div>
+                    <div class="table-box" style="border:none;border-radius:0;">
+                      <table>
+                        <thead><tr><th>编号</th><th>X坐标</th><th>Y坐标</th><th>宽×高</th><th>标签</th><th>操作</th></tr></thead>
+                        <tbody id="daRoiBody"></tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div class="de2-panel">
-                <div class="de2-title">待提交漏检 ROI 列表</div>
-                <div class="form-field">
-                  <label>新建框默认疵点类型</label>
-                  <select class="select sm" id="daDefaultType">
-                    ${DEFECT_TYPES.map((t) => `<option value="${t.id}">${typeLabel(t)} (${t.id}) · ${t.score}分</option>`).join("")}
-                  </select>
-                </div>
-                <div class="table-box">
-                  <table>
-                    <thead><tr><th>#</th><th>类型</th><th>X(mm)</th><th>尺寸(mm)</th><th>删</th></tr></thead>
-                    <tbody id="daRoiBody"><tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">在左侧画布拖拽添加框选区域</td></tr></tbody>
-                  </table>
-                </div>
+
+              <div class="cef-status-bar">
+                <span id="daStatusInfo">就绪 · 矩形模式拖动框选后自动弹出标签选择</span>
+                <span style="display:inline-flex;align-items:center;gap:6px;"><span class="tp-badge">触摸板</span><span class="bs-mono" id="daTpData">等待按压...</span></span>
+                <span class="bs-mono" id="daDefectInfo">位置: - | 尺寸: -</span>
+                <span class="bs-mono" id="daCoordInfo">X: 0, Y: ${stopYMm} mm</span>
               </div>
             </div>
           `,
           footHtml: `
-            <button class="btn" id="daClear">清空 ROI</button>
+            <button class="btn" id="daClear">清空所有</button>
+            <button class="btn" id="daDeselect">取消选中</button>
             <button class="btn" id="daCancel">取消</button>
-            <button class="btn primary" id="daSaveAll">保存并加入疵点列表</button>
+            <button class="btn primary" id="daSaveAll">确定</button>
           `,
         });
 
-        document.querySelectorAll("input[name='daMode']").forEach((r) => { r.onchange = () => { mode = r.value; }; });
         const canvas = $("daCanvas");
+        const openLabelPicker = (roiIdx) => {
+          pendingLabelTargetIdx = roiIdx;
+          const nameCount = {};
+          DEFECT_TYPES.forEach((t) => { const n = typeLabel(t); nameCount[n] = (nameCount[n] || 0) + 1; });
+          $("daLabelBtns").innerHTML = DEFECT_TYPES.map((t) => {
+            const n = typeLabel(t);
+            const txt = nameCount[n] > 1 ? `${n} (${t.id})` : n;
+            return `<button type="button" class="btn sm" data-pick-tid="${t.id}" style="justify-content:flex-start;"><i class="dot" style="background:${t.color}"></i>${txt}</button>`;
+          }).join("");
+          $("daLabelBtns").querySelectorAll("[data-pick-tid]").forEach((b) => {
+            b.onclick = () => {
+              if (rois[pendingLabelTargetIdx]) {
+                rois[pendingLabelTargetIdx].typeId = b.dataset.pickTid;
+                const t = typeById(b.dataset.pickTid);
+                $("daStatusInfo").textContent = `ROI-${pendingLabelTargetIdx + 1} 已选标签：${typeLabel(t)} (${t.id})`;
+              }
+              $("daLabelModal").classList.remove("open");
+              renderTables(); drawDa();
+            };
+          });
+          $("daLabelModal").classList.add("open");
+        };
+        $("daLabelClose").onclick = () => $("daLabelModal").classList.remove("open");
+
         const drawDa = () => {
           const r = canvas.getBoundingClientRect();
           if (!r.width || !r.height) return;
           canvas.width = r.width; canvas.height = r.height;
           const ctx = canvas.getContext("2d");
-          ctx.fillStyle = "#162436"; ctx.fillRect(0, 0, r.width, r.height);
-          ctx.strokeStyle = "rgba(148,184,230,0.11)";
-          for (let x = 0; x < r.width; x += 24) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, r.height); ctx.stroke(); }
-          for (let y = 0; y < r.height; y += 24) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(r.width, y); ctx.stroke(); }
+          const ruler = 24;
+          const pw = r.width - ruler, ph = r.height - ruler;
+          // 标尺背景
+          ctx.fillStyle = "#0C131E"; ctx.fillRect(0, 0, r.width, r.height);
+          // 模拟布面画布
+          ctx.fillStyle = "#162436"; ctx.fillRect(ruler, ruler, pw, ph);
+          ctx.strokeStyle = "rgba(148,184,230,0.12)";
+          const gridStep = Math.max(16, Math.round(32 * zoom));
+          for (let x = ruler; x < r.width; x += gridStep) { ctx.beginPath(); ctx.moveTo(x, ruler); ctx.lineTo(x, r.height); ctx.stroke(); }
+          for (let y = ruler; y < r.height; y += gridStep) { ctx.beginPath(); ctx.moveTo(ruler, y); ctx.lineTo(r.width, y); ctx.stroke(); }
+          // 顶部 X 标尺(mm) & 左侧 Y 标尺(mm)
+          ctx.fillStyle = "#9FB4CE"; ctx.font = "10px monospace";
+          for (let i = 0; i <= 5; i++) {
+            const x = ruler + (pw * i) / 5;
+            ctx.fillText(String(Math.round((1850 * i) / 5)), x + 2, 15);
+            const y = ruler + (ph * i) / 5;
+            ctx.fillText(String(Math.max(0, Math.round(stopYMm - (1200 * i) / 5))), 2, y + 10);
+          }
+          // 绘制已存在疵点（青色虚线框）
+          state.defects.slice(0, 8).forEach((d, idx) => {
+            const bx = ruler + (d.xMm / 1850) * pw;
+            const by = ruler + ((idx + 1) / 9) * ph;
+            ctx.strokeStyle = "#38BDF8"; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+            ctx.strokeRect(bx - 16, by - 11, 32, 22);
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#38BDF8"; ctx.font = "10px monospace";
+            ctx.fillText(`E${d.uid} ${typeLabel(typeById(d.typeId))}`, bx - 16, by - 14);
+          });
+          // 绘制新增 ROI 框
           rois.forEach((roi, i) => {
             const t = typeById(roi.typeId);
-            ctx.strokeStyle = t.color; ctx.lineWidth = 2;
-            ctx.fillStyle = "rgba(229,57,53,0.16)";
+            ctx.strokeStyle = i === selectedRoiIdx ? "#fff" : t.color;
+            ctx.lineWidth = i === selectedRoiIdx ? 2.5 : 2;
+            ctx.fillStyle = "rgba(229,57,53,0.18)";
             ctx.fillRect(roi.rx, roi.ry, roi.rw, roi.rh);
             ctx.strokeRect(roi.rx, roi.ry, roi.rw, roi.rh);
             ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif";
-            ctx.fillText(`#${i + 1} ${typeLabel(t)}`, roi.rx + 4, roi.ry + 14);
+            ctx.fillText(`#${i + 1} ${typeLabel(t)} (${t.id})`, roi.rx + 4, roi.ry + 14);
           });
+          // 十字定位线
+          if (showCross && hoverPt) {
+            ctx.strokeStyle = "rgba(61, 220, 151, 0.55)"; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(hoverPt.x, ruler); ctx.lineTo(hoverPt.x, r.height); ctx.moveTo(ruler, hoverPt.y); ctx.lineTo(r.width, hoverPt.y); ctx.stroke();
+            ctx.setLineDash([]);
+          }
           if (dragStart && dragCur) {
-            ctx.strokeStyle = "#3DDC97"; ctx.setLineDash([5, 3]); ctx.lineWidth = 2;
-            ctx.strokeRect(dragStart.x, dragStart.y, dragCur.x - dragStart.x, dragCur.y - dragStart.y);
+            ctx.strokeStyle = mode === "measure" ? "#F5B841" : "#3DDC97";
+            ctx.setLineDash([5, 3]); ctx.lineWidth = 2;
+            if (mode === "measure") {
+              ctx.beginPath(); ctx.moveTo(dragStart.x, dragStart.y); ctx.lineTo(dragCur.x, dragCur.y); ctx.stroke();
+            } else {
+              ctx.strokeRect(dragStart.x, dragStart.y, dragCur.x - dragStart.x, dragCur.y - dragStart.y);
+            }
             ctx.setLineDash([]);
           }
         };
-        const renderRois = () => {
+
+        const renderTables = () => {
+          $("daExistCnt").textContent = String(state.defects.length);
+          $("daExistBody").innerHTML = state.defects.map((d) => {
+            const t = typeById(d.typeId);
+            return `<tr>
+              <td class="bs-mono">E${d.uid}</td>
+              <td class="bs-mono">${Math.round(d.xMm)}</td>
+              <td class="bs-mono">${Math.round(d.yMm)}</td>
+              <td class="bs-mono">${d.wMm}×${d.hMm}</td>
+              <td>${typeLabel(t)}</td>
+              <td><button class="btn sm" data-elbl="${d.uid}">贴标</button></td>
+            </tr>`;
+          }).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">暂无已存在疵点</td></tr>`;
+          $("daExistBody").querySelectorAll("[data-elbl]").forEach((b) => {
+            b.onclick = () => {
+              const d = state.defects.find((x) => x.uid === Number(b.dataset.elbl));
+              if (d) { d.labeled = true; toast(`已通知贴标 E${d.uid} (X=${Math.round(d.xMm)}mm)`); }
+            };
+          });
+
+          $("daNewCnt").textContent = String(rois.length);
           $("daRoiBody").innerHTML = rois.length ? rois.map((roi, i) => {
             const t = typeById(roi.typeId);
-            return `<tr><td>${i + 1}</td><td>${typeLabel(t)} (${t.id})</td><td class="bs-mono">${roi.xMm}</td><td class="bs-mono">${roi.wMm}×${roi.hMm}</td><td><button class="btn sm danger" data-rdel="${i}">×</button></td></tr>`;
-          }).join("") : `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px;">在左侧画布拖拽添加框选区域</td></tr>`;
-          $("daRoiBody").querySelectorAll("button[data-rdel]").forEach((b) => {
-            b.onclick = () => { rois.splice(Number(b.dataset.rdel), 1); renderRois(); drawDa(); };
+            return `<tr data-ridx="${i}" class="${i === selectedRoiIdx ? "selected" : ""}">
+              <td class="bs-mono">N${i + 1}</td>
+              <td class="bs-mono">${roi.xMm}</td>
+              <td class="bs-mono">${roi.yMm}</td>
+              <td class="bs-mono">${roi.wMm}×${roi.hMm}</td>
+              <td><button class="btn sm" data-relabel="${i}">${typeLabel(t)} (${t.id})</button></td>
+              <td><button class="btn sm danger" data-rdel="${i}">删</button></td>
+            </tr>`;
+          }).join("") : `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:14px;">在左侧画布拖拽矩形新增疵点</td></tr>`;
+          $("daRoiBody").querySelectorAll("tr[data-ridx]").forEach((tr) => {
+            tr.onclick = () => {
+              selectedRoiIdx = Number(tr.dataset.ridx);
+              const roi = rois[selectedRoiIdx];
+              if (roi) $("daDefectInfo").textContent = `位置: (${roi.xMm}, ${roi.yMm})mm | 尺寸: ${roi.wMm}×${roi.hMm}mm`;
+              renderTables(); drawDa();
+            };
+          });
+          $("daRoiBody").querySelectorAll("[data-relabel]").forEach((b) => {
+            b.onclick = (e) => { e.stopPropagation(); openLabelPicker(Number(b.dataset.relabel)); };
+          });
+          $("daRoiBody").querySelectorAll("[data-rdel]").forEach((b) => {
+            b.onclick = (e) => { e.stopPropagation(); rois.splice(Number(b.dataset.rdel), 1); selectedRoiIdx = -1; renderTables(); drawDa(); };
           });
         };
-        setTimeout(drawDa, 30);
+
+        $("daModeGrp").querySelectorAll(".cef-mode-btn").forEach((b) => {
+          b.onclick = () => {
+            $("daModeGrp").querySelectorAll(".cef-mode-btn").forEach((x) => x.classList.remove("active"));
+            b.classList.add("active"); mode = b.dataset.mode;
+            $("daStatusInfo").textContent = mode === "rect" ? "矩形模式：拖动框选后自动选择标签" : mode === "measure" ? "测量模式：拖动两点测量物理距离(mm)" : "移动模式：查看与点选已有框";
+          };
+        });
+        $("daZoomIn").onclick = () => { zoom = Math.min(2.5, zoom + 0.25); $("daZoomTxt").textContent = Math.round(zoom * 100) + "%"; drawDa(); };
+        $("daZoomOut").onclick = () => { zoom = Math.max(0.5, zoom - 0.25); $("daZoomTxt").textContent = Math.round(zoom * 100) + "%"; drawDa(); };
+        $("daZoomReset").onclick = () => { zoom = 1.0; $("daZoomTxt").textContent = "100%"; drawDa(); };
+        $("daCrossChk").onchange = (e) => { showCross = e.target.checked; drawDa(); };
 
         canvas.onmousedown = (e) => {
           const r = canvas.getBoundingClientRect();
-          dragStart = { x: e.clientX - r.left, y: e.clientY - r.top };
+          dragStart = { x: Math.max(24, e.clientX - r.left), y: Math.max(24, e.clientY - r.top) };
           dragCur = { ...dragStart };
         };
         canvas.onmousemove = (e) => {
           const r = canvas.getBoundingClientRect();
-          const x = Math.max(0, Math.min(r.width, e.clientX - r.left));
-          const y = Math.max(0, Math.min(r.height, e.clientY - r.top));
-          $("daImgPos").textContent = `图像 X: ${Math.round(x)}, Y: ${Math.round(y)} px`;
-          $("daPhyPos").textContent = `物理 X: ${Math.round((x / r.width) * 1850)}, Y: ${Math.round(state.lengthM * 1000)} mm`;
-          if (dragStart) { dragCur = { x, y }; drawDa(); }
+          const x = Math.max(24, Math.min(r.width, e.clientX - r.left));
+          const y = Math.max(24, Math.min(r.height, e.clientY - r.top));
+          hoverPt = { x, y };
+          const phyX = Math.round(((x - 24) / Math.max(1, r.width - 24)) * 1850);
+          const phyY = Math.max(0, Math.round(stopYMm - ((y - 24) / Math.max(1, r.height - 24)) * 1200));
+          $("daCoordInfo").textContent = `X: ${phyX}, Y: ${phyY} mm`;
+          if (dragStart) { dragCur = { x, y }; }
+          drawDa();
         };
         canvas.onmouseup = () => {
           if (!dragStart || !dragCur) return;
           const r = canvas.getBoundingClientRect();
+          const pw = Math.max(1, r.width - 24), ph = Math.max(1, r.height - 24);
           const rw = Math.abs(dragCur.x - dragStart.x), rh = Math.abs(dragCur.y - dragStart.y);
           if (mode === "rect" && rw > 10 && rh > 10) {
             const rx = Math.min(dragStart.x, dragCur.x), ry = Math.min(dragStart.y, dragCur.y);
-            const tid = $("daDefaultType").value;
-            rois.push({
-              rx, ry, rw, rh, typeId: tid,
-              xMm: Math.round(((rx + rw / 2) / r.width) * 1850),
-              yMm: Math.round(state.lengthM * 1000),
-              wMm: Math.max(6, Math.round((rw / r.width) * 300)),
-              hMm: Math.max(6, Math.round((rh / r.height) * 200)),
-            });
-            renderRois();
+            const xMm = Math.round(((rx + rw / 2 - 24) / pw) * 1850);
+            const yMm = Math.max(0, Math.round(stopYMm - ((ry + rh / 2 - 24) / ph) * 1200));
+            const wMm = Math.max(6, Math.round((rw / pw) * 1850));
+            const hMm = Math.max(6, Math.round((rh / ph) * 1200));
+            rois.push({ rx, ry, rw, rh, typeId: DEFECT_TYPES[0].id, xMm, yMm, wMm, hMm });
+            selectedRoiIdx = rois.length - 1;
+            $("daTpData").textContent = `X:${xMm}mm Y:${yMm}mm`;
+            $("daDefectInfo").textContent = `位置: (${xMm}, ${yMm})mm | 尺寸: ${wMm}×${hMm}mm`;
+            renderTables(); drawDa();
+            openLabelPicker(selectedRoiIdx);
           } else if (mode === "measure" && (rw > 4 || rh > 4)) {
-            const distMm = Math.hypot((rw / r.width) * 1850, (rh / r.height) * 1200);
-            toast(`测量距离：${distMm.toFixed(1)} mm (${(distMm / 25.4).toFixed(2)} in)`);
+            const distMm = Math.hypot((rw / pw) * 1850, (rh / ph) * 1200);
+            $("daStatusInfo").textContent = `两点物理距离：${distMm.toFixed(1)} mm (${(distMm / 25.4).toFixed(2)} in)`;
+            toast(`测量距离：${distMm.toFixed(1)} mm`);
           }
           dragStart = null; dragCur = null; drawDa();
         };
-        $("daClear").onclick = () => { rois = []; renderRois(); drawDa(); };
+
+        $("daClear").onclick = () => { rois = []; selectedRoiIdx = -1; renderTables(); drawDa(); };
+        $("daDeselect").onclick = () => { selectedRoiIdx = -1; renderTables(); drawDa(); };
         $("daCancel").onclick = closeModal;
         $("daSaveAll").onclick = () => {
-          if (!rois.length) { toast("请先在画布中框选至少一个漏检区域"); return; }
+          if (!rois.length) { toast("请先框选至少一个新增疵点"); return; }
           rois.forEach((roi) => {
             const t = typeById(roi.typeId);
             state.defects.unshift({
               uid: state.nextUid++, typeId: roi.typeId, xMm: roi.xMm, yMm: roi.yMm,
-              wMm: roi.wMm, hMm: roi.hMm, score: t.score, defectType: 1, labeled: false, remark: "人工框选漏检",
+              wMm: roi.wMm, hMm: roi.hMm, score: t.score, defectType: 1, labeled: false, remark: "CEF人工新增",
             });
           });
           renderDefectList(); renderRealTimeStatus(); drawAllRealTimeCanvases(); closeModal();
-          toast(`已保存 ${rois.length} 个漏检疵点`);
+          toast(`已保存 ${rois.length} 个新增疵点`);
         };
+        renderTables();
+        requestAnimationFrame(() => requestAnimationFrame(drawDa));
       }
 
       // 5.3 开单 / 编辑检验单弹窗 (InspectionListEntry + FieldSettings 子弹窗)
@@ -3099,23 +3372,334 @@
       };
       $("btnSuspend").onclick = () => { state.machineState = "paused"; state.direction = "stop"; renderRealTimeStatus(); toast("已暂停检测"); };
       $("btnContinue").onclick = () => { state.machineState = "running"; state.direction = "fwd"; renderRealTimeStatus(); toast("已继续检测"); };
+      // 净幅宽测量 CEF 弹窗 (对齐 PublicServer/views/artifical_add_width.html)
       $("btnMeasureWidth").onclick = () => {
+        let p1 = null, p2 = null, showImg = false, manualVal = "";
+        const lastNet = state.netWidthCm;
         openModal({
-          title: "净幅宽测量 (WidthTouchMeasure)", cls: "narrow",
-          bodyHtml: `<div class="form-field"><label>输入或模拟触摸板测得净幅宽 (cm)</label><input class="input" id="mwInp" type="number" step="0.1" value="${(state.widthCm - 3.2).toFixed(1)}" /></div>`,
-          footHtml: `<button class="btn" id="mwNo">取消</button><button class="btn primary" id="mwOk">保存净幅宽</button>`,
+          title: "净幅宽测量 (CEF · artifical_add_width.html)",
+          cls: "xl",
+          bodyHtml: `
+            <div class="cef-status-bar">
+              <span id="nwStatus">未显示图片：用触摸笔点两次，按原始 X 计算净幅宽。也可在画布上点击。</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="tp-badge">触摸板</span><span class="bs-mono" id="nwTp">等待按压...</span></span>
+            </div>
+            <div class="nw-stage">
+              <canvas id="nwCanvas"></canvas>
+              <div class="nw-float" id="nwFloat"></div>
+            </div>
+            <div class="nw-bar">
+              <div class="nw-metric left"><div class="k">左布边</div><div class="v" id="nwLeft">—</div></div>
+              <div class="nw-metric right"><div class="k">右布边</div><div class="v" id="nwRight">—</div></div>
+              <div class="nw-metric"><div class="k">净幅宽</div><div class="v" id="nwVal">—</div></div>
+              <div class="nw-metric"><div class="k">上次净幅宽</div><div class="v" style="color:var(--muted)" id="nwLast">${lastNet ? lastNet.toFixed(1) + " cm" : "—"}</div></div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);">手输(cm)
+                <input class="input sm" id="nwManual" type="number" step="0.1" placeholder="cm" style="width:88px;font-weight:700;" />
+              </label>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+                <input type="checkbox" id="nwShowImg" /> 显示图片
+              </label>
+              <div style="flex:1;"></div>
+              <button class="btn" id="nwReset">重测</button>
+              <button class="btn primary" id="nwSave" disabled>确定</button>
+            </div>
+          `,
+          footHtml: "",
         });
-        $("mwNo").onclick = closeModal;
-        $("mwOk").onclick = () => { state.netWidthCm = Number($("mwInp").value) || null; renderRealTimeStatus(); closeModal(); toast("净幅宽已更新"); };
+        const c = $("nwCanvas");
+        const drawNw = () => {
+          const r = c.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          c.width = r.width; c.height = r.height;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = showImg ? "#18283C" : "#11161E";
+          ctx.fillRect(0, 0, r.width, r.height);
+          if (showImg) {
+            ctx.strokeStyle = "rgba(148,184,230,0.14)";
+            for (let x = 0; x < r.width; x += 22) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, r.height); ctx.stroke(); }
+            for (let y = 0; y < r.height; y += 22) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(r.width, y); ctx.stroke(); }
+            ctx.fillStyle = "rgba(255,255,255,0.45)"; ctx.font = "12px sans-serif";
+            ctx.fillText("看板布面图已加载 · 点击左/右布边测量净幅宽", 14, 24);
+          } else {
+            ctx.fillStyle = "rgba(255,255,255,0.35)"; ctx.font = "13px sans-serif";
+            ctx.fillText("在画布上点击左、右两侧布边（模拟触摸板两点按压）", 14, 26);
+          }
+          const drawLine = (pt, color, label) => {
+            if (!pt) return;
+            const x = (pt.mm / 2000) * r.width;
+            ctx.strokeStyle = color; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, r.height); ctx.stroke();
+            ctx.fillStyle = color; ctx.fillRect(x - 36, r.height - 28, 72, 22);
+            ctx.fillStyle = "#fff"; ctx.font = "bold 11px monospace";
+            ctx.fillText(label, x - 30, r.height - 13);
+          };
+          if (p1 && p2) {
+            const left = p1.mm < p2.mm ? p1 : p2;
+            const right = p1.mm < p2.mm ? p2 : p1;
+            const lx = (left.mm / 2000) * r.width, rx = (right.mm / 2000) * r.width;
+            ctx.fillStyle = "rgba(10, 132, 255, 0.14)";
+            ctx.fillRect(lx, 0, rx - lx, r.height);
+            drawLine(left, "#E53935", `L ${left.mm.toFixed(0)}mm`);
+            drawLine(right, "#0A84FF", `R ${right.mm.toFixed(0)}mm`);
+          } else if (p1) {
+            drawLine(p1, "#E53935", `${p1.mm.toFixed(0)}mm`);
+          }
+        };
+        const syncNwUi = () => {
+          if (p1 && p2) {
+            const left = Math.min(p1.mm, p2.mm), right = Math.max(p1.mm, p2.mm);
+            const cm = (right - left) / 10;
+            $("nwLeft").textContent = `${left.toFixed(0)} mm`;
+            $("nwRight").textContent = `${right.toFixed(0)} mm`;
+            $("nwVal").textContent = `${cm.toFixed(1)} cm`;
+            $("nwFloat").textContent = `净幅宽 ${cm.toFixed(1)} cm`;
+            $("nwFloat").classList.add("show");
+            $("nwStatus").textContent = `左 ${left.toFixed(0)} mm，右 ${right.toFixed(0)} mm。确认后写入本卷净幅宽。`;
+            $("nwSave").disabled = false;
+          } else if (manualVal && Number(manualVal) > 0) {
+            $("nwVal").textContent = `${Number(manualVal).toFixed(1)} cm`;
+            $("nwFloat").textContent = `净幅宽 ${Number(manualVal).toFixed(1)} cm`;
+            $("nwFloat").classList.add("show");
+            $("nwStatus").textContent = `按手输净幅宽 ${Number(manualVal).toFixed(1)} cm 写入本卷。`;
+            $("nwSave").disabled = false;
+          } else {
+            $("nwLeft").textContent = p1 ? `${p1.mm.toFixed(0)} mm` : "—";
+            $("nwRight").textContent = "—";
+            $("nwVal").textContent = "—";
+            $("nwFloat").classList.remove("show");
+            $("nwStatus").textContent = p1 ? "已收到第 1 条。请再点另一侧布边。" : (showImg ? "已显示图片。点击画布两侧布边测量净幅宽。" : "未显示图片：用触摸笔点两次，按原始 X 计算净幅宽。也可在画布上点击。");
+            $("nwSave").disabled = true;
+          }
+          drawNw();
+        };
+        c.onclick = (e) => {
+          const r = c.getBoundingClientRect();
+          const mm = Math.round(((e.clientX - r.left) / Math.max(1, r.width)) * 2000);
+          $("nwTp").textContent = `按压 X=${mm} mm`;
+          if (!p1 || (p1 && p2)) { p1 = { mm }; p2 = null; }
+          else {
+            if (Math.abs(mm - p1.mm) < 40) { toast("两点太近，请重测"); p1 = null; p2 = null; }
+            else p2 = { mm };
+          }
+          syncNwUi();
+        };
+        $("nwShowImg").onchange = (e) => { showImg = e.target.checked; syncNwUi(); };
+        $("nwManual").oninput = (e) => { manualVal = e.target.value; syncNwUi(); };
+        $("nwReset").onclick = () => { p1 = null; p2 = null; manualVal = ""; $("nwManual").value = ""; syncNwUi(); };
+        $("nwSave").onclick = () => {
+          const cm = (p1 && p2) ? Math.abs(p2.mm - p1.mm) / 10 : Number(manualVal);
+          if (cm > 0) { state.netWidthCm = cm; renderRealTimeStatus(); closeModal(); toast(`已保存净幅宽 ${cm.toFixed(1)} cm`); }
+        };
+        requestAnimationFrame(() => requestAnimationFrame(syncNwUi));
       };
+
+      // 色差手动测量 CEF 弹窗 (严格对齐 PublicServer/views/v1_colordiffmanual.html 与 02/04 截图)
+      if (!state.colorDiffRecords) {
+        state.colorDiffStandard = { set: true, no: 7, lot: state.sheet.LotNumber, L: 92.80, a: -0.20, b: -0.50, time: "2026-12-27 20:18:22" };
+        state.colorDiffRecords = [
+          { time: "2026-12-27 20:19:14", pos: "R 28.4m", L: 92.65, a: -0.05, b: -0.30, de: 0.31, grade: 5 },
+          { time: "2026-12-27 20:19:14", pos: "M 28.4m", L: 92.80, a: -0.20, b: -0.50, de: 0.00, grade: 5 },
+          { time: "2026-12-27 20:19:14", pos: "L 28.4m", L: 92.35, a: -0.55, b: -0.95, de: 0.72, grade: 4 },
+        ];
+      }
       $("btnColorDiffManual").onclick = () => {
-        openModal({
-          title: "色差手动记录 (ColorDiffManualDialog)", cls: "narrow",
-          bodyHtml: `<div class="form-field"><label>当前测得色差 ΔE</label><input class="input" id="cdVal" type="number" step="0.01" value="${state.deltaE.toFixed(2)}" /></div>`,
-          footHtml: `<button class="btn" id="cdNo">取消</button><button class="btn primary" id="cdOk">记录色差</button>`,
-        });
-        $("cdNo").onclick = closeModal;
-        $("cdOk").onclick = () => { state.deltaE = Number($("cdVal").value) || 0.4; renderRealTimeStatus(); closeModal(); toast("已记录色差 ΔE=" + state.deltaE.toFixed(2)); };
+        let mode = "pc"; // trigger | pc
+        let slotIdx = 0; // 0=左 1=中 2=右
+        let editingStd = !state.colorDiffStandard.set;
+        const slots = [
+          { code: "L", name: "布料左", data: state.colorDiffRecords.find((r) => r.pos.startsWith("L")) || null },
+          { code: "M", name: "布料中", data: state.colorDiffRecords.find((r) => r.pos.startsWith("M")) || null },
+          { code: "R", name: "布料右", data: state.colorDiffRecords.find((r) => r.pos.startsWith("R")) || null },
+        ];
+        const calcGrade = (de) => (de <= 0.5 ? 5 : de <= 1.0 ? 4 : de <= 1.5 ? 3 : de <= 2.2 ? 2 : 1);
+        const gradeCls = (g) => (g >= 4 ? "ok" : g === 3 ? "warn" : "bad");
+        const labToCss = (L, a, b) => {
+          const lum = Math.max(15, Math.min(96, Math.round(L)));
+          return `rgb(${Math.min(255, Math.max(0, Math.round(lum * 2.55 + a * 2)))}, ${Math.min(255, Math.max(0, Math.round(lum * 2.55 - a)))}, ${Math.min(255, Math.max(0, Math.round(lum * 2.55 - b * 2)))})`;
+        };
+
+        const renderCd = () => {
+          const std = state.colorDiffStandard;
+          const curSlot = slots[slotIdx];
+          openModal({
+            title: "色差手动测量 (CEF · v1_colordiffmanual.html)",
+            cls: "xl",
+            bodyHtml: `
+              <div class="cd-top">
+                <div class="toolbar-group" style="gap:18px;">
+                  <div><div class="bs-mono" style="font-size:22px;font-weight:800;color:var(--accent)">${state.lengthM.toFixed(1)}<span style="font-size:13px;margin-left:2px;">m</span></div><div style="font-size:11px;color:var(--muted)">当前码长</div></div>
+                  <div><div style="font-weight:700;color:var(--ok);">● 已连接</div><div style="font-size:11px;color:var(--muted)">色差仪BLE</div></div>
+                  <div>
+                    <div class="cef-mode-grp">
+                      <button type="button" class="cef-mode-btn${mode === "trigger" ? " active" : ""}" id="cdModeTrig">触发上传模式</button>
+                      <button type="button" class="cef-mode-btn${mode === "pc" ? " active" : ""}" id="cdModePc">PC读取模式</button>
+                    </div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">当前：${mode === "pc" ? "PC读取模式" : "触发上传模式"}</div>
+                  </div>
+                </div>
+                <button class="btn primary sm" id="cdReconnect">连接色差仪</button>
+              </div>
+
+              <div class="cd-guide">
+                <div>
+                  <strong style="margin-right:6px;">当前测量输入</strong>
+                  <span class="tag info">${slotIdx + 1}/3 ${curSlot.name}</span>
+                  <div style="font-size:12px;color:var(--muted);margin-top:3px;">${mode === "pc" ? `PC读取模式 · 点击「读取${curSlot.name.slice(-1)}侧」键测量，完成后自动跳至下一位置。` : `触发上传模式 · 请把色差仪贴在【${curSlot.name}】并按仪器测量键，完成后自动跳至下一位置。`}</div>
+                </div>
+                <div class="toolbar-group">
+                  ${slots.map((s, i) => `<button type="button" class="btn sm${i === slotIdx ? " primary" : ""}" data-cdstep="${i}">${i + 1}. ${s.name}</button>${i < 2 ? "<span>→</span>" : ""}`).join("")}
+                  ${mode === "pc" ? `<button type="button" class="btn primary sm" id="cdReadTop">▶ 读取${curSlot.name.slice(-1)}侧 (Enter)</button>` : ""}
+                </div>
+              </div>
+
+              <div class="cd-slots">
+                ${slots.map((s, i) => {
+                  const active = i === slotIdx;
+                  const d = s.data;
+                  const sw = d ? labToCss(d.L, d.a, d.b) : "var(--nested)";
+                  return `
+                    <div class="cd-slot${active ? " active" : ""}">
+                      <div class="cd-slot-head">
+                        <span>${["①","②","③"][i]} ${s.name}</span>
+                        <span style="font-size:11px;opacity:0.9;">${active ? (mode === "pc" ? "• 当前输入" : "• 当前待测 · 按仪器键") : "待测量"}</span>
+                      </div>
+                      <div class="cd-slot-body">
+                        <div class="cd-lab-grid">
+                          <div class="cd-lab-box"><div class="k">L*</div><div class="v">${d ? d.L.toFixed(2) : "--"}</div></div>
+                          <div class="cd-lab-box"><div class="k">a*</div><div class="v">${d ? d.a.toFixed(2) : "--"}</div></div>
+                          <div class="cd-lab-box"><div class="k">b*</div><div class="v">${d ? d.b.toFixed(2) : "--"}</div></div>
+                        </div>
+                        <div class="cd-de-box">
+                          <div style="display:flex;align-items:center;gap:8px;">
+                            <div class="cd-swatch" style="background:${sw}"></div>
+                            <div>
+                              <div class="bs-mono" style="font-weight:800;">ΔE ${d ? d.de.toFixed(2) : "—"}</div>
+                              <div style="font-size:11px;color:var(--muted);">${d ? `${d.pos} · ${d.time.slice(-8)}` : (active ? "等待测量..." : "尚未测量")}</div>
+                            </div>
+                          </div>
+                          ${d ? `<span class="tag ${gradeCls(d.grade)}">${d.grade} 级</span>` : `<span class="tag muted">待测</span>`}
+                        </div>
+                        <button type="button" class="btn sm${active ? " primary" : ""}" data-cdslot="${i}">
+                          ${active ? (mode === "pc" ? `▶ 读取${s.name.slice(-1)}侧 (Enter)` : `• 模拟仪器按键上传 (${s.name.slice(-1)}侧)`) : `切换到${s.name}`}
+                        </button>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+
+              <div class="cd-std-card">
+                <div class="toolbar-row">
+                  <div class="toolbar-group"><strong>标准色</strong><span class="tag ${std.set ? "ok" : "warn"}">${std.set ? "✓ 已测量完成" : "未设置"}</span></div>
+                  <span style="font-size:11.5px;color:var(--muted);">支持测量录入或手输 L*a*b*</span>
+                </div>
+                ${(std.set && !editingStd) ? `
+                  <div class="cd-std-ready">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                      <div class="cd-swatch" style="background:${labToCss(std.L, std.a, std.b)}"></div>
+                      <div>
+                        <div class="bs-mono" style="font-weight:800;">L* ${std.L.toFixed(2)} &nbsp; a* ${std.a.toFixed(2)} &nbsp; b* ${std.b.toFixed(2)}</div>
+                        <div style="font-size:11.5px;color:var(--ok);">✓ 标准色已测量完成 #${std.no} · 批号 ${std.lot} · 更新于 ${std.time}</div>
+                      </div>
+                    </div>
+                    <div class="toolbar-group">
+                      <button type="button" class="btn sm" id="cdStdRemeasure">重新测量</button>
+                      <button type="button" class="btn sm" id="cdStdEdit">手输修改</button>
+                    </div>
+                  </div>
+                ` : `
+                  <div class="toolbar-group" style="flex-wrap:wrap;">
+                    <input class="input sm" id="cdStdLot" value="${std.lot || state.sheet.LotNumber}" placeholder="缸号/批号" style="width:150px;" />
+                    <input class="input sm" id="cdStdL" type="number" step="0.01" value="${std.L}" placeholder="标准 L*" style="width:90px;" />
+                    <input class="input sm" id="cdStdA" type="number" step="0.01" value="${std.a}" placeholder="标准 a*" style="width:90px;" />
+                    <input class="input sm" id="cdStdB" type="number" step="0.01" value="${std.b}" placeholder="标准 b*" style="width:90px;" />
+                    <button type="button" class="btn primary sm" id="cdStdMeasure">测量录入</button>
+                    <button type="button" class="btn sm" id="cdStdSave">保存手输</button>
+                  </div>
+                `}
+              </div>
+
+              <div class="card" style="flex:1;min-height:130px;">
+                <div class="card-head" style="height:32px;font-size:12.5px;">
+                  <span>本卷记录</span>
+                  <div class="card-head-actions">
+                    <span class="bs-mono" style="font-size:11.5px;">${state.colorDiffRecords.length} 条</span>
+                    <button type="button" class="hd-btn" id="cdClearAll">清空本卷</button>
+                  </div>
+                </div>
+                <div class="table-box" style="border:none;border-radius:0;">
+                  <table>
+                    <thead><tr><th>时间</th><th>位置</th><th>L</th><th>a</th><th>b</th><th>ΔE</th><th>等级</th><th>颜色</th><th>操作</th></tr></thead>
+                    <tbody>
+                      ${state.colorDiffRecords.length ? state.colorDiffRecords.map((r, i) => `
+                        <tr>
+                          <td class="bs-mono">${r.time}</td>
+                          <td class="bs-mono" style="font-weight:700;">${r.pos}</td>
+                          <td class="bs-mono">${r.L.toFixed(2)}</td>
+                          <td class="bs-mono">${r.a.toFixed(2)}</td>
+                          <td class="bs-mono">${r.b.toFixed(2)}</td>
+                          <td class="bs-mono" style="font-weight:800;">${r.de.toFixed(2)}</td>
+                          <td><span class="tag ${gradeCls(r.grade)}">${r.grade} 级</span></td>
+                          <td><span style="display:inline-block;width:36px;height:16px;border-radius:4px;border:1px solid var(--table-grid);background:${labToCss(r.L, r.a, r.b)}"></span></td>
+                          <td><button type="button" class="btn sm danger" data-cddel="${i}">删除</button></td>
+                        </tr>`).join("") : `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:14px;">尚无记录</td></tr>`}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `,
+            footHtml: "",
+          });
+
+          const doMeasure = () => {
+            const std = state.colorDiffStandard;
+            const dL = (Math.random() - 0.5) * 1.4, da = (Math.random() - 0.5) * 0.9, db = (Math.random() - 0.5) * 0.9;
+            const L = Number((std.L + dL).toFixed(2)), a = Number((std.a + da).toFixed(2)), b = Number((std.b + db).toFixed(2));
+            const de = Number(Math.hypot(L - std.L, a - std.a, b - std.b).toFixed(2));
+            const rec = {
+              time: new Date().toISOString().slice(0, 19).replace("T", " "),
+              pos: `${slots[slotIdx].code} ${state.lengthM.toFixed(1)}m`,
+              L, a, b, de, grade: calcGrade(de),
+            };
+            slots[slotIdx].data = rec;
+            state.colorDiffRecords.unshift(rec);
+            state.deltaE = de;
+            renderBottomAlarms();
+            toast(`已测量 ${slots[slotIdx].name}：ΔE=${de.toFixed(2)} (${rec.grade}级)`);
+            slotIdx = (slotIdx + 1) % 3;
+            renderCd();
+          };
+
+          $("cdModeTrig").onclick = () => { mode = "trigger"; renderCd(); };
+          $("cdModePc").onclick = () => { mode = "pc"; renderCd(); };
+          $("cdReconnect").onclick = () => toast("色差仪 BLE 已连接");
+          if ($("cdReadTop")) $("cdReadTop").onclick = doMeasure;
+          $("modalBody").querySelectorAll("[data-cdstep]").forEach((b) => { b.onclick = () => { slotIdx = Number(b.dataset.cdstep); renderCd(); }; });
+          $("modalBody").querySelectorAll("[data-cdslot]").forEach((b) => {
+            b.onclick = () => {
+              const i = Number(b.dataset.cdslot);
+              if (i === slotIdx) doMeasure();
+              else { slotIdx = i; renderCd(); }
+            };
+          });
+          if ($("cdStdRemeasure")) $("cdStdRemeasure").onclick = () => {
+            state.colorDiffStandard = { set: true, no: (state.colorDiffStandard.no || 7) + 1, lot: state.sheet.LotNumber, L: 92.75, a: -0.18, b: -0.46, time: new Date().toISOString().slice(0, 19).replace("T", " ") };
+            editingStd = false; renderCd(); toast("已重新测量标准色");
+          };
+          if ($("cdStdEdit")) $("cdStdEdit").onclick = () => { editingStd = true; renderCd(); };
+          if ($("cdStdMeasure")) $("cdStdMeasure").onclick = () => {
+            state.colorDiffStandard = { set: true, no: (state.colorDiffStandard.no || 7) + 1, lot: $("cdStdLot").value || state.sheet.LotNumber, L: 92.80, a: -0.20, b: -0.50, time: new Date().toISOString().slice(0, 19).replace("T", " ") };
+            editingStd = false; renderCd(); toast("标准色测量录入完成");
+          };
+          if ($("cdStdSave")) $("cdStdSave").onclick = () => {
+            state.colorDiffStandard = { set: true, no: (state.colorDiffStandard.no || 7) + 1, lot: $("cdStdLot").value || state.sheet.LotNumber, L: Number($("cdStdL").value) || 92.8, a: Number($("cdStdA").value) || 0, b: Number($("cdStdB").value) || 0, time: new Date().toISOString().slice(0, 19).replace("T", " ") };
+            editingStd = false; renderCd(); toast("手输标准色已保存");
+          };
+          $("cdClearAll").onclick = () => { state.colorDiffRecords = []; slots.forEach((s) => s.data = null); renderCd(); toast("已清空本卷色差记录"); };
+          $("modalBody").querySelectorAll("[data-cddel]").forEach((b) => {
+            b.onclick = () => { state.colorDiffRecords.splice(Number(b.dataset.cddel), 1); renderCd(); };
+          });
+        };
+        renderCd();
       };
       $("btnOpenDefectEdit").onclick = () => openDefectEdit2Dialog(state.selectedDefectUid);
       $("btnOpenDefectAdd").onclick = openDefectAddDialog;
