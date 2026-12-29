@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="black">
+<html lang="zh-CN" data-theme="white">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -203,14 +203,14 @@
       user-select: none;
     }
     .tb-left, .tb-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .tb-brand { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-    .tb-logo {
-      width: 28px; height: 28px; border-radius: 7px;
-      background: linear-gradient(135deg, #0A84FF, #3DDC97);
-      display: grid; place-items: center;
-      font-weight: 800; font-size: 14px; color: #fff; flex: none;
+    .tb-brand { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .tb-logo-word {
+      font-size: 21px; font-weight: 900; letter-spacing: -0.03em; line-height: 1;
+      color: #fff; font-style: italic;
     }
-    .tb-title { font-size: 15px; font-weight: 700; }
+    .tb-slogan { display: flex; flex-direction: column; line-height: 1.1; }
+    .tb-slogan strong { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; }
+    .tb-slogan small { font-size: 8.5px; opacity: 0.78; letter-spacing: 0.04em; }
     .tb-sim-btn {
       height: 32px; padding: 0 10px; border-radius: 7px;
       border: 1px solid rgba(255,255,255,0.25);
@@ -694,16 +694,28 @@
     .stat-tile .k { font-size: 11px; color: var(--muted); }
     .stat-tile .v { font-family: var(--mono); font-size: 19px; font-weight: 800; margin-top: 2px; }
 
-    /* SettingsPanel */
-    .sp-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; overflow: auto; }
-    .sp-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .color-preview-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    /* SettingsPanel (严格对齐图 16 四宫格: 光源设定 / 布边设定 / 速度与张力 / 检验员列表) */
+    .sp-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1.12fr 1fr; gap: 8px; overflow: auto; }
+    .color-preview-row { display: grid; grid-template-columns: 1fr; gap: 8px; }
     .color-box {
-      height: 62px; border-radius: var(--r-l3);
+      height: 36px; border-radius: var(--r-l3);
       border: 1px solid var(--nested-border);
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.6);
     }
+    .swatch-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; }
+    .swatch-cell {
+      height: 22px; border-radius: 4px; border: 2px solid transparent; cursor: pointer;
+    }
+    .swatch-cell.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+    .step-box { display: inline-flex; align-items: center; gap: 6px; }
+    .step-btn {
+      width: 34px; height: 30px; border-radius: 6px;
+      border: 1px solid var(--btn-border); background: var(--accent-soft);
+      color: var(--accent); font-size: 16px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .step-btn:hover { background: var(--accent); color: #fff; }
     .sub-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
     .sub-tab {
       height: 28px; padding: 0 12px; border-radius: 7px;
@@ -716,14 +728,21 @@
       padding: 6px 8px; border-radius: var(--r-l3);
       background: var(--nested); border: 1px solid var(--nested-border);
     }
-    .inspector-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-    .inspector-pill {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 5px 10px; border-radius: 999px;
-      background: var(--nested); border: 1px solid var(--nested-border);
-      font-size: 12px; font-weight: 600;
+    .ins-pick-btn {
+      height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid transparent;
+      font-size: 11.5px; font-weight: 700;
     }
-    .inspector-pill.active { border-color: var(--accent); background: var(--accent-soft); }
+    .ins-pick-btn.cur { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+    .ins-pick-btn.wait { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+    .det-set-split { display: grid; grid-template-columns: 120px 1fr; gap: 10px; min-height: 310px; }
+    .det-set-nav { display: flex; flex-direction: column; gap: 4px; border-right: 1px solid var(--table-grid); padding-right: 8px; }
+    .det-set-tab { height: 34px; padding: 0 10px; border-radius: 6px; border: none; background: transparent; color: var(--muted); text-align: left; font-weight: 700; }
+    .det-set-tab.active { background: var(--accent); color: #fff; }
+    .io-led.low { background: #E53935; box-shadow: 0 0 6px rgba(229,57,53,0.6); }
+    .io-led.high { background: #22C55E; box-shadow: 0 0 6px rgba(34,197,94,0.6); }
+    .md-group { background: var(--nested); border: 1px solid var(--nested-border); border-radius: var(--r-l3); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .md-group-title { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .md-btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 
     /* Cloth Tension (bfsfabrictension) */
     .tension-split { flex: 1; min-height: 0; display: grid; grid-template-columns: 270px 1fr; gap: 8px; }
@@ -862,8 +881,11 @@
     <header class="titlebar">
       <div class="tb-left">
         <div class="tb-brand">
-          <div class="tb-logo">B</div>
-          <span class="tb-title" data-i18n="appTitle">Bullmer 验布机</span>
+          <span class="tb-logo-word">bullmer</span>
+          <div class="tb-slogan">
+            <strong data-i18n="appTitle">德国品质 快速服务</strong>
+            <small>GERMAN QUALITY · QUICK SERVICE</small>
+          </div>
         </div>
         <button class="tb-sim-btn" id="btnSimConsole" title="模拟模式控制台 (testWidget)">!!! 模拟模式 1 !!!</button>
         <a class="tb-link" href="./index.html">← 首页</a>
@@ -922,10 +944,10 @@
                   <div class="ci-wrap">
                     <div class="ci-kv-grid" id="checkInfoFields"></div>
                     <div class="ci-side">
-                      <div class="ci-row"><span class="ci-k">检验方式</span><div class="ci-v" id="ciMethod">美标四分制</div></div>
-                      <div class="ci-row"><span class="ci-k">四分制结果</span><div><span class="ok-pill ok" id="ciFourPtsResult">OK · 0.0分</span></div></div>
-                      <div class="ci-k">缺陷库 / 备注</div>
-                      <div class="ci-lib" id="ciLibrary"></div>
+                      <div class="ci-row"><span class="ci-k">检验方案</span><div class="ci-v" id="ciMethod">默认方案</div></div>
+                      <div class="ci-row"><span class="ci-k">判定:</span><div><span class="ok-pill ok" id="ciFourPtsResult">OK</span></div></div>
+                      <div class="ci-k">四分制:</div>
+                      <div class="ci-lib" id="ciLibrary" style="white-space:pre-line;font-family:var(--mono);font-size:11px;"></div>
                     </div>
                   </div>
                 </div>
@@ -944,24 +966,24 @@
                   <div class="rts-body">
                     <div class="rts-metrics">
                       <div class="rts-card">
-                        <div class="rts-label" data-i18n="lblDir">运行方向</div>
+                        <div class="rts-label" data-i18n="lblDir">验布方向(前进/后退)</div>
                         <div class="rts-val" id="rtsDir">停止</div>
                       </div>
                       <div class="rts-card">
-                        <div class="rts-label" id="lblLenTitle">检测长度 (m)</div>
+                        <div class="rts-label" id="lblLenTitle">检验长度(m)</div>
                         <div class="rts-val blue" id="rtsLength">0.00</div>
                       </div>
                       <div class="rts-card">
-                        <div class="rts-label" data-i18n="lblTension">布料张力 (N)</div>
+                        <div class="rts-label" data-i18n="lblTension">实时张力(N)</div>
                         <div class="rts-val" id="rtsTension">32.0</div>
                       </div>
                       <div class="rts-card">
-                        <div class="rts-label" data-i18n="lblSpeed">实时速度 (m/min)</div>
-                        <div class="rts-val" id="rtsSpeed">0.0</div>
+                        <div class="rts-label" data-i18n="lblSpeed">实时速度(m/s)</div>
+                        <div class="rts-val" id="rtsSpeed">0.00</div>
                       </div>
                       <div class="rts-card">
                         <div class="rts-card-top">
-                          <span class="rts-label" data-i18n="lblWidth">实时幅宽 / 净幅宽</span>
+                          <span class="rts-label" data-i18n="lblWidth">实时幅宽 (cm) / 净幅宽 (cm)</span>
                         </div>
                         <div class="rts-width-row">
                           <div class="rts-val" id="rtsWidth">182.4 / —</div>
@@ -971,7 +993,7 @@
                         </div>
                       </div>
                       <div class="rts-card">
-                        <div class="rts-label" data-i18n="lblSwing">摆臂高度 (%)</div>
+                        <div class="rts-label" data-i18n="lblSwing">放卷摆杆高度(%)</div>
                         <div class="rts-val" id="rtsSwing">48.5</div>
                       </div>
                     </div>
@@ -979,19 +1001,19 @@
                     <div class="rts-btns">
                       <button class="rts-op select" id="btnSelectSheet">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
-                        <span>选单/开单</span>
+                        <span>新建检验单</span>
                       </button>
                       <button class="rts-op start" id="btnStartStop">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg>
-                        <span>开始检测</span>
+                        <span>开始验布</span>
                       </button>
                       <button class="rts-op suspend" id="btnSuspend" disabled>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></svg>
-                        <span>暂停检测</span>
+                        <span>暂停</span>
                       </button>
                       <button class="rts-op continue" id="btnContinue" disabled>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M8 8.5v7M11.5 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/></svg>
-                        <span>继续检测</span>
+                        <span>继续</span>
                       </button>
                     </div>
                   </div>
@@ -1039,10 +1061,10 @@
                     <table>
                       <thead>
                         <tr>
-                          <th>序号</th>
-                          <th>疵点类型</th>
-                          <th>等级</th>
-                          <th>尺寸(in)</th>
+                          <th>疵点序号</th>
+                          <th>疵点名称</th>
+                          <th>疵点级别</th>
+                          <th>大小(in)</th>
                           <th id="thDefectPos">位置(m)</th>
                           <th>缩略图</th>
                         </tr>
@@ -1061,19 +1083,19 @@
               <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
                 <div class="toolbar-row">
                   <div class="toolbar-group" id="recStateBtns">
-                    <button class="btn checked" data-recfilter="all">全部记录</button>
+                    <button class="btn checked" data-recfilter="all">全部检验单</button>
                     <button class="btn" data-recfilter="checked">已检验</button>
                     <button class="btn" data-recfilter="unchecked">未检验</button>
                     <button class="btn" id="btnRecExport">导出数据</button>
-                    <button class="btn" id="btnRecColSettings">列设置</button>
-                    <button class="btn" id="btnRecTotalLen">查询总长度</button>
-                    <button class="btn" id="btnRecWeb">Web数据页</button>
+                    <button class="btn" id="btnRecColSettings">设置</button>
+                    <button class="btn" id="btnRecTotalLen">检验长度 440.6 m</button>
+                    <button class="btn" id="btnRecWeb">后台管理</button>
                   </div>
                   <div class="toolbar-group">
-                    <select class="select" id="recQueryType" style="width:120px;">
-                      <option value="0">检验单号</option>
+                    <select class="select" id="recQueryType" style="width:112px;">
                       <option value="1">缸号</option>
-                      <option value="2">布种</option>
+                      <option value="0">检验单号</option>
+                      <option value="2">布料名称</option>
                       <option value="3">颜色</option>
                       <option value="4">客户</option>
                       <option value="5">按日期</option>
@@ -1081,7 +1103,9 @@
                     <input class="input" id="recQueryVal" placeholder="输入关键词..." style="width:170px;" />
                     <input class="input" id="recDate1" type="date" style="width:140px;display:none;" />
                     <input class="input" id="recDate2" type="date" style="width:140px;display:none;" />
-                    <button class="btn primary" id="btnRecSearch" title="搜索">搜索</button>
+                    <button class="btn primary" id="btnRecSearch" title="搜索">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    </button>
                   </div>
                 </div>
                 <div class="table-box">
@@ -1090,21 +1114,21 @@
                     <tbody id="recTableBody"></tbody>
                   </table>
                 </div>
-                <div class="pager-bar">
+                <div class="pager-bar" style="justify-content:center;">
                   <div class="toolbar-group">
-                    <button class="btn sm" id="btnPgFirst">首页</button>
+                    <button class="btn sm" id="btnPgFirst">第一页</button>
                     <button class="btn sm" id="btnPgPrev">上一页</button>
                     <button class="btn sm" id="btnPgNext">下一页</button>
-                    <button class="btn sm" id="btnPgLast">尾页</button>
-                    <span>跳转到</span>
+                    <button class="btn sm" id="btnPgLast">最后页</button>
+                    <span class="bs-sep"></span>
+                    <span>第</span>
                     <input class="input sm" id="inpPgJump" value="1" style="width:52px;text-align:center;" />
                     <span>页</span>
-                    <button class="btn sm" id="btnPgJump">确定</button>
-                  </div>
-                  <div class="toolbar-group">
-                    <span>共 <strong id="lblPgCount">1</strong> 页</span>
-                    <span>·</span>
-                    <span>共 <strong id="lblRecCount">0</strong> 条记录</span>
+                    <button class="btn sm" id="btnPgJump">前往</button>
+                    <span class="bs-sep"></span>
+                    <span>共<strong id="lblPgCount">1</strong>页</span>
+                    <span class="bs-sep"></span>
+                    <span>共<strong id="lblRecCount">0</strong>记录</span>
                   </div>
                 </div>
               </div>
@@ -1164,130 +1188,173 @@
             </div>
           </section>
 
-          <!-- ========== 4. SettingsPanel (SettingsPanel.cpp & .md) ========== -->
+          <!-- ========== 4. SettingsPanel (严格对齐图 16 四宫格: 光源设定 / 布边设定 / 速度与张力 / 检验员列表) ========== -->
           <section class="page" id="page-settings">
             <div class="sp-grid">
-              <div class="sp-col">
-                <!-- 光源设定 (LightSetting + ColorWidget) -->
-                <div class="card">
-                  <div class="card-head">
-                    <div class="card-head-left">光源设定 (LightSetting)</div>
-                    <div class="card-head-actions"><button class="hd-btn" id="btnAutoLight">自动调光</button></div>
+              <!-- 左上：光源设定 (图 17) -->
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-head-left">光源设定</div>
+                  <div class="card-head-actions"><button class="hd-btn" id="btnAutoLight">自动调光</button></div>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="color-preview-row">
+                    <div class="color-box" id="spColorFront" style="background:#6B2E08">正面布料色样</div>
+                    <div class="color-box" id="spColorBack" style="background:#26374B;display:none;">背面布料色样 (双面)</div>
                   </div>
-                  <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="color-preview-row">
-                      <div class="color-box" id="spColorFront" style="background:#1E3A5F">正面布料色样</div>
-                      <div class="color-box" id="spColorBack" style="background:#26374B">背面布料色样 (双面)</div>
+                  <div class="sp-row">
+                    <span>当前光源亮度: <strong class="bs-mono" id="spLight1Val">116</strong></span>
+                    <input type="range" min="0" max="255" value="116" id="spLight1" style="flex:1;max-width:260px;" />
+                    <span style="font-size:11.5px;color:var(--muted)">背光:<strong class="bs-mono" id="spLight2Val">68</strong></span>
+                    <input type="range" min="0" max="255" value="68" id="spLight2" style="width:90px;" />
+                  </div>
+                  <div style="display:flex;align-items:flex-start;gap:10px;">
+                    <div style="width:96px;flex:none;font-size:12px;color:var(--muted);line-height:1.6;">
+                      <div>推荐亮度:</div>
+                      <strong class="bs-mono" id="spRecLight" style="color:var(--text);">40-70</strong>
                     </div>
-                    <div class="sp-row">
-                      <span>主光源亮度</span>
-                      <input type="range" min="0" max="100" value="72" id="spLight1" style="flex:1;max-width:220px;" />
-                      <strong class="bs-mono" id="spLight1Val">72</strong>
-                    </div>
-                    <div class="sp-row">
-                      <span>背光源亮度</span>
-                      <input type="range" min="0" max="100" value="68" id="spLight2" style="flex:1;max-width:220px;" />
-                      <strong class="bs-mono" id="spLight2Val">68</strong>
-                    </div>
+                    <div class="swatch-grid" id="spColorSwatches" style="flex:1;"></div>
+                  </div>
+                  <div class="sp-row">
+                    <span>关联布料:</span>
+                    <select class="select sm" id="spLightCloth" style="flex:1;max-width:220px;">
+                      <option>默认方案</option>
+                      <option>全棉斜纹 280GSM</option>
+                      <option>针织汗布 190GSM</option>
+                    </select>
+                    <button class="btn sm" id="btnSpSaveLight">保存关联</button>
                   </div>
                 </div>
+              </div>
 
-                <!-- 布边设定 (m_SelvedgeSetting + 2 Tabs) -->
-                <div class="card" style="flex:1">
-                  <div class="card-head"><div class="card-head-left">布边设定 (SelvedgeSetting)</div></div>
-                  <div class="card-body">
-                    <div class="sub-tabs" id="selvedgeTabs">
-                      <button class="sub-tab active" data-stab="basic">基础设置</button>
-                      <button class="sub-tab" data-stab="edge">边缘参数</button>
-                    </div>
-                    <div id="stab-basic" style="display:flex;flex-direction:column;gap:6px;">
-                      <div style="font-weight:700;color:var(--accent);font-size:12px;">布边检测</div>
-                      <div class="sp-row"><span>启用布边检测</span><button class="switch on" id="swSelvedge"></button></div>
-                      <div class="sp-row"><span>左边距 (mm)</span><input class="input sm" type="number" value="15" id="spLeftMargin" style="width:90px;" /></div>
-                      <div class="sp-row"><span>右边距 (mm)</span><input class="input sm" type="number" value="15" id="spRightMargin" style="width:90px;" /></div>
-                      <div style="font-weight:700;color:var(--accent);font-size:12px;margin-top:4px;">贴标偏移</div>
-                      <div class="sp-row"><span>贴标 Y 距离 (ClothStopOffset mm)</span><input class="input sm" type="number" value="620" id="spStopOffset" style="width:90px;" /></div>
-                      <div class="sp-row"><span>布边偏移 (EdgeTicketOffset mm)</span><input class="input sm" type="number" value="12" id="spEdgeOffset" style="width:90px;" /></div>
-                      <div style="font-weight:700;color:var(--accent);font-size:12px;margin-top:4px;">放卷方向</div>
-                      <div class="sp-row">
-                        <span>放卷模式（立即下发 PLC）</span>
-                        <div class="toolbar-group">
-                          <label><input type="radio" name="unwindDir" value="fwd" checked /> 正转</label>
-                          <label><input type="radio" name="unwindDir" value="rev" /> 反转</label>
-                        </div>
+              <!-- 右上：布边设定 (图 22 + 基础设置/边缘参数 Tab) -->
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-head-left">布边设定</div>
+                  <div class="card-head-actions"><button class="hd-btn" id="btnWeightRatio">克重参数设置</button></div>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="sub-tabs" id="selvedgeTabs" style="margin-bottom:2px;">
+                    <button class="sub-tab active" data-stab="basic">基础设置</button>
+                    <button class="sub-tab" data-stab="edge">边缘参数</button>
+                  </div>
+                  <div id="stab-basic" style="display:flex;flex-direction:column;gap:7px;">
+                    <div class="sp-row">
+                      <span>左边距 (0-450mm)</span>
+                      <div class="step-box">
+                        <button class="step-btn" data-step="spLeftMargin:-5">−</button>
+                        <input class="input sm" type="number" value="20" id="spLeftMargin" style="width:74px;text-align:center;" />
+                        <button class="step-btn" data-step="spLeftMargin:5">+</button>
                       </div>
                     </div>
-                    <div id="stab-edge" style="display:none;flex-direction:column;gap:6px;">
-                      <div class="sp-row"><span>启用幅宽检测器边缘模式</span><button class="switch on" id="swWidthEdge"></button></div>
-                      <div class="sp-row"><span>实时 PLC 测得幅宽</span><strong class="bs-mono" style="color:var(--accent)" id="spPlcWidth">182.4 cm</strong></div>
-                      <div class="sp-row"><span>Canny 边缘低/高阈值</span><div class="toolbar-group"><input class="input sm" value="40" style="width:66px;" /><input class="input sm" value="120" style="width:66px;" /></div></div>
+                    <div class="sp-row">
+                      <span>右边距 (0-450mm)</span>
+                      <div class="step-box">
+                        <button class="step-btn" data-step="spRightMargin:-5">−</button>
+                        <input class="input sm" type="number" value="10" id="spRightMargin" style="width:74px;text-align:center;" />
+                        <button class="step-btn" data-step="spRightMargin:5">+</button>
+                      </div>
+                    </div>
+                    <div class="sp-row">
+                      <span>启用布边检测 / 贴标Y距离(mm)</span>
+                      <div class="toolbar-group">
+                        <button class="switch on" id="swSelvedge"></button>
+                        <input class="input sm" type="number" value="620" id="spStopOffset" style="width:74px;text-align:right;" />
+                      </div>
+                    </div>
+                    <div class="sp-row">
+                      <span>放卷方向（立即下发 PLC）</span>
+                      <div class="toolbar-group">
+                        <label><input type="radio" name="unwindDir" value="fwd" checked /> 正转</label>
+                        <label><input type="radio" name="unwindDir" value="rev" /> 反转</label>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="stab-edge" style="display:none;flex-direction:column;gap:7px;">
+                    <div class="sp-row"><span>启用幅宽检测器边缘模式</span><button class="switch on" id="swWidthEdge"></button></div>
+                    <div class="sp-row"><span>实时 PLC 测得幅宽</span><strong class="bs-mono" style="color:var(--accent)" id="spPlcWidth">182.4 cm</strong></div>
+                    <div class="sp-row"><span>Canny 边缘低/高阈值</span><div class="toolbar-group"><input class="input sm" value="40" style="width:66px;" /><input class="input sm" value="120" style="width:66px;" /></div></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 左下：速度与张力 (图 18) -->
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-head-left">速度与张力</div>
+                  <div class="card-head-actions">
+                    <button class="hd-btn" id="btnMoreDetectSetting">更多设定</button>
+                  </div>
+                </div>
+                <div class="card-body" style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+                  <div class="sp-row" style="flex-wrap:wrap;">
+                    <span style="min-width:110px;">电机速度: <strong class="bs-mono" id="spMotorVal">0.30m/s</strong></span>
+                    <button class="step-btn" id="btnSpdMinus">−</button>
+                    <input type="range" min="10" max="80" value="30" id="spMotorSlider" style="flex:1;min-width:90px;" />
+                    <button class="step-btn" id="btnSpdPlus">+</button>
+                    <div class="toolbar-group">
+                      <button class="btn sm sp-speed-quick" data-ms="0.2">0.2</button>
+                      <button class="btn sm sp-speed-quick" data-ms="0.3">0.3</button>
+                      <button class="btn sm sp-speed-quick" data-ms="0.4">0.4</button>
+                      <button class="btn sm sp-speed-quick" data-ms="0.5">0.5</button>
+                    </div>
+                  </div>
+                  <div class="sp-row" style="flex-wrap:wrap;">
+                    <span style="min-width:110px;">验布张力: <strong class="bs-mono" id="spTensionVal">30N</strong></span>
+                    <button class="step-btn" id="btnTenMinus">−</button>
+                    <input type="range" min="0" max="100" value="30" id="spTensionSlider" style="flex:1;min-width:90px;" />
+                    <button class="step-btn" id="btnTenPlus">+</button>
+                    <div class="toolbar-group">
+                      <button class="btn sm sp-ten-quick" data-ten="10">10</button>
+                      <button class="btn sm sp-ten-quick" data-ten="30">30</button>
+                      <button class="btn sm sp-ten-quick" data-ten="40">40</button>
+                      <button class="btn sm sp-ten-quick" data-ten="50">50</button>
+                    </div>
+                  </div>
+                  <div class="sp-row">
+                    <span style="min-width:110px;">摆布幅度: <strong class="bs-mono" id="spSwingVal">48%</strong></span>
+                    <button class="step-btn" id="btnSwgMinus">−</button>
+                    <input type="range" min="0" max="100" value="48" id="spSwingSlider" style="flex:1;" />
+                    <button class="step-btn" id="btnSwgPlus">+</button>
+                  </div>
+                  <div class="sp-row">
+                    <span>系统语言 / 计长单位</span>
+                    <div class="toolbar-group">
+                      <select class="select sm" id="spLangSelect" style="width:112px;">
+                        <option value="zh">简体中文</option>
+                        <option value="en">English</option>
+                        <option value="vi">Tiếng Việt</option>
+                        <option value="pt">Português</option>
+                        <option value="de">Deutsch</option>
+                      </select>
+                      <select class="select sm" id="spUnitSelect" style="width:82px;">
+                        <option value="m">米 (m)</option>
+                        <option value="yd">码 (yd)</option>
+                      </select>
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div class="sp-col">
-                <!-- 速度与张力 (m_VelocityAndTension) -->
-                <div class="card">
-                  <div class="card-head">
-                    <div class="card-head-left">速度与张力 (Velocity &amp; Tension)</div>
-                    <div class="card-head-actions">
-                      <button class="hd-btn" id="btnWeightRatio">克重比例</button>
-                      <button class="hd-btn" id="btnMoreDetectSetting">更多设定</button>
-                    </div>
-                  </div>
-                  <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="sp-row" style="flex-direction:column;align-items:stretch;gap:6px;">
-                      <div style="display:flex;justify-content:space-between;align-items:center;">
-                        <span>主电机速度 (m/s)</span>
-                        <strong class="bs-mono" id="spMotorVal">0.40 m/s (24.0 m/min)</strong>
-                      </div>
-                      <input type="range" min="10" max="80" value="40" id="spMotorSlider" />
-                      <div class="toolbar-group">
-                        <span style="font-size:11.5px;color:var(--muted)">快捷速度：</span>
-                        <button class="btn sm sp-speed-quick" data-ms="0.2">0.2</button>
-                        <button class="btn sm sp-speed-quick" data-ms="0.3">0.3</button>
-                        <button class="btn sm sp-speed-quick" data-ms="0.4">0.4</button>
-                        <button class="btn sm sp-speed-quick" data-ms="0.5">0.5</button>
-                      </div>
-                    </div>
-                    <div class="sp-row">
-                      <span>验布张力 (N)</span>
-                      <input type="range" min="5" max="100" value="32" id="spTensionSlider" style="flex:1;max-width:200px;" />
-                      <strong class="bs-mono" id="spTensionVal">32 N</strong>
-                    </div>
-                    <div class="sp-row">
-                      <span>摆布幅度 (%)</span>
-                      <input type="range" min="0" max="100" value="48" id="spSwingSlider" style="flex:1;max-width:200px;" />
-                      <strong class="bs-mono" id="spSwingVal">48%</strong>
-                    </div>
-                    <div class="sp-row">
-                      <span>语言 &amp; 长度单位</span>
-                      <div class="toolbar-group">
-                        <select class="select sm" id="spLangSelect" style="width:112px;">
-                          <option value="zh">中文</option>
-                          <option value="en">English</option>
-                          <option value="vi">Tiếng Việt</option>
-                          <option value="pt">Português</option>
-                          <option value="de">Deutsch</option>
-                        </select>
-                        <select class="select sm" id="spUnitSelect" style="width:86px;">
-                          <option value="m">米 (m)</option>
-                          <option value="yd">码 (yd)</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
+              <!-- 右下：检验员列表 (图 24 四列表格) -->
+              <div class="card">
+                <div class="card-head">
+                  <div class="card-head-left">检验员列表</div>
+                  <div class="card-head-actions"><button class="hd-btn" id="btnAddInspector">+ 新增检验员</button></div>
                 </div>
-
-                <!-- 检验员列表 (InspectorList) -->
-                <div class="card" style="flex:1">
-                  <div class="card-head">
-                    <div class="card-head-left">检验员列表 (InspectorList)</div>
-                    <div class="card-head-actions"><button class="hd-btn" id="btnAddInspector">+ 新增检验员</button></div>
-                  </div>
-                  <div class="card-body">
-                    <div class="inspector-pills" id="inspectorList"></div>
+                <div class="card-body" style="display:flex;flex-direction:column;">
+                  <div class="table-box">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>选择</th>
+                          <th>删除</th>
+                          <th>检验员姓名</th>
+                          <th>检验员编号</th>
+                        </tr>
+                      </thead>
+                      <tbody id="inspectorList"></tbody>
+                    </table>
                   </div>
                 </div>
               </div>
@@ -1318,12 +1385,12 @@
                       <tr>
                         <th>#</th>
                         <th>是否检测</th>
-                        <th>疵点名称 (默认库绿字)</th>
-                        <th>精度</th>
-                        <th>X最小(mm)</th>
-                        <th>X最大(mm)</th>
-                        <th>Y最小(mm)</th>
-                        <th>Y最大(mm)</th>
+                        <th>疵点名称</th>
+                        <th>检验精度%</th>
+                        <th>X最小检验尺寸(mm)</th>
+                        <th>X最大检验尺寸(mm)</th>
+                        <th>Y最小检验尺寸(mm)</th>
+                        <th>Y最大检验尺寸(mm)</th>
                         <th>自动贴标</th>
                       </tr>
                     </thead>
@@ -1360,24 +1427,24 @@
 
           <!-- ========== 7. PLCTest (PLCTest.cpp) ========== -->
           <section class="page" id="page-plc">
-            <!-- PLCTestHead -->
+            <!-- PLCTestHead (对齐图 67: 左侧大数字 长度(m)/速度(m/s) + 工具/启动/停止/复位/归零/贴标归零/急停/编码器归零) -->
             <div class="plc-head-bar">
               <div class="plc-tiles">
-                <div class="plc-tile"><div class="k">PLC 连接状态</div><div class="v" style="color:var(--ok)">已连接 · 192.168.1.10</div></div>
-                <div class="plc-tile"><div class="k">机台状态</div><div class="v" id="plcHeadState">就绪</div></div>
-                <div class="plc-tile"><div class="k">报警码</div><div class="v" id="plcHeadAlarm">0x0000 (正常)</div></div>
-                <div class="plc-tile"><div class="k">编码器计米</div><div class="v" id="plcHeadLen">0.00 m</div></div>
+                <div class="plc-tile"><div class="k">检测长度</div><div class="v" id="plcHeadLen" style="font-size:20px;color:var(--accent)">28.40 (m)</div></div>
+                <div class="plc-tile"><div class="k">实时验布速度</div><div class="v" id="plcHeadSpeed" style="font-size:20px;color:var(--ok)">0.00 (m/s)</div></div>
+                <div class="plc-tile"><div class="k">PLC 连接 / 状态</div><div class="v" id="plcHeadState">已连接 · 就绪</div></div>
+                <div class="plc-tile"><div class="k">报警状态</div><div class="v" id="plcHeadAlarm">0x0000 (正常)</div></div>
               </div>
               <div class="toolbar-group">
-                <button class="btn sm" id="btnPlcIO">IO 状态</button>
-                <button class="btn sm" id="btnPlcManual">手动调试</button>
+                <button class="btn sm" id="btnPlcIO">IO传感器状态</button>
+                <button class="btn sm" id="btnPlcManual">手动功能</button>
                 <button class="btn primary sm" id="btnPlcStart">启动</button>
                 <button class="btn sm" id="btnPlcStop">停止</button>
                 <button class="btn sm" id="btnPlcReset">复位</button>
-                <button class="btn sm" id="btnPlcZero">整机回零</button>
-                <button class="btn sm" id="btnPlcLabellerZero">贴标机回零</button>
+                <button class="btn sm" id="btnPlcZero">归零</button>
+                <button class="btn sm" id="btnPlcLabellerZero">贴标归零</button>
                 <button class="btn danger sm" id="btnPlcEStop">急停</button>
-                <button class="btn sm" id="btnPlcEncReset">编码器清零</button>
+                <button class="btn sm" id="btnPlcEncReset">编码器归零</button>
               </div>
             </div>
             <!-- Main Split: RealState (Left) + ParameterSet/LabellingTest + SystemParameter (Right) -->
@@ -1537,67 +1604,72 @@
       ];
 
       const I18N = {
-        zh: { appTitle: "Bullmer 验布机", checkInfo: "检验单信息", rtStatus: "实时状态", defectMap: "疵点分布图", defectList: "疵点列表", lblDir: "运行方向", lblTension: "布料张力 (N)", lblSpeed: "实时速度 (m/min)", lblWidth: "实时幅宽 / 净幅宽", lblSwing: "摆臂高度 (%)" },
-        en: { appTitle: "Bullmer Scanner", checkInfo: "Inspection Sheet", rtStatus: "Real-Time Status", defectMap: "Defect Map", defectList: "Defect List", lblDir: "Direction", lblTension: "Tension (N)", lblSpeed: "Speed (m/min)", lblWidth: "Width / Net Width", lblSwing: "Swing Arm (%)" },
-        vi: { appTitle: "Bullmer Kiểm Vải", checkInfo: "Phiếu kiểm", rtStatus: "Trạng thái thực", defectMap: "Bản đồ lỗi", defectList: "Danh sách lỗi", lblDir: "Hướng chạy", lblTension: "Sức căng (N)", lblSpeed: "Tốc độ (m/ph)", lblWidth: "Khổ / Khổ thực", lblSwing: "Tay đòn (%)" },
-        pt: { appTitle: "Bullmer Inspetor", checkInfo: "Ficha de Inspeção", rtStatus: "Estado Real", defectMap: "Mapa de Defeitos", defectList: "Lista de Defeitos", lblDir: "Direção", lblTension: "Tensão (N)", lblSpeed: "Velocidade", lblWidth: "Largura / Útil", lblSwing: "Braço (%)" },
-        de: { appTitle: "Bullmer Prüfer", checkInfo: "Prüfauftrag", rtStatus: "Echtzeitstatus", defectMap: "Fehlerkarte", defectList: "Fehlerliste", lblDir: "Laufrichtung", lblTension: "Spannung (N)", lblSpeed: "Geschwindigkeit", lblWidth: "Breite / Netto", lblSwing: "Pendel (%)" },
+        zh: { appTitle: "德国品质 快速服务", checkInfo: "检验单信息", rtStatus: "实时状态", defectMap: "疵点分布图", defectList: "疵点列表", lblDir: "验布方向(前进/后退)", lblTension: "实时张力(N)", lblSpeed: "实时速度(m/s)", lblWidth: "实时幅宽 (cm) / 净幅宽 (cm)", lblSwing: "放卷摆杆高度(%)" },
+        en: { appTitle: "German Quality · Quick Service", checkInfo: "Inspection Sheet", rtStatus: "Real-Time Status", defectMap: "Defect Map", defectList: "Defect List", lblDir: "Direction (Fwd/Rev)", lblTension: "Tension (N)", lblSpeed: "Speed (m/s)", lblWidth: "Width / Net Width (cm)", lblSwing: "Swing Arm (%)" },
+        vi: { appTitle: "Bullmer Kiểm Vải", checkInfo: "Phiếu kiểm", rtStatus: "Trạng thái thực", defectMap: "Bản đồ lỗi", defectList: "Danh sách lỗi", lblDir: "Hướng chạy", lblTension: "Sức căng (N)", lblSpeed: "Tốc độ (m/s)", lblWidth: "Khổ / Khổ thực", lblSwing: "Tay đòn (%)" },
+        pt: { appTitle: "Bullmer Inspetor", checkInfo: "Ficha de Inspeção", rtStatus: "Estado Real", defectMap: "Mapa de Defeitos", defectList: "Lista de Defeitos", lblDir: "Direção", lblTension: "Tensão (N)", lblSpeed: "Velocidade (m/s)", lblWidth: "Largura / Útil", lblSwing: "Braço (%)" },
+        de: { appTitle: "Bullmer Prüfer", checkInfo: "Prüfauftrag", rtStatus: "Echtzeitstatus", defectMap: "Fehlerkarte", defectList: "Fehlerliste", lblDir: "Laufrichtung", lblTension: "Spannung (N)", lblSpeed: "Geschwindigkeit (m/s)", lblWidth: "Breite / Netto", lblSwing: "Pendel (%)" },
       };
 
       const state = {
-        theme: "black",        // black | white | gray
+        theme: "white",        // white | black | gray (默认亮蓝，与最新 V1 截屏一致)
         lang: "zh",
         unit: "m",             // m | yd
         layout: 0,             // MainLayout 0 | 1 | 2
         loggedIn: true,
         authority: "admin",    // admin | user
-        inspector: "张工",
+        inspector: "奔马",
         machineState: "idle",  // idle | running | paused
         direction: "stop",     // fwd | rev | stop
         lengthM: 28.4,
         targetM: 120.0,
-        motorSpeedMs: 0.40,    // m/s (0.40 m/s = 24.0 m/min)
-        tensionN: 32.0,
-        swingPct: 48.5,
+        motorSpeedMs: 0.30,    // m/s
+        tensionN: 30.0,
+        swingPct: 48.0,
         widthCm: 182.4,
         netWidthCm: null,
         weightKg: 24.6,
         deltaE: 0.42,
-        light1: 72,
+        light1: 116,
         light2: 68,
         scrollPx: 0,
         selectedDefectUid: 2,
         alarms: [],
         sheetFieldsConfig: [
-          { key: "CheckID", label: "检验单号", visible: true },
-          { key: "LotNumber", label: "缸号", visible: true },
-          { key: "RollNumber", label: "卷号", visible: true },
-          { key: "ClothName", label: "布种", visible: true },
+          { key: "ClothName", label: "布料名称", visible: true },
           { key: "Color", label: "颜色", visible: true },
-          { key: "Specification", label: "规格", visible: true },
-          { key: "Customer", label: "客户", visible: true },
+          { key: "RollNumber", label: "卷号", visible: true },
+          { key: "ColorNo", label: "色号", visible: true },
+          { key: "OriginLength", label: "原码长", visible: true },
+          { key: "OriginWidth", label: "原门幅", visible: true },
+          { key: "LotNumber", label: "缸号", visible: true },
           { key: "OrderSeries", label: "款号", visible: true },
+          { key: "CheckID", label: "检验单号", visible: false },
+          { key: "Customer", label: "客户", visible: false },
           { key: "Humidity", label: "湿度", visible: false },
           { key: "StandardFabricWeight", label: "标准克重", visible: false },
           { key: "ActualFabricWeight", label: "实测克重", visible: false },
           { key: "InspectSide", label: "检验面", visible: false },
         ],
         sheet: {
-          CheckID: "CHK-20261229-018",
-          LotNumber: "LOT-2026-081",
-          RollNumber: "R006",
-          ClothName: "全棉斜纹 280GSM",
-          Color: "藏青 Navy",
-          Specification: "180cm / 280g",
+          CheckID: "JYD20261229001",
+          LotNumber: "D20261227-A1",
+          RollNumber: "01",
+          ClothName: "纯棉平纹布",
+          Color: "本白",
+          ColorNo: "4",
+          OriginLength: "100",
+          OriginWidth: "160",
+          Specification: "160cm / 220g",
           Customer: "华盛纺织",
-          OrderSeries: "ST-902",
+          OrderSeries: "6",
           Humidity: "58% RH",
-          StandardFabricWeight: "280 g/m²",
-          ActualFabricWeight: "278 g/m²",
+          StandardFabricWeight: "220 g/m²",
+          ActualFabricWeight: "218 g/m²",
           InspectSide: "正面",
-          Remarks: "客户要求边部 3cm 内不计入",
-          StandardName: "美标四分制",
-          Library: "棉纺标准库 v3.2（10 类；含同名异ID D001/D012）",
+          Remarks: "",
+          StandardName: "默认方案",
+          Library: "默认方案",
         },
         defects: [
           { uid: 1, typeId: "D003", xMm: 412, yMm: 4800, wMm: 28, hMm: 22, score: 2, defectType: 0, labeled: true, remark: "边缘油点" },
@@ -1610,25 +1682,29 @@
         recordsFilter: "all",
         recordsPage: 1,
         recordsCols: [
-          { key: "checkId", label: "检验单号", fixed: true, show: true },
-          { key: "status", label: "状态", fixed: true, show: true },
-          { key: "cloth", label: "布种", fixed: true, show: true },
-          { key: "lotRoll", label: "缸号/卷号", fixed: true, show: true },
-          { key: "color", label: "颜色", show: true },
-          { key: "customer", label: "客户", show: true },
-          { key: "len", label: "米数(m)", show: true },
-          { key: "width", label: "平均幅宽", show: true },
-          { key: "defects", label: "有效疵点", show: true },
-          { key: "score", label: "四分制分", show: true },
+          { key: "no", label: "编号", fixed: true, show: true },
+          { key: "status", label: "是否已检验", fixed: true, show: true },
+          { key: "reportBtn", label: "查看报告", fixed: true, show: true },
+          { key: "checkId", label: "检验单", fixed: true, show: true },
+          { key: "printBtn", label: "打印", show: true },
           { key: "conclusion", label: "结论", show: true },
-          { key: "createTime", label: "时间", show: true },
+          { key: "cloth", label: "布料名称", show: true },
+          { key: "color", label: "颜色", show: true },
+          { key: "style", label: "款号", show: true },
+          { key: "lot", label: "缸号", show: true },
+          { key: "roll", label: "卷号", show: true },
+          { key: "defects", label: "有效疵点数量", show: true },
+          { key: "len", label: "实际码长", show: true },
+          { key: "originLen", label: "原码长", show: true },
+          { key: "width", label: "实际门幅", show: true },
+          { key: "customer", label: "客户", show: true },
         ],
         records: [
-          { checkId: "CHK-20261229-017", finished: true, cloth: "全棉斜纹 280GSM", lot: "LOT-2026-081", lotRoll: "LOT-2026-081 / R005", color: "藏青", customer: "华盛纺织", len: 118.4, width: 182.1, defects: 4, score: 6.2, ok: true, createTime: "2026-12-29 14:20" },
-          { checkId: "CHK-20261229-016", finished: true, cloth: "针织汗布 190GSM", lot: "LOT-2026-082", lotRoll: "LOT-2026-082 / R003", color: "浅灰", customer: "恒润服饰", len: 96.0, width: 168.5, defects: 11, score: 22.8, ok: false, createTime: "2026-12-29 11:05" },
-          { checkId: "CHK-20261229-015", finished: false, cloth: "全棉斜纹 280GSM", lot: "LOT-2026-081", lotRoll: "LOT-2026-081 / R004", color: "藏青", customer: "华盛纺织", len: 0.0, width: 180.0, defects: 0, score: 0.0, ok: true, createTime: "2026-12-29 10:15" },
-          { checkId: "CHK-20261228-041", finished: true, cloth: "氨纶弹力布 240GSM", lot: "LOT-2026-085", lotRoll: "LOT-2026-085 / R002", color: "黑色", customer: "锦程针织", len: 105.2, width: 175.0, defects: 3, score: 4.5, ok: true, createTime: "2026-12-28 16:40" },
-          { checkId: "CHK-20261228-038", finished: true, cloth: "全棉斜纹 280GSM", lot: "LOT-2026-081", lotRoll: "LOT-2026-081 / R003", color: "藏青", customer: "华盛纺织", len: 121.0, width: 182.6, defects: 5, score: 8.1, ok: true, createTime: "2026-12-28 13:12" },
+          { no: 1237, checkId: "JYD20261227001", finished: true, cloth: "纯棉平纹布", lot: "D20261227-A1", roll: "01", style: "6", color: "本白", customer: "华盛纺织", len: 98.0, originLen: 100, width: 160.1, defects: 0, score: 0.0, ok: true },
+          { no: 1235, checkId: "JYD20261224230537000", finished: true, cloth: "针织汗布 190GSM", lot: "LOT-2026-082", roll: "03", style: "6", color: "浅灰", customer: "恒润服饰", len: 96.0, originLen: 122, width: 168.5, defects: 6, score: 26.4, ok: false },
+          { no: 1234, checkId: "JYD20261229002", finished: false, cloth: "全棉斜纹 280GSM", lot: "LOT-2026-081", roll: "04", style: "2", color: "藏青", customer: "华盛纺织", len: 0.0, originLen: 100, width: 180.0, defects: 0, score: 0.0, ok: true },
+          { no: 1233, checkId: "JYD2026120919360000", finished: true, cloth: "氨纶弹力布 240GSM", lot: "LOT-2026-085", roll: "02", style: "2", color: "黑色", customer: "锦程针织", len: 105.2, originLen: 110, width: 175.0, defects: 3, score: 4.5, ok: true },
+          { no: 1232, checkId: "JYD20261208165126000", finished: true, cloth: "全棉斜纹 280GSM", lot: "LOT-2026-081", roll: "03", style: "2", color: "藏青", customer: "华盛纺织", len: 121.0, originLen: 120, width: 182.6, defects: 5, score: 8.1, ok: true },
         ],
         lotSelected: "LOT-2026-081",
         lots: [
@@ -1654,7 +1730,16 @@
             ],
           },
         ],
-        inspectors: ["张工", "李梅", "王强", "陈敏"],
+        inspectors: [
+          { name: "奔马", code: "001" },
+          { name: "拓卡", code: "002" },
+          { name: "张工", code: "003" },
+          { name: "李梅", code: "004" },
+        ],
+        weightRatios: [
+          { cloth: "复合布", color: "红色", reqGsm: 390, reqW: 160, lenCoef: 0.0515, wCoef: 1.5, gsmCoef: 0.1 },
+          { cloth: "双面布", color: "黄色", reqGsm: 200, reqW: 150, lenCoef: 0.516, wCoef: 1.5, gsmCoef: 0.1 },
+        ],
         cloths: ["全棉斜纹 280GSM", "针织汗布 190GSM", "氨纶弹力布 240GSM"],
         activeCloth: "全棉斜纹 280GSM",
         dsTechnicianUnlocked: false,
@@ -1878,58 +1963,69 @@
           <div class="ci-row"><span class="ci-k">${f.label}</span><div class="ci-v" title="${state.sheet[f.key] || ""}">${state.sheet[f.key] || "—"}</div></div>
         `).join("");
         $("ciMethod").textContent = state.sheet.StandardName;
+        const active = state.defects.filter((d) => d.defectType !== 2);
+        const g = [0, 0, 0, 0];
+        active.forEach((d) => { const idx = Math.min(4, Math.max(1, Number(d.score || 1))) - 1; g[idx]++; });
         const fp = calcFourPoints();
+        const per100Yd = state.lengthM > 0.5 ? (fp.totalPts / (state.lengthM * 1.09361)) * 100 : 0;
         const pill = $("ciFourPtsResult");
         pill.className = "ok-pill " + (fp.ok ? "ok" : "ng");
-        pill.textContent = `${fp.ok ? "OK" : "NG"} · ${fp.score100.toFixed(1)}分 (${fp.totalPts}pts)`;
-        $("ciLibrary").textContent = `${state.sheet.Library}\n备注：${state.sheet.Remarks || "无"}`;
+        pill.textContent = fp.ok ? "OK" : "NG";
+        $("ciLibrary").textContent =
+          `本段: ${(state.lengthM * 1.09361).toFixed(0)}yd  ${fp.totalPts}分\n` +
+          `总扣分: ${fp.totalPts}\n` +
+          `百码扣分: ${per100Yd.toFixed(2)}\n` +
+          `百平方码扣分: ${fp.score100.toFixed(2)}\n` +
+          `合格线: 25\n` +
+          `评级: I:${g[0]}  II:${g[1]}  III:${g[2]}  IV:${g[3]}`;
       }
 
       function renderRealTimeStatus() {
         const dirEl = $("rtsDir");
         if (state.machineState === "running") {
-          dirEl.textContent = state.direction === "rev" ? "反转 ↑" : "正转 ↓";
+          dirEl.textContent = state.direction === "rev" ? "后退" : "前进";
           dirEl.className = "rts-val " + (state.direction === "rev" ? "red" : "green");
         } else if (state.machineState === "paused") {
           dirEl.textContent = "暂停";
           dirEl.className = "rts-val";
         } else {
-          dirEl.textContent = "停止";
-          dirEl.className = "rts-val";
+          dirEl.textContent = "前进";
+          dirEl.className = "rts-val green";
         }
         $("rtsLength").textContent = fmtLen(state.lengthM);
         $("rtsTension").textContent = state.tensionN.toFixed(1);
-        const spdMMin = state.machineState === "running" ? state.motorSpeedMs * 60 : 0;
-        $("rtsSpeed").textContent = spdMMin.toFixed(1);
+        const spdMs = state.machineState === "running" ? state.motorSpeedMs : 0;
+        $("rtsSpeed").textContent = spdMs.toFixed(2);
         $("rtsWidth").textContent = `${state.widthCm.toFixed(1)} / ${state.netWidthCm ? state.netWidthCm.toFixed(1) : "—"}`;
         $("rtsSwing").textContent = state.swingPct.toFixed(1);
+        if ($("plcHeadSpeed")) $("plcHeadSpeed").textContent = `${spdMs.toFixed(2)} (m/s)`;
 
-        // 4 个操作按钮状态（完全对齐 RealTimeStatus.cpp）
+        // 4 个操作按钮状态（对齐 01_main_entry.png / 图 9–11）
         const startStop = $("btnStartStop");
         if (state.machineState === "idle") {
           startStop.className = "rts-op start";
-          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg><span>开始检测</span>';
+          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z" fill="currentColor"/></svg><span>开始验布</span>';
           $("btnSuspend").disabled = true;
           $("btnContinue").disabled = true;
           $("lightOrb").className = "tb-light-orb" + (state.alarms.length ? " red" : "");
-          $("bsState").textContent = "状态:待机";
-          $("plcHeadState").textContent = "待机";
+          $("bsState").textContent = "检验状态:待机";
+          $("plcHeadState").textContent = "已连接 · 就绪";
         } else if (state.machineState === "running") {
           startStop.className = "rts-op stop";
-          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg><span>停止检测</span>';
+          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg><span>结束验布</span>';
           $("btnSuspend").disabled = false;
           $("btnContinue").disabled = true;
           $("lightOrb").className = "tb-light-orb " + (state.alarms.length ? "red" : "green");
-          $("bsState").textContent = "状态:运行中";
-          $("plcHeadState").textContent = "运行中";
+          $("bsState").textContent = "检验状态:验布中";
+          $("plcHeadState").textContent = "已连接 · 运行中";
         } else {
           startStop.className = "rts-op stop";
-          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg><span>停止检测</span>';
+          startStop.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg><span>结束验布</span>';
           $("btnSuspend").disabled = true;
           $("btnContinue").disabled = false;
           $("lightOrb").className = "tb-light-orb " + (state.alarms.length ? "red" : "yellow");
-          $("bsState").textContent = "状态:暂停";
-          $("plcHeadState").textContent = "暂停";
+          $("bsState").textContent = "检验状态:暂停";
+          $("plcHeadState").textContent = "已连接 · 暂停";
         }
         renderCheckInfo();
         renderBottomAlarms();
@@ -2493,12 +2589,14 @@
         $("stOnlyStop").onclick = () => { state.machineState = "idle"; state.direction = "stop"; renderRealTimeStatus(); closeModal(); toast("已停机"); };
         $("stFinish").onclick = () => {
           state.machineState = "idle"; state.direction = "stop";
+          const nextNo = (state.records[0]?.no || 1237) + 1;
           state.records.unshift({
+            no: nextNo,
             checkId: state.sheet.CheckID, finished: true, cloth: state.sheet.ClothName,
-            lot: state.sheet.LotNumber, lotRoll: `${state.sheet.LotNumber} / ${state.sheet.RollNumber}`,
+            lot: state.sheet.LotNumber, roll: state.sheet.RollNumber, style: state.sheet.OrderSeries || "6",
             color: state.sheet.Color, customer: state.sheet.Customer,
-            len: state.lengthM, width: state.widthCm, defects: fp.count, score: fp.score100, ok: fp.ok,
-            createTime: new Date().toISOString().slice(0, 16).replace("T", " "),
+            len: state.lengthM, originLen: Number(state.sheet.OriginLength) || state.targetM,
+            width: state.widthCm, defects: fp.count, score: fp.score100, ok: fp.ok,
           });
           renderRecordsTable(); renderRealTimeStatus(); closeModal();
           toast(`检验单 ${state.sheet.CheckID} 已结检并归档`);
@@ -2592,7 +2690,7 @@
       /* =====================================================================
        * 6. 其余 8 个页面渲染（完全对齐源码控件与列定义）
        * ===================================================================== */
-      // Page 2: DetectionRecords
+      // Page 2: DetectionRecords (严格对齐 05_records_view_report.png)
       function renderRecordsTable() {
         const qType = $("recQueryType").value;
         const kw = ($("recQueryVal").value || "").trim().toLowerCase();
@@ -2604,30 +2702,51 @@
           const map = { "0": r.checkId, "1": r.lot, "2": r.cloth, "3": r.color, "4": r.customer };
           return (map[qType] || "").toLowerCase().includes(kw);
         });
-        const pageSize = 8;
+        const sumLen = filtered.reduce((s, r) => s + Number(r.len || 0), 0);
+        $("btnRecTotalLen").textContent = `检验长度 ${sumLen.toFixed(1)} m`;
+        const pageSize = 10;
         const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
         state.recordsPage = Math.min(totalPages, Math.max(1, state.recordsPage));
         const slice = filtered.slice((state.recordsPage - 1) * pageSize, state.recordsPage * pageSize);
         const visCols = state.recordsCols.filter((c) => c.show);
-        $("recTableHead").innerHTML = `<tr>${visCols.map((c) => `<th>${c.label}</th>`).join("")}<th>操作</th></tr>`;
+        $("recTableHead").innerHTML = `<tr>${visCols.map((c) => `<th>${c.label}</th>`).join("")}</tr>`;
         $("recTableBody").innerHTML = slice.map((r) => `
           <tr>
             ${visCols.map((c) => {
-              if (c.key === "status") return `<td>${r.finished ? '<span class="tag ok">已检验</span>' : '<span class="tag warn">未检验</span>'}</td>`;
-              if (c.key === "conclusion") return `<td>${r.ok ? '<span class="tag ok">OK</span>' : '<span class="tag bad">NG</span>'}</td>`;
+              if (c.key === "no") return `<td class="bs-mono">${r.no}</td>`;
+              if (c.key === "status") return `<td>${r.finished ? '<span class="tag ok">• 已检验</span>' : '<span class="tag bad">• 未检验</span>'}</td>`;
+              if (c.key === "reportBtn") return r.finished
+                ? `<td><button class="btn sm" style="color:var(--accent);background:var(--accent-soft);border-color:transparent;" data-rep="${r.checkId}">查看报告</button></td>`
+                : `<td><button class="btn sm primary" data-inspect="${r.checkId}">检验此单</button></td>`;
+              if (c.key === "checkId") return `<td class="bs-mono" style="color:var(--accent);font-weight:700;">${r.checkId}</td>`;
+              if (c.key === "printBtn") return `<td><button class="btn sm" data-prt="${r.checkId}">打印</button></td>`;
+              if (c.key === "conclusion") return `<td>${r.finished ? (r.ok ? "合格" : '<span style="color:var(--danger);font-weight:700;">不合格</span>') : ""}</td>`;
               if (c.key === "len") return `<td class="bs-mono">${r.len.toFixed(1)}</td>`;
-              if (c.key === "width") return `<td class="bs-mono">${r.width.toFixed(1)} cm</td>`;
-              if (c.key === "score") return `<td class="bs-mono" style="font-weight:700">${r.score.toFixed(1)}</td>`;
+              if (c.key === "width") return `<td class="bs-mono">${r.width.toFixed(1)}</td>`;
               return `<td>${r[c.key] ?? ""}</td>`;
             }).join("")}
-            <td><button class="btn sm" data-rep="${r.checkId}">报告</button></td>
           </tr>
-        `).join("") || `<tr><td colspan="${visCols.length + 1}" style="text-align:center;color:var(--muted);padding:18px;">无匹配记录</td></tr>`;
+        `).join("") || `<tr><td colspan="${visCols.length}" style="text-align:center;color:var(--muted);padding:18px;">无匹配记录</td></tr>`;
         $("lblPgCount").textContent = String(totalPages);
         $("lblRecCount").textContent = String(filtered.length);
         $("inpPgJump").value = String(state.recordsPage);
         $("recTableBody").querySelectorAll("button[data-rep]").forEach((b) => {
-          b.onclick = (e) => { e.stopPropagation(); toast(`模拟打开四分制报告 PDF：${b.dataset.rep}`); };
+          b.onclick = (e) => { e.stopPropagation(); toast(`模拟打开检验报告 PDF：${b.dataset.rep}`); };
+        });
+        $("recTableBody").querySelectorAll("button[data-prt]").forEach((b) => {
+          b.onclick = (e) => { e.stopPropagation(); toast(`已发送标签打印任务：${b.dataset.prt}`); };
+        });
+        $("recTableBody").querySelectorAll("button[data-inspect]").forEach((b) => {
+          b.onclick = (e) => {
+            e.stopPropagation();
+            const rec = state.records.find((x) => x.checkId === b.dataset.inspect);
+            if (rec) {
+              state.sheet.CheckID = rec.checkId; state.sheet.ClothName = rec.cloth; state.sheet.LotNumber = rec.lot; state.sheet.RollNumber = rec.roll; state.sheet.Color = rec.color;
+              state.lengthM = 0; state.defects = [];
+              renderCheckInfo(); renderRealTimeStatus(); renderDefectList(); drawAllRealTimeCanvases();
+              switchPage("realtime"); toast(`已载入未检验单 ${rec.checkId}`);
+            }
+          };
         });
       }
 
@@ -2722,16 +2841,44 @@
         drawBars("rsChartMeters", [{ label: "总米数(m)", color: "#3DDC97", data: meters }], 1400);
       }
 
-      // Page 5: SettingsPanel Inspectors
+      // Page 5: SettingsPanel 光源预设色块矩阵(图 17) & 检验员4列表格(图 24)
+      const SWATCHES = [
+        ["#111827","120-160"], ["#6B2E08","40-70"], ["#14532D","80-110"], ["#1E3A5F","90-120"], ["#1E1B4B","110-140"], ["#4C1D95","85-115"], ["#881337","75-105"], ["#991B1B","70-100"], ["#9A3412","65-95"], ["#B45309","55-85"],
+        ["#65A30D","45-70"], ["#15803D","50-75"], ["#0284C7","50-80"], ["#2563EB","55-85"], ["#64748B","50-75"], ["#7C3AED","60-90"], ["#DC2626","55-85"], ["#EA580C","50-80"], ["#CA8A04","45-70"], ["#16A34A","45-70"],
+        ["#06B6D4","35-60"], ["#3B82F6","40-65"], ["#818CF8","35-60"], ["#94A3B8","35-55"], ["#E879F9","35-55"], ["#FB7185","30-55"], ["#FACC15","25-45"], ["#4ADE80","30-50"], ["#38BDF8","30-50"], ["#F8FAFC","20-40"],
+      ];
+      let activeSwatch = 1;
+      function renderLightSwatches() {
+        const box = $("spColorSwatches"); if (!box) return;
+        box.innerHTML = SWATCHES.map(([hex, rec], idx) =>
+          `<button type="button" class="swatch-cell${idx === activeSwatch ? " active" : ""}" data-sw="${idx}" style="background:${hex}" title="推荐亮度 ${rec}"></button>`
+        ).join("");
+        box.querySelectorAll(".swatch-cell").forEach((btn) => {
+          btn.onclick = () => {
+            activeSwatch = Number(btn.dataset.sw);
+            const [hex, rec] = SWATCHES[activeSwatch];
+            $("spColorFront").style.background = hex;
+            $("spRecLight").textContent = rec;
+            const mid = Math.round(rec.split("-").map(Number).reduce((a, b) => a + b) / 2);
+            state.light1 = mid; $("spLight1").value = mid; $("spLight1Val").textContent = mid;
+            renderLightSwatches(); renderBottomAlarms();
+          };
+        });
+      }
+
       function renderInspectors() {
-        $("inspectorList").innerHTML = state.inspectors.map((name, i) => `
-          <div class="inspector-pill${name === state.inspector ? " active" : ""}">
-            <span data-pick-ins="${name}" style="cursor:pointer;">${name}</span>
-            <button data-del-ins="${i}" style="border:none;background:none;color:var(--danger);font-weight:700;" title="删除">×</button>
-          </div>
-        `).join("");
+        $("inspectorList").innerHTML = state.inspectors.map((ins, i) => {
+          const isCur = ins.name === state.inspector;
+          return `
+            <tr>
+              <td><button class="ins-pick-btn ${isCur ? "cur" : "wait"}" data-pick-ins="${ins.name}">${isCur ? "当前检验" : "等待检验"}</button></td>
+              <td><button class="btn sm" style="color:var(--accent);" data-del-ins="${i}">删除</button></td>
+              <td style="font-weight:700;">${ins.name}</td>
+              <td class="bs-mono">${ins.code}</td>
+            </tr>`;
+        }).join("");
         $("inspectorList").querySelectorAll("[data-pick-ins]").forEach((el) => {
-          el.onclick = () => { state.inspector = el.dataset.pickIns; renderTitleIcons(); renderInspectors(); toast("已选择检验员：" + state.inspector); };
+          el.onclick = () => { state.inspector = el.dataset.pickIns; renderTitleIcons(); renderInspectors(); toast("当前检验员已切换为：" + state.inspector); };
         });
         $("inspectorList").querySelectorAll("[data-del-ins]").forEach((b) => {
           b.onclick = () => {
@@ -2893,7 +3040,7 @@
               </select>
             </div>
             <div class="form-field"><label>检验员</label>
-              <select class="select" id="lgIns">${state.inspectors.map((n) => `<option value="${n}" ${n === state.inspector ? "selected" : ""}>${n}</option>`).join("")}</select>
+              <select class="select" id="lgIns">${state.inspectors.map((ins) => `<option value="${ins.name}" ${ins.name === state.inspector ? "selected" : ""}>${ins.name} (${ins.code})</option>`).join("")}</select>
             </div>
           `,
           footHtml: `<button class="btn" id="lgCancel">取消</button><button class="btn primary" id="lgOk">登录</button>`,
@@ -3045,40 +3192,149 @@
       $("spLight2").oninput = (e) => { state.light2 = Number(e.target.value); $("spLight2Val").textContent = state.light2; renderBottomAlarms(); };
       $("btnAutoLight").onclick = () => { state.light1 = 76; state.light2 = 70; $("spLight1").value = 76; $("spLight2").value = 70; $("spLight1Val").textContent = 76; $("spLight2Val").textContent = 70; renderBottomAlarms(); toast("自适应布面中央 P20–P80 调光完成"); };
       const setMotorSpeedMs = (ms) => {
-        state.motorSpeedMs = ms;
-        $("spMotorSlider").value = Math.round(ms * 100);
-        $("spMotorVal").textContent = `${ms.toFixed(2)} m/s (${(ms * 60).toFixed(1)} m/min)`;
-        $("plcSetSpeed").value = ms.toFixed(2);
+        state.motorSpeedMs = Math.max(0.1, Math.min(0.8, Number(ms.toFixed(2))));
+        $("spMotorSlider").value = Math.round(state.motorSpeedMs * 100);
+        $("spMotorVal").textContent = `${state.motorSpeedMs.toFixed(2)}m/s`;
+        $("plcSetSpeed").value = state.motorSpeedMs.toFixed(2);
+        renderRealTimeStatus();
+      };
+      const setTensionVal = (t) => {
+        state.tensionN = Math.max(0, Math.min(100, Math.round(t)));
+        $("spTensionSlider").value = state.tensionN;
+        $("spTensionVal").textContent = state.tensionN + "N";
+        renderRealTimeStatus();
+      };
+      const setSwingVal = (v) => {
+        state.swingPct = Math.max(0, Math.min(100, Math.round(v)));
+        $("spSwingSlider").value = state.swingPct;
+        $("spSwingVal").textContent = state.swingPct + "%";
         renderRealTimeStatus();
       };
       $("spMotorSlider").oninput = (e) => setMotorSpeedMs(Number(e.target.value) / 100);
+      $("btnSpdMinus").onclick = () => setMotorSpeedMs(state.motorSpeedMs - 0.05);
+      $("btnSpdPlus").onclick = () => setMotorSpeedMs(state.motorSpeedMs + 0.05);
       document.querySelectorAll(".sp-speed-quick").forEach((b) => { b.onclick = () => { setMotorSpeedMs(Number(b.dataset.ms)); toast(`主电机速度设定：${b.dataset.ms} m/s`); }; });
-      $("spTensionSlider").oninput = (e) => { state.tensionN = Number(e.target.value); $("spTensionVal").textContent = state.tensionN + " N"; renderRealTimeStatus(); };
-      $("spSwingSlider").oninput = (e) => { state.swingPct = Number(e.target.value); $("spSwingVal").textContent = state.swingPct + "%"; renderRealTimeStatus(); };
+      $("spTensionSlider").oninput = (e) => setTensionVal(Number(e.target.value));
+      $("btnTenMinus").onclick = () => setTensionVal(state.tensionN - 5);
+      $("btnTenPlus").onclick = () => setTensionVal(state.tensionN + 5);
+      document.querySelectorAll(".sp-ten-quick").forEach((b) => { b.onclick = () => { setTensionVal(Number(b.dataset.ten)); toast(`验布张力设定：${b.dataset.ten} N`); }; });
+      $("spSwingSlider").oninput = (e) => setSwingVal(Number(e.target.value));
+      $("btnSwgMinus").onclick = () => setSwingVal(state.swingPct - 5);
+      $("btnSwgPlus").onclick = () => setSwingVal(state.swingPct + 5);
+      document.querySelectorAll("[data-step]").forEach((b) => {
+        b.onclick = () => {
+          const [id, delta] = b.dataset.step.split(":");
+          const inp = $(id); if (!inp) return;
+          inp.value = Math.max(0, Math.min(450, (Number(inp.value) || 0) + Number(delta)));
+        };
+      });
+      $("btnSpSaveLight").onclick = () => toast("已保存当前光源与布料关联方案");
       $("spLangSelect").onchange = (e) => { state.lang = e.target.value; applyLangAndUnit(); toast("语言已切换：" + state.lang.toUpperCase()); };
       $("spUnitSelect").onchange = (e) => { state.unit = e.target.value; applyLangAndUnit(); toast("长度单位已切换：" + state.unit); };
       $("swSelvedge").onclick = (e) => e.target.classList.toggle("on");
       $("swWidthEdge").onclick = (e) => e.target.classList.toggle("on");
-      $("btnWeightRatio").onclick = () => openModal({
-        title: "克重比例设置 (FabricWeightRatioSetting)", cls: "narrow",
-        bodyHtml: `<div class="form-field"><label>克重校正系数</label><input class="input" value="1.000" /></div>`,
-        footHtml: `<button class="btn primary" id="wrOk">保存</button>`,
-      }) || ($("wrOk").onclick = closeModal);
-      $("btnMoreDetectSetting").onclick = () => openModal({
-        title: "更多检测设定 (DetectionSetting)", cls: "narrow",
-        bodyHtml: `<div class="sp-row"><span>启用自动贴标</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div><div class="sp-row"><span>无布自动停机</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div><div class="sp-row"><span>启用色差检测</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>`,
-        footHtml: `<button class="btn primary" id="mdOk">完成</button>`,
-      }) || ($("mdOk").onclick = closeModal);
+      // 克重参数设置弹窗（严格对齐图 23 左表 + 右编辑表单）
+      $("btnWeightRatio").onclick = () => {
+        let sel = 0;
+        const renderWr = () => {
+          const cur = state.weightRatios[sel] || state.weightRatios[0];
+          openModal({
+            title: "克重参数设置 (FabricWeightRatioSetting)", cls: "wide",
+            bodyHtml: `
+              <div style="display:grid;grid-template-columns:1.5fr 1fr;gap:12px;">
+                <div class="table-box" style="max-height:300px;">
+                  <table>
+                    <thead><tr><th>布料名称</th><th>布料颜色</th><th>要求克重</th><th>要求门幅</th><th>码长系数</th><th>幅宽系数</th><th>克重系数</th></tr></thead>
+                    <tbody>
+                      ${state.weightRatios.map((r, i) => `<tr data-wri="${i}" class="${i === sel ? "selected" : ""}"><td>${r.cloth}</td><td>${r.color}</td><td>${r.reqGsm}</td><td>${r.reqW}</td><td>${r.lenCoef}</td><td>${r.wCoef}</td><td>${r.gsmCoef}</td></tr>`).join("")}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="form-grid" style="grid-template-columns:1fr;gap:6px;">
+                  <div class="form-field"><label>布料名称</label><input class="input sm" id="wrCloth" value="${cur.cloth}" /></div>
+                  <div class="form-field"><label>布料颜色</label><input class="input sm" id="wrColor" value="${cur.color}" /></div>
+                  <div class="form-field"><label>要求克重 (g/m²)</label><input class="input sm" id="wrGsm" value="${cur.reqGsm}" /></div>
+                  <div class="form-field"><label>要求门幅 (cm)</label><input class="input sm" id="wrW" value="${cur.reqW}" /></div>
+                  <div class="form-field"><label>码长系数</label><input class="input sm" id="wrLC" value="${cur.lenCoef}" /></div>
+                  <div class="form-field"><label>幅宽系数 / 克重系数</label><div class="toolbar-group"><input class="input sm" id="wrWC" value="${cur.wCoef}" /><input class="input sm" id="wrGC" value="${cur.gsmCoef}" /></div></div>
+                </div>
+              </div>
+            `,
+            footHtml: `<button class="btn" id="wrAdd" style="margin-right:auto">+ 新增行</button><button class="btn" id="wrNo">关闭</button><button class="btn primary" id="wrSave">保存</button>`,
+          });
+          $("modalBody").querySelectorAll("tr[data-wri]").forEach((tr) => { tr.onclick = () => { sel = Number(tr.dataset.wri); renderWr(); }; });
+          $("wrNo").onclick = closeModal;
+          $("wrAdd").onclick = () => { state.weightRatios.push({ cloth: "新布料", color: "本白", reqGsm: 220, reqW: 160, lenCoef: 0.5, wCoef: 1.5, gsmCoef: 0.1 }); sel = state.weightRatios.length - 1; renderWr(); };
+          $("wrSave").onclick = () => {
+            cur.cloth = $("wrCloth").value; cur.color = $("wrColor").value; cur.reqGsm = Number($("wrGsm").value); cur.reqW = Number($("wrW").value);
+            cur.lenCoef = Number($("wrLC").value); cur.wCoef = Number($("wrWC").value); cur.gsmCoef = Number($("wrGC").value);
+            renderWr(); toast("克重参数已保存");
+          };
+        };
+        renderWr();
+      };
+      // 检测设置 3 Tab 弹窗（严格对齐图 19/20/21）
+      $("btnMoreDetectSetting").onclick = () => {
+        let dsTab = "detect";
+        const renderDs = () => {
+          const pane = dsTab === "detect" ? `
+            <div style="font-weight:700;color:var(--accent);">基础设置</div>
+            <div class="sp-row"><span>保存相机全图</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>自动保存报告</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>开启布边标记线</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>相机停机痕过滤</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>计长单位 / 门幅单位</span><div class="toolbar-group"><select class="select sm" style="width:78px;"><option>m</option><option>yd</option></select><select class="select sm" style="width:78px;"><option>cm</option><option>in</option></select></div></div>
+            <div style="font-weight:700;color:var(--accent);margin-top:4px;">布头布尾检测设置</div>
+            <div class="sp-row"><span>检测到无布后自动停机</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+          ` : dsTab === "stop" ? `
+            <div style="font-weight:700;color:var(--accent);">缝头 / 驳口设置</div>
+            <div class="sp-row"><span>创建新检验单后自动停机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>启用驳口处理</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>启用循环停机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+            <div style="font-weight:700;color:var(--accent);margin-top:4px;">贴标设置</div>
+            <div class="sp-row"><span>启用贴标机</span><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><span>贴标 X 距离 (mm)</span><input class="input sm" value="-10" style="width:90px;text-align:right;" /></div>
+            <div class="sp-row"><span>贴标 Y 距离 (mm)</span><input class="input sm" value="1830" style="width:90px;text-align:right;" /></div>
+          ` : `
+            <div style="font-weight:700;color:var(--accent);">基础信息设置</div>
+            <div class="form-field"><label>公司名称</label><input class="input sm" value="奔马" /></div>
+            <div class="form-field"><label>审核人员</label><input class="input sm" value="拓卡" /></div>
+            <div class="form-field"><label>批准人员</label><input class="input sm" value="奔马" /></div>
+            <div class="form-field"><label>系统语言</label><select class="select sm" id="dsLangPick"><option value="zh" ${state.lang==="zh"?"selected":""}>简体中文</option><option value="en" ${state.lang==="en"?"selected":""}>English</option><option value="vi" ${state.lang==="vi"?"selected":""}>Tiếng Việt</option><option value="pt" ${state.lang==="pt"?"selected":""}>Português</option><option value="de" ${state.lang==="de"?"selected":""}>Deutsch</option></select></div>
+          `;
+          openModal({
+            title: "检测设置 (DetectionSetting)",
+            bodyHtml: `
+              <div class="det-set-split">
+                <div class="det-set-nav">
+                  <button class="det-set-tab${dsTab === "detect" ? " active" : ""}" data-dst="detect">检测设置</button>
+                  <button class="det-set-tab${dsTab === "stop" ? " active" : ""}" data-dst="stop">停机与贴标</button>
+                  <button class="det-set-tab${dsTab === "base" ? " active" : ""}" data-dst="base">基础设置</button>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:7px;">${pane}</div>
+              </div>
+            `,
+            footHtml: `<button class="btn primary" id="mdOk">确定</button>`,
+          });
+          $("modalBody").querySelectorAll(".det-set-tab").forEach((b) => { b.onclick = () => { dsTab = b.dataset.dst; renderDs(); }; });
+          if ($("dsLangPick")) $("dsLangPick").onchange = (e) => { state.lang = e.target.value; $("spLangSelect").value = state.lang; applyLangAndUnit(); };
+          $("mdOk").onclick = closeModal;
+        };
+        renderDs();
+      };
       $("btnAddInspector").onclick = () => {
         openModal({
           title: "新增检验员 (AddInspector)", cls: "narrow",
-          bodyHtml: `<div class="form-field"><label>检验员姓名</label><input class="input" id="niName" placeholder="输入姓名..." /></div>`,
-          footHtml: `<button class="btn" id="niNo">取消</button><button class="btn primary" id="niOk">添加</button>`,
+          bodyHtml: `
+            <div class="form-field"><label>检验员姓名:</label><input class="input" id="niName" placeholder="输入姓名..." /></div>
+            <div class="form-field"><label>检验员编号:</label><input class="input" id="niCode" value="00${state.inspectors.length + 1}" /></div>
+          `,
+          footHtml: `<button class="btn" id="niNo">取消</button><button class="btn primary" id="niOk">确认</button>`,
         });
         $("niNo").onclick = closeModal;
         $("niOk").onclick = () => {
-          const n = $("niName").value.trim();
-          if (n) { state.inspectors.push(n); renderInspectors(); toast("已新增检验员：" + n); }
+          const n = $("niName").value.trim(), c = $("niCode").value.trim() || ("00" + (state.inspectors.length + 1));
+          if (n) { state.inspectors.push({ name: n, code: c }); renderInspectors(); toast("已新增检验员：" + n); }
           closeModal();
         };
       };
@@ -3141,13 +3397,20 @@
       $("btnPlcPrintQR").onclick = () => toast("已触发打印测试二维码");
       $("btnPlcIO").onclick = () => {
         const renderIoHtml = () => `
-          <div style="font-weight:700;color:var(--accent);">1PLC</div>
-          <div class="form-grid">${state.plcIo.plc1.map((io, i) => `<div class="sp-row" data-io="plc1:${i}" style="cursor:pointer;"><span><strong class="bs-mono">${io.id}</strong> ${io.name}</span><i class="io-led${io.on ? " on" : ""}"></i></div>`).join("")}</div>
-          <div style="font-weight:700;color:var(--accent);margin-top:6px;">2PLC</div>
-          <div class="form-grid">${state.plcIo.plc2.map((io, i) => `<div class="sp-row" data-io="plc2:${i}" style="cursor:pointer;"><span><strong class="bs-mono">${io.id}</strong> ${io.name}</span><i class="io-led${io.on ? " on" : ""}"></i></div>`).join("")}</div>
+          <div style="font-size:11.5px;color:var(--muted);">低电平为红色，高电平为绿色（点击任意 IO 点位可模拟翻转电平）：</div>
+          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
+            <div class="md-group">
+              <div class="md-group-title">1PLC</div>
+              <div class="form-grid" style="gap:6px;">${state.plcIo.plc1.map((io, i) => `<div class="sp-row" data-io="plc1:${i}" style="cursor:pointer;"><span><i class="io-led ${io.on ? "high" : "low"}" style="margin-right:6px;"></i><strong class="bs-mono">${io.id}</strong> ${io.name}</span></div>`).join("")}</div>
+            </div>
+            <div class="md-group">
+              <div class="md-group-title">2PLC</div>
+              <div class="form-grid" style="grid-template-columns:1fr;gap:6px;">${state.plcIo.plc2.map((io, i) => `<div class="sp-row" data-io="plc2:${i}" style="cursor:pointer;"><span><i class="io-led ${io.on ? "high" : "low"}" style="margin-right:6px;"></i><strong class="bs-mono">${io.id}</strong> ${io.name}</span></div>`).join("")}</div>
+            </div>
+          </div>
         `;
         const openIo = () => {
-          openModal({ title: "IO 状态 (IOState · 点击翻转信号)", bodyHtml: renderIoHtml(), footHtml: `<button class="btn primary" id="ioOk">关闭</button>` });
+          openModal({ title: "IO传感器状态 (IOState · 图 69)", cls: "wide", bodyHtml: renderIoHtml(), footHtml: `<button class="btn primary" id="ioOk">关闭</button>` });
           $("ioOk").onclick = closeModal;
           $("modalBody").querySelectorAll("[data-io]").forEach((el) => {
             el.onclick = () => { const [g, idx] = el.dataset.io.split(":"); state.plcIo[g][Number(idx)].on = !state.plcIo[g][Number(idx)].on; openIo(); };
@@ -3157,18 +3420,43 @@
       };
       $("btnPlcManual").onclick = () => {
         openModal({
-          title: "手动调试 (ManualDebug)",
+          title: "手动功能 (ManualDebug · 图 70)",
           bodyHtml: `
-            <div class="sp-row"><strong>使能手动调试模式</strong><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+            <div class="sp-row"><strong>启动手动模式</strong><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
             <div class="form-grid">
-              <div class="sp-row"><span>直流放卷电机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
-              <div class="sp-row"><span>收卷电机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
-              <div class="sp-row"><span>真空阀</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
-              <div class="sp-row"><span>贴标气缸</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+              <div class="md-group">
+                <div class="sp-row"><span>直流分边电机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+                <div class="sp-row"><span>卷标电机</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+                <div class="sp-row"><span>真空阀</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+                <div class="sp-row"><span>气缸</span><button class="switch" onclick="this.classList.toggle('on')"></button></div>
+              </div>
+              <div class="md-group">
+                <div class="md-group-title">贴标机 X 轴</div>
+                <div class="md-btn-grid">
+                  <button class="btn" onclick="window.__mdToast('贴标机X轴 左移')">左移</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机X轴 右移')">右移</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机X轴 停止')">停止</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机X轴 回原点')">回原点</button>
+                </div>
+              </div>
+              <div class="md-group">
+                <div class="md-group-title">主电机</div>
+                <div class="md-btn-grid">
+                  <button class="btn" onclick="window.__mdToast('主电机 后退')">后退</button>
+                  <button class="btn" onclick="window.__mdToast('主电机 前进')">前进</button>
+                  <button class="btn" style="grid-column:1 / -1;" onclick="window.__mdToast('主电机 停止')">停止</button>
+                </div>
+              </div>
+              <div class="md-group">
+                <div class="md-group-title">贴标机 Z 轴</div>
+                <div class="md-btn-grid">
+                  <button class="btn" onclick="window.__mdToast('贴标机Z轴 上移')">上移</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机Z轴 下移')">下移</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机Z轴 停止')">停止</button>
+                  <button class="btn" onclick="window.__mdToast('贴标机Z轴 回原点')">回原点</button>
+                </div>
+              </div>
             </div>
-            <div class="toolbar-group"><strong>主电机：</strong><button class="btn sm" onclick="window.__mdToast('主电机正转')">正转</button><button class="btn sm" onclick="window.__mdToast('主电机反转')">反转</button><button class="btn sm danger" onclick="window.__mdToast('主电机停止')">停止</button></div>
-            <div class="toolbar-group"><strong>贴标 X 轴：</strong><button class="btn sm" onclick="window.__mdToast('X 左移')">左移</button><button class="btn sm" onclick="window.__mdToast('X 右移')">右移</button><button class="btn sm" onclick="window.__mdToast('X 停止')">停止</button><button class="btn sm" onclick="window.__mdToast('X 回原点')">回原点</button></div>
-            <div class="toolbar-group"><strong>贴标 Z 轴：</strong><button class="btn sm" onclick="window.__mdToast('Z 上升')">上升</button><button class="btn sm" onclick="window.__mdToast('Z 下降')">下降</button><button class="btn sm" onclick="window.__mdToast('Z 停止')">停止</button><button class="btn sm" onclick="window.__mdToast('Z 回原点')">回原点</button></div>
           `,
           footHtml: `<button class="btn primary" id="mdClose">关闭</button>`,
         });
@@ -3246,6 +3534,7 @@
       renderDefectList();
       renderRecordsTable();
       renderLotReport();
+      renderLightSwatches();
       renderInspectors();
       renderDefectSettingsTable();
       renderTensionPage();
