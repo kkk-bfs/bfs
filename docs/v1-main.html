@@ -500,7 +500,8 @@
         "info map list";
     }
     .area-strip { grid-area: strip; min-width: 0; min-height: 0; }
-    .area-strip2 { grid-area: strip2; display: none; min-width: 0; min-height: 0; }
+    .area-strip2 { grid-area: strip2; min-width: 0; min-height: 0; }
+    .rt-grid:not(.layout-2) .area-strip2 { display: none !important; }
     .rt-grid.layout-2 .area-strip2 { display: flex; }
     .area-info { grid-area: info; min-width: 0; min-height: 0; }
     .area-status { grid-area: status; min-width: 0; min-height: 0; }
