@@ -1032,8 +1032,25 @@
     .io-pt-name { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .io-pt.is-high .io-pt-name { color: var(--text); }
     #page-advanced td input.input.sm { width: 100%; min-width: 120px; }
+    .ds-name-btn {
+      background: transparent; border: none; padding: 2px 4px; border-radius: 4px;
+      font: inherit; color: inherit; cursor: pointer; text-align: left;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .ds-name-btn:hover { background: var(--accent-soft); }
+    .ds-color-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; display: inline-block; border: 1px solid rgba(255,255,255,0.28); }
+    .ds-orig-cell { color: var(--muted); }
+    .ds-detail-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ds-chart-card {
+      background: var(--nested); border: 1px solid var(--nested-border);
+      border-radius: var(--r-l3); padding: 6px 8px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .ds-chart-title { font-size: 11px; font-weight: 700; color: var(--muted); display: flex; justify-content: space-between; }
+    .ds-slider-row { display: grid; grid-template-columns: 140px 1fr 68px; align-items: center; gap: 10px; }
+    .ds-slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
     @media (max-width: 1120px) {
       .io-modal-split { grid-template-columns: 1fr; }
+      .ds-detail-charts { grid-template-columns: 1fr; }
     }
 
     @media (max-width: 980px) {
@@ -1550,37 +1567,41 @@
             </div>
           </section>
 
-          <!-- ========== 5. DefectSettings (DefectSettings_ui.h) ========== -->
+          <!-- ========== 5. DefectSettings (DefectSettings_ui.h + DefectSettingParaModel) ========== -->
           <section class="page" id="page-defectsettings">
             <div class="card" style="flex:1">
               <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
                 <div class="toolbar-row">
                   <div class="toolbar-group">
                     <span style="font-weight:700;">布料名称:</span>
-                    <select class="select" id="dsClothCombo" style="width:180px;"></select>
-                    <button class="btn" id="btnDsEditCloth" title="重命名当前布料">编辑布料</button>
-                    <button class="btn" id="btnDsAddCloth" title="新增布料">+ 布料</button>
-                    <button class="btn" id="btnDsAll">全部检测</button>
-                    <button class="btn" id="btnDsNone">全部不检测</button>
-                    <button class="btn" id="btnDsReset">恢复默认</button>
-                    <button class="btn" id="btnDsCustom">自定义疵点</button>
-                    <button class="btn warn" id="btnDsTechUnlock">技术员解锁</button>
+                    <select class="select" id="dsClothCombo" style="width:160px;"></select>
+                    <button class="btn icon-only" id="btnDsEditCloth" title="编辑布料名称" aria-label="编辑布料名称"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
+                    <button class="btn icon-only" id="btnDsAddCloth" title="新增布料名称" aria-label="新增布料名称"><svg class="svg-icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+                    <button class="btn" id="btnDsAll">检测全部</button>
+                    <button class="btn" id="btnDsNone">禁用全部</button>
+                    <button class="btn" id="btnDsReset">重置为默认值</button>
+                    <button class="btn" id="btnDsCustom">自定义疵点类型</button>
+                    <button class="btn warn" id="btnDsTechUnlock" style="display:none;">解锁</button>
                     <span id="dsEditHint" style="font-size:12px;color:var(--warn);"></span>
+                  </div>
+                  <div class="toolbar-group">
+                    <span class="tag bs-mono" id="dsCountTag">18 项 · 算法默认 17 项</span>
                   </div>
                 </div>
                 <div class="table-box">
                   <table>
                     <thead>
                       <tr>
-                        <th>#</th>
-                        <th>是否检测</th>
+                        <th style="width:46px;">#</th>
+                        <th style="width:76px;">是否检测</th>
                         <th>疵点名称</th>
-                        <th>检验精度%</th>
-                        <th>X最小检验尺寸(mm)</th>
-                        <th>X最大检验尺寸(mm)</th>
-                        <th>Y最小检验尺寸(mm)</th>
-                        <th>Y最大检验尺寸(mm)</th>
-                        <th>自动贴标</th>
+                        <th>原始名称</th>
+                        <th style="width:110px;">检验精度%</th>
+                        <th style="width:130px;">X最小检验尺寸(mm)</th>
+                        <th style="width:130px;">X最大检验尺寸(mm)</th>
+                        <th style="width:130px;">Y最小检验尺寸(mm)</th>
+                        <th style="width:130px;">Y最大检验尺寸(mm)</th>
+                        <th style="width:76px;">自动贴标</th>
                       </tr>
                     </thead>
                     <tbody id="dsTableBody"></tbody>
@@ -1755,7 +1776,7 @@
 
   <div class="toast-host" id="toastHost"></div>
 
-  <script src="./v1-db-params.js"></script>
+  <script src="./v1-db-params.js?v=2026123002"></script>
   <script>
     (function () {
       "use strict";
@@ -1763,18 +1784,42 @@
       /* =====================================================================
        * 1. 核心数据模型（对齐 CustomUI 全局状态 & 共享内存）
        * ===================================================================== */
-      const DEFECT_TYPES = [
-        { id: "D001", name: "破洞", en: "Hole", color: "#E53935", score: 4, isDefault: true, check: true, prec: 0.45, xMin: 2, xMax: 500, yMin: 2, yMax: 500, autoTicket: true },
-        { id: "D002", name: "断经", en: "Broken Warp", color: "#EF4444", score: 3, isDefault: true, check: true, prec: 0.50, xMin: 3, xMax: 600, yMin: 10, yMax: 1000, autoTicket: true },
-        { id: "D003", name: "油污", en: "Oil Stain", color: "#F59E0B", score: 2, isDefault: true, check: true, prec: 0.52, xMin: 4, xMax: 400, yMin: 4, yMax: 400, autoTicket: true },
-        { id: "D004", name: "纬档", en: "Weft Bar", color: "#FB923C", score: 2, isDefault: true, check: true, prec: 0.55, xMin: 20, xMax: 2000, yMin: 2, yMax: 100, autoTicket: false },
-        { id: "D005", name: "抽纱", en: "Snag", color: "#A855F7", score: 2, isDefault: true, check: true, prec: 0.48, xMin: 5, xMax: 500, yMin: 5, yMax: 500, autoTicket: true },
-        { id: "D006", name: "色差", en: "Color Diff", color: "#06B6D4", score: 3, isDefault: false, check: true, prec: 0.60, xMin: 10, xMax: 2000, yMin: 10, yMax: 2000, autoTicket: false },
-        { id: "D007", name: "跳纱", en: "Skip Yarn", color: "#3B82F6", score: 1, isDefault: true, check: true, prec: 0.50, xMin: 4, xMax: 300, yMin: 4, yMax: 300, autoTicket: false },
-        { id: "D008", name: "杂毛", en: "Lint", color: "#84CC16", score: 1, isDefault: false, check: false, prec: 0.65, xMin: 3, xMax: 200, yMin: 3, yMax: 200, autoTicket: false },
-        { id: "D009", name: "褶皱", en: "Crease", color: "#14B8A6", score: 1, isDefault: false, check: true, prec: 0.58, xMin: 10, xMax: 1500, yMin: 10, yMax: 1500, autoTicket: false },
-        { id: "D012", name: "破洞", en: "Hole (Edge)", color: "#B91C1C", score: 4, isDefault: true, check: true, prec: 0.40, xMin: 2, xMax: 400, yMin: 2, yMax: 400, autoTicket: true },
-      ];
+      const DS_RAW = window.__V1_DEFECT_SETTINGS__ || null;
+      const DS_ALGO_SET = new Set((DS_RAW && DS_RAW.algoSupportedIds) || []);
+      const DS_SCORE_MAP = { "K8-1": 4, "K8-12": 4, "K3-1-1": 3, "K3-1-2": 3, "K3-3": 3, "K8-7": 4, "K1-1": 2, "K1-3": 2, "K1-4": 2, "K2-2": 2, "K8-2": 2 };
+      const buildDefectRow = (arr) => ({
+        id: arr[0],
+        check: !!arr[1],
+        name: arr[2],
+        origName: arr[3],
+        en: arr[4] || arr[2],
+        color: arr[5] || "#3B82F6",
+        prec: Number(arr[6]),
+        xMin: Number(arr[7]),
+        xMax: Number(arr[8]),
+        yMin: Number(arr[9]),
+        yMax: Number(arr[10]),
+        autoTicket: !!arr[11],
+        isDefault: DS_ALGO_SET.has(arr[0]),
+        score: DS_SCORE_MAP[arr[0]] || 1,
+      });
+      const INIT_DS_CLOTHS = (DS_RAW && DS_RAW.cloths && DS_RAW.cloths.length)
+        ? DS_RAW.cloths.map((c) => ({ ...c }))
+        : [{ id: 0, name: "默认方案", en: "Default" }, { id: 1, name: "绒布", en: "Velvet" }];
+      const INIT_DS_ROWS = {};
+      if (DS_RAW && DS_RAW.rowsByClothId) {
+        Object.keys(DS_RAW.rowsByClothId).forEach((cid) => {
+          INIT_DS_ROWS[cid] = DS_RAW.rowsByClothId[cid].map(buildDefectRow);
+        });
+      } else {
+        INIT_DS_ROWS["0"] = [
+          { id: "K8-1", check: true, name: "破洞", origName: "破洞", en: "hole", color: "#FF0000", prec: 50, xMin: 0, xMax: 2200, yMin: 0, yMax: 1000, autoTicket: false, isDefault: true, score: 4 },
+          { id: "K1-1", check: true, name: "沾污", origName: "油污", en: "oil stain", color: "#00FF00", prec: 60, xMin: 15, xMax: 20, yMin: 0, yMax: 150, autoTicket: false, isDefault: true, score: 2 },
+        ];
+        INIT_DS_ROWS["1"] = INIT_DS_ROWS["0"].map((r) => ({ ...r }));
+      }
+      const INIT_CLOTH_ID = (DS_RAW && INIT_DS_ROWS[String(DS_RAW.selectedClothId)]) ? Number(DS_RAW.selectedClothId) : INIT_DS_CLOTHS[0].id;
+      const DEFECT_TYPES = (INIT_DS_ROWS[String(INIT_CLOTH_ID)] || []).map((r) => ({ ...r }));
 
       // 精确对齐 MainUI_ui.h 9 个导航项与顺序
       const NAV_ITEMS = [
@@ -1858,11 +1903,11 @@
           Library: "默认方案",
         },
         defects: [
-          { uid: 1, typeId: "D003", xMm: 412, yMm: 4800, wMm: 28, hMm: 22, score: 2, defectType: 0, labeled: true, remark: "边缘油点" },
-          { uid: 2, typeId: "D001", xMm: 938, yMm: 11200, wMm: 36, hMm: 30, score: 4, defectType: 0, labeled: false, remark: "针洞破损" },
-          { uid: 3, typeId: "D005", xMm: 1320, yMm: 16500, wMm: 92, hMm: 14, score: 2, defectType: 0, labeled: false, remark: "" },
-          { uid: 4, typeId: "D007", xMm: 620, yMm: 21100, wMm: 18, hMm: 12, score: 1, defectType: 2, labeled: false, remark: "浮毛误报" },
-          { uid: 5, typeId: "D012", xMm: 1695, yMm: 25400, wMm: 24, hMm: 18, score: 4, defectType: 1, labeled: false, remark: "右侧布边破洞(ID:D012)" },
+          { uid: 1, typeId: "K1-1", xMm: 412, yMm: 4800, wMm: 28, hMm: 22, score: 2, defectType: 0, labeled: true, remark: "边缘油污" },
+          { uid: 2, typeId: "K8-1", xMm: 938, yMm: 11200, wMm: 36, hMm: 30, score: 4, defectType: 0, labeled: false, remark: "针洞破损" },
+          { uid: 3, typeId: "K8-2", xMm: 1320, yMm: 16500, wMm: 92, hMm: 14, score: 2, defectType: 0, labeled: false, remark: "" },
+          { uid: 4, typeId: "K2-3", xMm: 620, yMm: 21100, wMm: 18, hMm: 12, score: 1, defectType: 2, labeled: false, remark: "飞花误报" },
+          { uid: 5, typeId: "K1-4", xMm: 1695, yMm: 25400, wMm: 24, hMm: 18, score: 2, defectType: 1, labeled: false, remark: "右侧布边污渍(K1-4)" },
         ],
         nextUid: 6,
         recordsFilter: "all",
@@ -1926,8 +1971,9 @@
           { cloth: "复合布", color: "红色", reqGsm: 390, reqW: 160, lenCoef: 0.0515, wCoef: 1.5, gsmCoef: 0.1 },
           { cloth: "双面布", color: "黄色", reqGsm: 200, reqW: 150, lenCoef: 0.516, wCoef: 1.5, gsmCoef: 0.1 },
         ],
-        cloths: ["全棉斜纹 280GSM", "针织汗布 190GSM", "氨纶弹力布 240GSM"],
-        activeCloth: "全棉斜纹 280GSM",
+        dsCloths: INIT_DS_CLOTHS,
+        activeClothId: INIT_CLOTH_ID,
+        dsRowsByCloth: INIT_DS_ROWS,
         dsTechnicianUnlocked: false,
         tensionRecipes: [
           {
@@ -3196,33 +3242,164 @@
         });
       }
 
-      // Page 6: DefectSettings (对齐 DefectSettings_ui.h + 8 列模型)
+      // Page 6: DefectSettings (对齐 DefectSettings_ui.h + DefectSettingParaModel + 当前 DB)
+      function getActiveDefectRows() {
+        return state.dsRowsByCloth[String(state.activeClothId)] || [];
+      }
+      function syncActiveDefectTypes() {
+        const rows = getActiveDefectRows();
+        DEFECT_TYPES.splice(0, DEFECT_TYPES.length, ...rows);
+        renderDefectMapLegend();
+        renderDefectList();
+        drawAllRealTimeCanvases();
+      }
+      function isDsTechnicianMode() {
+        const p = state.advancedParams.find((x) => x.key === "UI_ENABLE_TECHNICIAN");
+        return p ? Number(p.val) !== 0 : false;
+      }
+      function canEditDefectSettings() {
+        return isDsTechnicianMode() ? state.dsTechnicianUnlocked : state.authority === "admin";
+      }
+      function openDefectRowDetailModal(rowIdx) {
+        const rows = getActiveDefectRows();
+        const t = rows[rowIdx];
+        if (!t) return;
+        if (!canEditDefectSettings()) {
+          toast(isDsTechnicianMode() ? "请先解锁技术员账号，然后才能修改" : "请先登录管理员账号，然后才能修改");
+          return;
+        }
+        const mkSpark = (seed, minV, maxV, color) => {
+          const pts = [];
+          for (let k = 0; k < 24; k++) {
+            const v = minV + ((Math.sin(seed * 3.1 + k * 0.72) * 0.5 + 0.5) * 0.68 + ((k * 17 + seed * 13) % 10) * 0.032) * (maxV - minV);
+            pts.push(v);
+          }
+          const lo = Math.min(...pts), hi = Math.max(...pts) || lo + 1;
+          const poly = pts.map((v, idx) => `${(idx / (pts.length - 1) * 160).toFixed(1)},${(44 - ((v - lo) / (hi - lo || 1)) * 38).toFixed(1)}`).join(" ");
+          return { poly, avg: (pts.reduce((a, b) => a + b, 0) / pts.length).toFixed(1) };
+        };
+        const seed = rowIdx + 1;
+        const cScore = mkSpark(seed, Math.max(20, t.prec - 15), Math.min(99, t.prec + 25), "#3B82F6");
+        const cW = mkSpark(seed + 7, Math.max(2, t.xMin || 4), Math.min(180, (t.xMax || 100) * 0.4 + 35), "#10B981");
+        const cH = mkSpark(seed + 13, Math.max(2, t.yMin || 3), Math.min(140, (t.yMax || 100) * 0.5 + 25), "#F59E0B");
+        openModal({
+          title: `疵点参数详情 · ${t.name}（原始：${t.origName} / ${t.id}）`,
+          cls: "wide",
+          bodyHtml: `
+            <div style="font-size:12px;color:var(--muted);">最近 50 条历史检出趋势预览（对齐 DefectSettingsRowDetailDialog）：</div>
+            <div class="ds-detail-charts">
+              <div class="ds-chart-card">
+                <div class="ds-chart-title"><span>置信度 Score (%)</span><span class="bs-mono">均值 ${cScore.avg}%</span></div>
+                <svg viewBox="0 0 160 48" style="width:100%;height:48px;"><polyline fill="none" stroke="#3B82F6" stroke-width="2" points="${cScore.poly}"/></svg>
+              </div>
+              <div class="ds-chart-card">
+                <div class="ds-chart-title"><span>宽度 Width (mm)</span><span class="bs-mono">均值 ${cW.avg}</span></div>
+                <svg viewBox="0 0 160 48" style="width:100%;height:48px;"><polyline fill="none" stroke="#10B981" stroke-width="2" points="${cW.poly}"/></svg>
+              </div>
+              <div class="ds-chart-card">
+                <div class="ds-chart-title"><span>长度 Length (mm)</span><span class="bs-mono">均值 ${cH.avg}</span></div>
+                <svg viewBox="0 0 160 48" style="width:100%;height:48px;"><polyline fill="none" stroke="#F59E0B" stroke-width="2" points="${cH.poly}"/></svg>
+              </div>
+            </div>
+            <div class="md-group" style="gap:10px;padding:12px;">
+              <div style="display:flex;gap:20px;align-items:center;">
+                <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;"><input type="checkbox" id="dsdChk" ${t.check ? "checked" : ""} /> 是否检测</label>
+                <label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;"><input type="checkbox" id="dsdAuto" ${t.autoTicket ? "checked" : ""} /> 自动贴标</label>
+              </div>
+              <div class="ds-slider-row"><span>检验精度%</span><input type="range" id="dsdPrec" min="0" max="100" step="1" value="${t.prec}" /><span class="bs-mono" id="dsdPrecV" style="text-align:right;">${t.prec}%</span></div>
+              <div class="ds-slider-row"><span>X最小检验尺寸(mm)</span><input type="range" id="dsdXMin" min="0" max="2200" step="1" value="${t.xMin}" /><span class="bs-mono" id="dsdXMinV" style="text-align:right;">${t.xMin}</span></div>
+              <div class="ds-slider-row"><span>X最大检验尺寸(mm)</span><input type="range" id="dsdXMax" min="0" max="2200" step="1" value="${t.xMax}" /><span class="bs-mono" id="dsdXMaxV" style="text-align:right;">${t.xMax}</span></div>
+              <div class="ds-slider-row"><span>Y最小检验尺寸(mm)</span><input type="range" id="dsdYMin" min="0" max="1000" step="1" value="${t.yMin}" /><span class="bs-mono" id="dsdYMinV" style="text-align:right;">${t.yMin}</span></div>
+              <div class="ds-slider-row"><span>Y最大检验尺寸(mm)</span><input type="range" id="dsdYMax" min="0" max="1000" step="1" value="${t.yMax}" /><span class="bs-mono" id="dsdYMaxV" style="text-align:right;">${t.yMax}</span></div>
+            </div>
+          `,
+          footHtml: `<button class="btn" id="dsdCancel">取消</button><button class="btn primary" id="dsdSave">保存</button>`,
+        });
+        const bindR = (id, vid, suf = "") => { $(id).oninput = () => { $(vid).textContent = $(id).value + suf; }; };
+        bindR("dsdPrec", "dsdPrecV", "%");
+        bindR("dsdXMin", "dsdXMinV");
+        bindR("dsdXMax", "dsdXMaxV");
+        bindR("dsdYMin", "dsdYMinV");
+        bindR("dsdYMax", "dsdYMaxV");
+        $("dsdCancel").onclick = closeModal;
+        $("dsdSave").onclick = () => {
+          const xMin = Number($("dsdXMin").value), xMax = Number($("dsdXMax").value);
+          const yMin = Number($("dsdYMin").value), yMax = Number($("dsdYMax").value);
+          if (xMin > xMax || yMin > yMax) { toast("最小值不能大于最大值"); return; }
+          t.check = $("dsdChk").checked;
+          t.autoTicket = $("dsdAuto").checked;
+          t.prec = Number($("dsdPrec").value);
+          t.xMin = xMin; t.xMax = xMax; t.yMin = yMin; t.yMax = yMax;
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast(`已保存 ${t.name} (${t.id}) 参数`);
+        };
+      }
       function renderDefectSettingsTable() {
-        $("dsClothCombo").innerHTML = state.cloths.map((c) => `<option value="${c}" ${c === state.activeCloth ? "selected" : ""}>${c}</option>`).join("");
-        const canEdit = state.authority === "admin" || state.dsTechnicianUnlocked;
-        $("dsEditHint").textContent = canEdit ? "" : "当前只读：请登录管理员或点击「技术员解锁」(密码 888888)";
-        $("btnDsTechUnlock").textContent = state.dsTechnicianUnlocked ? "技术员锁定" : "技术员解锁";
-        $("dsTableBody").innerHTML = DEFECT_TYPES.map((t, i) => `
+        $("dsClothCombo").innerHTML = state.dsCloths.map((c) => {
+          const lbl = state.lang === "zh" ? c.name : (c.en || c.name);
+          return `<option value="${c.id}" ${c.id === state.activeClothId ? "selected" : ""}>${escHtml(lbl)}</option>`;
+        }).join("");
+        const techMode = isDsTechnicianMode();
+        const canEdit = canEditDefectSettings();
+        $("btnDsTechUnlock").style.display = techMode ? "" : "none";
+        $("btnDsTechUnlock").textContent = state.dsTechnicianUnlocked ? "锁定" : "解锁";
+        ["btnDsEditCloth", "btnDsAddCloth", "btnDsAll", "btnDsNone", "btnDsReset", "btnDsCustom"].forEach((id) => {
+          if ($(id)) $(id).disabled = !canEdit;
+        });
+        $("dsEditHint").textContent = canEdit
+          ? ""
+          : (techMode ? "请先解锁技术员账号，然后才能修改（默认密码 888888）" : "请先登录管理员账号，然后才能修改");
+        const rows = getActiveDefectRows();
+        const algoCnt = rows.filter((r) => r.isDefault).length;
+        const checkedCnt = rows.filter((r) => r.check).length;
+        if ($("dsCountTag")) $("dsCountTag").textContent = `已启用 ${checkedCnt}/${rows.length} · 算法默认 ${algoCnt} 项`;
+        $("dsTableBody").innerHTML = rows.map((t, i) => `
           <tr>
             <td class="bs-mono">${i + 1}</td>
-            <td><button class="switch${t.check ? " on" : ""}" data-ds-chk="${i}" ${canEdit ? "" : "disabled"}></button></td>
-            <td class="${t.isDefault ? "default-defect-name" : ""}">${typeLabel(t)} <span style="color:var(--muted);font-weight:400;font-size:11px;">(${t.id})</span></td>
-            <td><input class="input sm" type="number" step="0.01" value="${t.prec}" data-ds-f="${i}:prec" style="width:74px;" ${canEdit ? "" : "disabled"} /></td>
-            <td><input class="input sm" type="number" value="${t.xMin}" data-ds-f="${i}:xMin" style="width:70px;" ${canEdit ? "" : "disabled"} /></td>
-            <td><input class="input sm" type="number" value="${t.xMax}" data-ds-f="${i}:xMax" style="width:74px;" ${canEdit ? "" : "disabled"} /></td>
-            <td><input class="input sm" type="number" value="${t.yMin}" data-ds-f="${i}:yMin" style="width:70px;" ${canEdit ? "" : "disabled"} /></td>
-            <td><input class="input sm" type="number" value="${t.yMax}" data-ds-f="${i}:yMax" style="width:74px;" ${canEdit ? "" : "disabled"} /></td>
-            <td><button class="switch${t.autoTicket ? " on" : ""}" data-ds-tkt="${i}" ${canEdit ? "" : "disabled"}></button></td>
+            <td><button type="button" class="switch${t.check ? " on" : ""}" data-ds-chk="${i}" ${canEdit ? "" : "disabled"}></button></td>
+            <td>
+              <button type="button" class="ds-name-btn ${t.isDefault ? "default-defect-name" : ""}" data-ds-detail="${i}" title="${escHtml(`DefectID: ${t.id}${t.isDefault ? " · 算法默认支持（绿色加粗）" : ""} · 点击打开详情调节`)}">
+                <i class="ds-color-dot" style="background:${escHtml(t.color)};"></i>
+                <span>${escHtml(typeLabel(t))}</span>
+              </button>
+            </td>
+            <td class="ds-orig-cell" title="${escHtml(t.id)}">${escHtml(t.origName)} <span class="bs-mono" style="font-size:10.5px;opacity:0.75;">(${escHtml(t.id)})</span></td>
+            <td><input class="input sm bs-mono" type="number" min="0" max="100" step="1" value="${escHtml(t.prec)}" data-ds-f="${i}:prec" style="width:76px;text-align:right;" ${canEdit ? "" : "disabled"} /></td>
+            <td><input class="input sm bs-mono" type="number" min="0" max="2200" step="1" value="${escHtml(t.xMin)}" data-ds-f="${i}:xMin" style="width:76px;text-align:right;" ${canEdit ? "" : "disabled"} /></td>
+            <td><input class="input sm bs-mono" type="number" min="0" max="2200" step="1" value="${escHtml(t.xMax)}" data-ds-f="${i}:xMax" style="width:76px;text-align:right;" ${canEdit ? "" : "disabled"} /></td>
+            <td><input class="input sm bs-mono" type="number" min="0" max="1000" step="1" value="${escHtml(t.yMin)}" data-ds-f="${i}:yMin" style="width:76px;text-align:right;" ${canEdit ? "" : "disabled"} /></td>
+            <td><input class="input sm bs-mono" type="number" min="0" max="1000" step="1" value="${escHtml(t.yMax)}" data-ds-f="${i}:yMax" style="width:76px;text-align:right;" ${canEdit ? "" : "disabled"} /></td>
+            <td><button type="button" class="switch${t.autoTicket ? " on" : ""}" data-ds-tkt="${i}" ${canEdit ? "" : "disabled"}></button></td>
           </tr>
         `).join("");
         $("dsTableBody").querySelectorAll("[data-ds-chk]").forEach((sw) => {
-          sw.onclick = () => { const i = Number(sw.dataset.dsChk); DEFECT_TYPES[i].check = !DEFECT_TYPES[i].check; renderDefectSettingsTable(); };
+          sw.onclick = () => {
+            const i = Number(sw.dataset.dsChk);
+            rows[i].check = !rows[i].check;
+            syncActiveDefectTypes();
+            renderDefectSettingsTable();
+          };
         });
         $("dsTableBody").querySelectorAll("[data-ds-tkt]").forEach((sw) => {
-          sw.onclick = () => { const i = Number(sw.dataset.dsTkt); DEFECT_TYPES[i].autoTicket = !DEFECT_TYPES[i].autoTicket; renderDefectSettingsTable(); };
+          sw.onclick = () => {
+            const i = Number(sw.dataset.dsTkt);
+            rows[i].autoTicket = !rows[i].autoTicket;
+            syncActiveDefectTypes();
+            renderDefectSettingsTable();
+          };
+        });
+        $("dsTableBody").querySelectorAll("[data-ds-detail]").forEach((btn) => {
+          btn.onclick = () => openDefectRowDetailModal(Number(btn.dataset.dsDetail));
         });
         $("dsTableBody").querySelectorAll("[data-ds-f]").forEach((inp) => {
-          inp.onchange = () => { const [i, f] = inp.dataset.dsF.split(":"); DEFECT_TYPES[Number(i)][f] = Number(inp.value); toast("已保存参数到当前布料"); };
+          inp.onchange = () => {
+            const [i, f] = inp.dataset.dsF.split(":");
+            rows[Number(i)][f] = Number(inp.value);
+            syncActiveDefectTypes();
+            toast(`已保存 ${rows[Number(i)].name} (${rows[Number(i)].id}) 参数`);
+          };
         });
       }
 
@@ -4025,17 +4202,156 @@
         };
       };
 
-      // DefectSettings handlers
-      $("dsClothCombo").onchange = (e) => { state.activeCloth = e.target.value; renderDefectSettingsTable(); };
-      $("btnDsAll").onclick = () => { DEFECT_TYPES.forEach((t) => t.check = true); renderDefectSettingsTable(); toast("已全部启用检测"); };
-      $("btnDsNone").onclick = () => { DEFECT_TYPES.forEach((t) => t.check = false); renderDefectSettingsTable(); toast("已全部关闭检测"); };
-      $("btnDsReset").onclick = () => { DEFECT_TYPES.forEach((t) => { t.check = t.isDefault; t.prec = 0.50; }); renderDefectSettingsTable(); toast("已恢复默认库配置"); };
-      $("btnDsAddCloth").onclick = () => {
-        const name = "新布料_" + (state.cloths.length + 1);
-        state.cloths.push(name); state.activeCloth = name; renderDefectSettingsTable(); toast("已新增布料：" + name);
+      // DefectSettings handlers (对齐 DefectSettings.cpp)
+      $("dsClothCombo").onchange = (e) => {
+        state.activeClothId = Number(e.target.value);
+        const sp = state.advancedParams.find((x) => x.key === "SelectedCloth");
+        if (sp) sp.val = String(state.activeClothId);
+        syncActiveDefectTypes();
+        renderDefectSettingsTable();
+        const curC = state.dsCloths.find((c) => c.id === state.activeClothId);
+        toast(`已切换布料方案：${curC ? curC.name : state.activeClothId}`);
       };
-      $("btnDsEditCloth").onclick = () => toast("重命名当前布料：" + state.activeCloth);
-      $("btnDsCustom").onclick = () => toast("自定义疵点已支持中/英/越/葡/德五语言独立自定义名称");
+      $("btnDsAll").onclick = () => {
+        openModal({
+          title: "检测全部", cls: "narrow",
+          bodyHtml: `<div>是否检测全部类型？</div>`,
+          footHtml: `<button class="btn" id="dsAllNo">取消</button><button class="btn primary" id="dsAllYes">确定</button>`,
+        });
+        $("dsAllNo").onclick = closeModal;
+        $("dsAllYes").onclick = () => {
+          getActiveDefectRows().forEach((t) => { t.check = true; });
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast("已启用全部 18 种疵点检测");
+        };
+      };
+      $("btnDsNone").onclick = () => {
+        openModal({
+          title: "禁用全部", cls: "narrow",
+          bodyHtml: `<div>是否禁用全部检测？</div>`,
+          footHtml: `<button class="btn" id="dsNoneNo">取消</button><button class="btn danger" id="dsNoneYes">确定</button>`,
+        });
+        $("dsNoneNo").onclick = closeModal;
+        $("dsNoneYes").onclick = () => {
+          getActiveDefectRows().forEach((t) => { t.check = false; });
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast("已禁用全部疵点检测");
+        };
+      };
+      $("btnDsReset").onclick = () => {
+        openModal({
+          title: "重置默认值", cls: "narrow",
+          bodyHtml: `<div class="form-field"><label>请输入管理员密码（演示默认 520980）：</label><input class="input" id="dsResetPwd" type="password" value="520980" /></div>`,
+          footHtml: `<button class="btn" id="dsResetNo">取消</button><button class="btn primary" id="dsResetOk">确定</button>`,
+        });
+        $("dsResetNo").onclick = closeModal;
+        $("dsResetOk").onclick = () => {
+          if ($("dsResetPwd").value !== "520980") { toast("密码错误，请重新输入！"); return; }
+          const defs = (DS_RAW && DS_RAW.defaultsByDefectId) || {};
+          const fb = (DS_RAW && DS_RAW.fallbackDefault) || { check: 1, prec: 50, xMin: 0, xMax: 2200, yMin: 0, yMax: 150, autoTicket: 0 };
+          getActiveDefectRows().forEach((t) => {
+            const d = defs[t.id] || fb;
+            t.check = !!d.check;
+            t.prec = Number(d.prec);
+            t.xMin = Number(d.xMin);
+            t.xMax = Number(d.xMax);
+            t.yMin = Number(d.yMin);
+            t.yMax = Number(d.yMax);
+            t.autoTicket = !!d.autoTicket;
+          });
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast("已按 defect_default.json 重置当前布料默认值");
+        };
+      };
+      $("btnDsEditCloth").onclick = () => {
+        const curC = state.dsCloths.find((c) => c.id === state.activeClothId);
+        if (!curC) return;
+        openModal({
+          title: "修改布料名称", cls: "narrow",
+          bodyHtml: `<div class="form-field"><label>请输入新的布料名称：</label><input class="input" id="dsEditClothName" value="${escHtml(curC.name)}" /></div>`,
+          footHtml: `<button class="btn" id="dsEditNo">取消</button><button class="btn primary" id="dsEditOk">确定</button>`,
+        });
+        $("dsEditNo").onclick = closeModal;
+        $("dsEditOk").onclick = () => {
+          const nv = ($("dsEditClothName").value || "").trim();
+          if (!nv) { toast("布料名称不能为空。"); return; }
+          curC.name = nv;
+          renderDefectSettingsTable();
+          closeModal();
+          toast("修改布料名称成功：" + nv);
+        };
+      };
+      $("btnDsAddCloth").onclick = () => {
+        openModal({
+          title: "新增布料名称", cls: "narrow",
+          bodyHtml: `<div class="form-field"><label>请输入布料名称：</label><input class="input" id="dsAddClothName" placeholder="例如：针织汗布 200GSM" /></div>`,
+          footHtml: `<button class="btn" id="dsAddNo">取消</button><button class="btn primary" id="dsAddOk">确定</button>`,
+        });
+        $("dsAddNo").onclick = closeModal;
+        $("dsAddOk").onclick = () => {
+          const nv = ($("dsAddClothName").value || "").trim();
+          if (!nv) { toast("布料名称不能为空。"); return; }
+          const maxId = state.dsCloths.reduce((m, c) => Math.max(m, c.id), 0);
+          const newId = maxId + 1;
+          state.dsCloths.push({ id: newId, name: nv, en: nv });
+          const base = state.dsRowsByCloth["0"] || getActiveDefectRows();
+          state.dsRowsByCloth[String(newId)] = base.map((r) => ({ ...r }));
+          state.activeClothId = newId;
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast(`已新增布料：${nv}（已从默认方案复制 ${base.length} 条疵点配置）`);
+        };
+      };
+      $("btnDsCustom").onclick = () => {
+        const rows = getActiveDefectRows();
+        openModal({
+          title: "自定义疵点类型 (v1_customdefects)",
+          cls: "wide",
+          bodyHtml: `
+            <div style="font-size:12px;color:var(--muted);">修改客户自定义疵点显示名称（CustomerName），留空则还原为算法原始名称：</div>
+            <div class="table-box" style="max-height:420px;">
+              <table>
+                <thead><tr><th style="width:90px;">DefectID</th><th style="width:140px;">原始名称</th><th>自定义名称 (CustomerName)</th></tr></thead>
+                <tbody>
+                  ${rows.map((r, i) => `
+                    <tr>
+                      <td class="bs-mono">${escHtml(r.id)}</td>
+                      <td style="color:var(--muted);">${escHtml(r.origName)}</td>
+                      <td><input class="input sm" data-cd-i="${i}" value="${escHtml(r.name)}" placeholder="${escHtml(r.origName)}" style="width:100%;" /></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          `,
+          footHtml: `<button class="btn" id="cdCancel">取消</button><button class="btn primary" id="cdSave">保存名称</button>`,
+        });
+        $("cdCancel").onclick = closeModal;
+        $("cdSave").onclick = () => {
+          const inputs = $("modalBody").querySelectorAll("[data-cd-i]");
+          inputs.forEach((inp) => {
+            const idx = Number(inp.dataset.cdI);
+            const id = rows[idx].id;
+            const orig = rows[idx].origName;
+            const nextName = (inp.value || "").trim() || orig;
+            Object.keys(state.dsRowsByCloth).forEach((cid) => {
+              const target = state.dsRowsByCloth[cid].find((x) => x.id === id);
+              if (target) target.name = nextName;
+            });
+          });
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
+          closeModal();
+          toast("已更新自定义疵点名称");
+        };
+      };
       $("btnDsTechUnlock").onclick = () => {
         if (state.dsTechnicianUnlocked) { state.dsTechnicianUnlocked = false; renderDefectSettingsTable(); toast("已锁定"); return; }
         openModal({
@@ -4046,7 +4362,7 @@
         $("tuNo").onclick = closeModal;
         $("tuOk").onclick = () => {
           if ($("tuPwd").value === "888888") { state.dsTechnicianUnlocked = true; renderDefectSettingsTable(); closeModal(); toast("技术员权限已解锁"); }
-          else toast("密码错误");
+          else toast("技术员密码错误，请重新输入！");
         };
       };
 
@@ -4234,6 +4550,12 @@
           state.lang = p.val.toLowerCase().startsWith("zh") ? "zh" : "en";
           if ($("spLangSelect")) $("spLangSelect").value = state.lang;
           applyLangAndUnit();
+        }
+        if (p.key === "UI_ENABLE_TECHNICIAN") renderDefectSettingsTable();
+        if (p.key === "SelectedCloth" && state.dsRowsByCloth[String(Number(p.val))]) {
+          state.activeClothId = Number(p.val);
+          syncActiveDefectTypes();
+          renderDefectSettingsTable();
         }
         toast(`已修改参数 ${p.key} = ${p.val}`);
       });
