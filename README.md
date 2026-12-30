@@ -1,5 +1,15 @@
 # 验布机软件更新说明
 
+## 1.26.1230.090900（2026-12-30）
+
+### V1 软件界面优化与多分辨率适配（Pre-release）
+
+- **主界面导航与快捷键：** 为侧边栏 9 个导航项新增与视觉从上到下顺序一致的 `Ctrl+1` ~ `Ctrl+9` 快捷键，联动同步选中高亮与权限可见性拦截，并修复启动二次刷新语言导致快捷键 `ToolTip` 丢失的问题；语言切换时同步刷新懒加载的缸报告、布料张力调节与运行统计 CEF 页面。
+- **核心交互提示与弹性布局：** 补齐实时检测页（`CheckInfo`、`RealTimeStatus`）、检测记录、疵点设置与 `PLCTestHead` 的纯图标/禁用态原因多语言 `ToolTip`；对检测记录查询栏、疵点辅助选择弹窗与 `PLCTestHead` 调试面板按钮放宽弹性宽度区间，提升长语种与高 DPI 适配效果。
+- **PLC 调试头与底部状态栏修复：** 新增 `PLCTestHead` 顶部「调试面板」入口（补齐中/英/越/葡/德五语翻译）；修复 `UnitLabel` 紧凑头模式单位（`m` / `m/s`）垂直偏底问题；优化 `BottomStatus` 报警最大宽度与弹性占位，避免窄屏或多外设状态时挤出右侧系统时间。
+- **疵点分布图与 CEF 页面统一：** `DefectMapWidget2` 改为共用 `DefectMapSet`（`data/defectMap.ini`）疵点色表并新增主题高对比描边与边缘标签防裁切；统一 `apple-hig-cef.js` 默认主题回退，修复 `v1_colordiff.html`「保存/刷新」按钮三主题轮廓与 `v1_plcstatus.html` 导航栏防重叠及子标签栏滚动条残留；优化工业触控最小点击高度与滚动条热区。
+- **样式架构与打包脚本完善：** 将 `Linguist::buildAppStyleOverlay` 独立拆分至 `LinguistStyleOverlay.cpp` 降低维护耦合；补齐 `updateviews.bat` 遗漏的 `StyleSheet_gray.css` 同步。
+
 ## 1.26.1229.154400（2026-12-29）
 
 ### PLC 调试与面阵光源控制
