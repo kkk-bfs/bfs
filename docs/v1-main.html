@@ -911,6 +911,7 @@
       display: flex; flex-direction: column; overflow: hidden;
       animation: popIn 130ms ease-out;
     }
+    .modal.xxl { width: min(1360px, 100%); height: min(760px, calc(100vh - 24px)); }
     .modal.xl { width: min(1160px, 100%); height: min(720px, calc(100vh - 28px)); }
     .modal.wide { width: min(920px, 100%); }
     .modal.narrow { width: min(460px, 100%); }
@@ -965,9 +966,75 @@
     }
     html[data-theme="white"] .toast { background: rgba(29, 41, 57, 0.92); }
 
-    .io-led { width: 12px; height: 12px; border-radius: 50%; background: #64748B; display: inline-block; }
+    .io-led { width: 12px; height: 12px; border-radius: 50%; background: #64748B; display: inline-block; flex: none; }
     .io-led.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .io-led.low { background: #E53935; box-shadow: 0 0 6px rgba(229,57,53,0.6); }
+    .io-led.high { background: #22C55E; box-shadow: 0 0 6px rgba(34,197,94,0.6); }
     .default-defect-name { color: var(--ok); font-weight: 700; }
+
+    /* PLCTest SystemParameter (5 Tabs) & IOState (1PLC 5x16 + 2PLC 2x16) */
+    #plcSysTabs { flex-wrap: wrap; gap: 4px; margin-bottom: 4px; }
+    .plc-field-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+      min-width: 0;
+    }
+    .plc-field-meta { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .plc-field-label { font-size: 12px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .plc-field-addr { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+    .plc-num-wrap { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+    .plc-unit { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 28px; }
+    .plc-mode-seg {
+      display: inline-flex; flex: none; border-radius: 6px; overflow: hidden;
+      border: 1px solid var(--btn-border); background: var(--card);
+    }
+    .plc-mode-btn {
+      height: 26px; padding: 0 8px; border: none; background: transparent;
+      color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      cursor: pointer; transition: background 120ms, color 120ms;
+    }
+    .plc-mode-btn + .plc-mode-btn { border-left: 1px solid var(--btn-border); }
+    .plc-mode-btn.active { background: var(--accent); color: #fff; }
+    .io-modal-legend {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 6px 10px; border-radius: var(--r-l3);
+      background: var(--nested); border: 1px solid var(--nested-border);
+      font-size: 12px; color: var(--muted);
+    }
+    .io-modal-split {
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 2.25fr); gap: 10px;
+      flex: 1; min-height: 0; overflow: auto;
+    }
+    .io-group-box {
+      background: var(--nested); border: 1px solid var(--nested-border);
+      border-radius: var(--r-l3); padding: 8px;
+      display: flex; flex-direction: column; gap: 6px; min-width: 0;
+    }
+    .io-group-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12.5px; font-weight: 700; color: var(--text);
+      padding-bottom: 4px; border-bottom: 1px solid var(--table-grid);
+    }
+    .io-cols-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .io-cols-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+    .io-col { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .io-pt {
+      display: flex; align-items: center; gap: 5px; padding: 3px 6px;
+      border-radius: 5px; background: var(--card); border: 1px solid var(--nested-border);
+      cursor: pointer; min-width: 0; user-select: none;
+      transition: border-color 110ms, background 110ms;
+    }
+    .io-pt:hover { border-color: var(--accent); }
+    .io-pt.is-high { border-color: rgba(34,197,94,0.48); background: rgba(34,197,94,0.08); }
+    .io-pt .io-led { width: 9px; height: 9px; }
+    .io-pt-code { font-family: var(--mono); font-size: 10.5px; font-weight: 700; color: var(--text); flex: none; min-width: 28px; }
+    .io-pt-name { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .io-pt.is-high .io-pt-name { color: var(--text); }
+    #page-advanced td input.input.sm { width: 100%; min-width: 120px; }
+    @media (max-width: 1120px) {
+      .io-modal-split { grid-template-columns: 1fr; }
+    }
 
     @media (max-width: 980px) {
       .rt-grid.layout-0,
@@ -1604,17 +1671,12 @@
                   <div class="card-head">
                     <div class="card-head-left">系统参数 (SystemParameter)</div>
                     <div class="card-head-actions">
-                      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;"><input type="checkbox" id="chkPlcBuzzer" checked /> 蜂鸣器</label>
-                      <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;margin-left:6px;"><input type="checkbox" id="chkPlcShield" /> 屏蔽检测</label>
+                      <span class="tag bs-mono" id="plcSysTabMeta">5 个分组</span>
                     </div>
                   </div>
                   <div class="card-body" style="display:flex;flex-direction:column;gap:8px;">
-                    <div class="sub-tabs" id="plcSysTabs">
-                      <button class="sub-tab active" data-plctab="sys1">系统参数 1</button>
-                      <button class="sub-tab" data-plctab="sys2">系统参数 2</button>
-                      <button class="sub-tab" data-plctab="ten">张力参数</button>
-                    </div>
-                    <div id="plcSysGrid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;overflow:auto;"></div>
+                    <div class="sub-tabs" id="plcSysTabs"></div>
+                    <div id="plcSysGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;overflow:auto;"></div>
                   </div>
                 </div>
               </div>
@@ -1627,9 +1689,10 @@
               <div class="card-body" style="display:flex;flex-direction:column;gap:10px;">
                 <div class="toolbar-row">
                   <div class="toolbar-group">
-                    <input class="input" id="advSearch" placeholder="搜索系统参数 KeyName / 备注..." style="width:260px;" />
+                    <input class="input" id="advSearch" placeholder="搜索系统参数 KeyName / 值 / 备注..." style="width:280px;" />
                     <button class="btn" id="btnAdvSearch">搜索</button>
                     <button class="btn" id="btnAdvReset">重置</button>
+                    <span class="tag bs-mono" id="advCountTag">共 0 条</span>
                   </div>
                   <div class="toolbar-group">
                     <button class="btn" id="btnAdvBackup">备份</button>
@@ -1692,6 +1755,7 @@
 
   <div class="toast-host" id="toastHost"></div>
 
+  <script src="./v1-db-params.js"></script>
   <script>
     (function () {
       "use strict";
@@ -1890,69 +1954,37 @@
           },
         ],
         activeTensionIdx: 0,
-        plcSysTab: "sys1",
-        plcSysParams: {
-          sys1: [
-            { k: "放卷纠偏方式", addr: "110.0", v: "电缸纠偏" },
-            { k: "收卷纠偏方式", addr: "110.1", v: "电缸纠偏" },
-            { k: "放卷/进布架", addr: "110.5", v: "放卷" },
-            { k: "叠布方式", addr: "110.6", v: "普通叠布" },
-            { k: "贴标机下降高度 [mm]", addr: "54", v: "18.5" },
-            { k: "除尘风机频率 [Hz]", addr: "69", v: "35" },
-            { k: "叠布电机速度系数", addr: "50", v: "1.00" },
-            { k: "面阵光源开关控制", addr: "74", v: "1 (ON)" },
-          ],
-          sys2: [
-            { k: "放卷摆杆设定下限", addr: "111", v: "200" },
-            { k: "放卷摆杆设定上限", addr: "112", v: "820" },
-            { k: "放卷摆杆模拟量反馈", addr: "113", v: "485" },
-            { k: "收卷摆杆设定下限", addr: "114", v: "210" },
-            { k: "收卷摆杆设定上限", addr: "115", v: "800" },
-            { k: "称重仪表反馈值", addr: "119", v: "2460" },
-            { k: "停机偏移 [mm]", addr: "120", v: "620.0" },
-            { k: "停止状态", addr: "34", v: "0" },
-          ],
-          ten: [
-            { k: "张力轴正转速度系数", addr: "20", v: "1.02" },
-            { k: "张力轴反转速度系数", addr: "85", v: "0.98" },
-            { k: "放卷正转速度系数", addr: "23", v: "0.98" },
-            { k: "放卷反转速度系数", addr: "87", v: "0.95" },
-            { k: "收卷正转速度系数", addr: "52", v: "1.04" },
-            { k: "放卷摆杆反馈值", addr: "93", v: "48.5" },
-          ],
-        },
+        plcSysTab: "basic",
+        plcSysTabs: (window.__V1_PLC_SYS_TABS__ || []).map((t) => ({
+          id: t.id,
+          title: t.title,
+          fields: (t.fields || []).map((f) => ({ ...f })),
+        })),
         plcIo: {
-          plc1: [
-            { id: "X0", name: "急停信号", on: false }, { id: "X1", name: "启动按钮", on: false },
-            { id: "X2", name: "无布光电", on: true }, { id: "X3", name: "贴标原点", on: true },
-            { id: "Y0", name: "主电机使能", on: false }, { id: "Y1", name: "贴标汽缸", on: false },
-            { id: "Y2", name: "报警红灯", on: false }, { id: "Y3", name: "运行绿灯", on: false },
-          ],
-          plc2: [
-            { id: "X10", name: "安全光栅", on: true }, { id: "X11", name: "放卷上限位", on: false },
-            { id: "X12", name: "收卷纠偏左", on: false }, { id: "X13", name: "收卷纠偏右", on: false },
-            { id: "Y10", name: "真空电磁阀", on: false }, { id: "Y11", name: "光源继电器", on: true },
-          ],
+          plc1: ((window.__V1_PLC_IO__ && window.__V1_PLC_IO__.plc1) || []).map((col) =>
+            col.map(([id, name, on]) => ({ id, name, on: !!on }))
+          ),
+          plc2: ((window.__V1_PLC_IO__ && window.__V1_PLC_IO__.plc2) || []).map((col) =>
+            col.map(([id, name, on]) => ({ id, name, on: !!on }))
+          ),
         },
-        advancedParams: [
-          { key: "MainLayout", val: "0", remark: "主界面布局模式：0=经典右侧状态, 1=左侧检验单, 2=双面预览" },
-          { key: "LengthUnit", val: "0", remark: "长度单位：0=米(m), 1=码(yd)" },
-          { key: "CurrentLanguage", val: "zh-CN", remark: "界面语言（zh-CN / en / vi-VN / pt-PT / de-DE）" },
-          { key: "IsEnableCEFUI", val: "1", remark: "是否启用 CEF 业务子页面（缸报告/运行统计/张力调节）" },
-          { key: "UI_ENABLE_DYEING_REPORT", val: "1", remark: "是否显示缸报告导航按钮" },
-          { key: "UI_ENABLE_RUN_STAT", val: "1", remark: "是否显示运行统计导航按钮" },
-          { key: "UI_ENABLE_CLOTH_TENSION_ADJUST", val: "1", remark: "是否显示布料张力调节导航按钮" },
-          { key: "UI_ENABLE_NET_WIDTH_MEASURE", val: "1", remark: "是否显示实时幅宽卡片的净幅宽测量按钮" },
-          { key: "UI_ENABLE_TECHNICIAN", val: "0", remark: "疵点设置是否需技术员密码解锁（默认 888888）" },
-          { key: "ClothStopOffset", val: "620", remark: "贴标 Y 方向停机偏移距离 (mm)" },
-          { key: "EdgeTicketOffset", val: "12", remark: "贴标布边 X 偏移量 (mm)" },
-          { key: "WeightMode", val: "1", remark: "称重模式：0=禁用, 1=串口称重" },
-          { key: "IsEnableColorReaderLS", val: "1", remark: "是否启用林上 HID 色差仪" },
-          { key: "IsEnableTouchPad", val: "1", remark: "是否启用触摸板净幅宽与人工标注" },
-        ],
+        advancedParams: (window.__V1_DB_SYS_PARAMS__ && window.__V1_DB_SYS_PARAMS__.length
+          ? window.__V1_DB_SYS_PARAMS__.map(([key, val, remark]) => ({ key, val, remark }))
+          : [
+              { key: "Layout", val: "0", remark: "主界面布局配置参数 0:单线 1:灵图 2:双线 3:v2" },
+              { key: "LengthUnit", val: "0", remark: "码长单位（0:m,1:yd）" },
+              { key: "CurrentLanguage", val: "zh-CN", remark: "系统语言 zh-CN/en/vi-VN/pt-PT/de-DE" },
+            ]),
+        advancedBackup: null,
       };
 
       const $ = (id) => document.getElementById(id);
+      const escHtml = (s) => String(s == null ? "" : s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
       const typeById = (id) => DEFECT_TYPES.find((t) => t.id === id) || DEFECT_TYPES[0];
       const typeLabel = (t) => (state.lang === "zh" ? t.name : t.en);
       const fmtLen = (m) => (state.unit === "yd" ? (m * 1.09361).toFixed(2) : m.toFixed(2));
@@ -2047,8 +2079,9 @@
           const row = $("spColorBack").parentElement;
           if (row) row.style.gridTemplateColumns = state.layout === 2 ? "1fr 1fr" : "1fr";
         }
-        const p = state.advancedParams.find((x) => x.key === "MainLayout");
-        if (p) p.val = String(state.layout);
+        state.advancedParams.forEach((p) => {
+          if (p.key === "Layout" || p.key === "MainLayout") p.val = String(state.layout);
+        });
         renderAdvancedTable();
         requestAnimationFrame(() => requestAnimationFrame(drawAllRealTimeCanvases));
       }
@@ -3239,40 +3272,108 @@
         $("plcRealStateBody").innerHTML = rows.map(([k, v]) => `<div class="plc-kv"><span style="color:var(--muted)">${k}</span><strong class="bs-mono">${v}</strong></div>`).join("");
         $("plcCoordXYZ").textContent = `120 / ${Math.round(state.lengthM * 1000)} / 0`;
       }
-      function renderPlcSysParams() {
-        const list = state.plcSysParams[state.plcSysTab] || [];
-        $("plcSysGrid").innerHTML = list.map((it, i) => `
-          <div class="sp-row">
-            <div><div style="font-size:12px;font-weight:600;">${it.k}</div><div class="bs-mono" style="font-size:10.5px;color:var(--muted);">地址: ${it.addr}</div></div>
-            <input class="input sm" value="${it.v}" data-ps="${i}" style="width:96px;text-align:right;" />
-          </div>
+      function renderPlcSysTabs() {
+        const tabs = state.plcSysTabs || [];
+        if (!tabs.some((t) => t.id === state.plcSysTab) && tabs.length) state.plcSysTab = tabs[0].id;
+        $("plcSysTabs").innerHTML = tabs.map((t) => `
+          <button class="sub-tab ${t.id === state.plcSysTab ? "active" : ""}" data-plctab="${escHtml(t.id)}">${escHtml(t.title)} (${t.fields.length})</button>
         `).join("");
-        $("plcSysGrid").querySelectorAll("[data-ps]").forEach((inp) => {
-          inp.onchange = () => { list[Number(inp.dataset.ps)].v = inp.value; toast(`已写入 PLC 寄存器 ${list[Number(inp.dataset.ps)].addr}`); };
+        $("plcSysTabs").querySelectorAll(".sub-tab").forEach((b) => {
+          b.onclick = () => {
+            state.plcSysTab = b.dataset.plctab;
+            renderPlcSysTabs();
+            renderPlcSysParams();
+          };
+        });
+      }
+      function renderPlcSysParams() {
+        if (!$("plcSysTabs").children.length) renderPlcSysTabs();
+        const tab = (state.plcSysTabs || []).find((t) => t.id === state.plcSysTab) || (state.plcSysTabs || [])[0];
+        if (!tab) return;
+        const fields = tab.fields || [];
+        const totalFields = (state.plcSysTabs || []).reduce((s, t) => s + (t.fields || []).length, 0);
+        if ($("plcSysTabMeta")) $("plcSysTabMeta").textContent = `${tab.title} · ${fields.length} 项 / 共 ${totalFields} 项`;
+        $("plcSysGrid").innerHTML = fields.map((f, i) => {
+          const isBit = f.type === "bit" || f.type === "modeToggle";
+          const addrText = isBit ? `D${f.addr}.${f.bit}` : `D${f.addr}`;
+          const tip = `地址: ${f.addr} | 类型: ${f.type}${isBit ? ` | 位: ${f.bit}` : ""}`;
+          let ctrlHtml = "";
+          if (f.type === "modeToggle") {
+            ctrlHtml = `
+              <div class="plc-mode-seg" data-ps-mode="${i}">
+                <button type="button" class="plc-mode-btn ${!f.val ? "active" : ""}" data-mv="0">${escHtml(f.offLabel)}</button>
+                <button type="button" class="plc-mode-btn ${f.val ? "active" : ""}" data-mv="1">${escHtml(f.onLabel)}</button>
+              </div>
+            `;
+          } else if (f.type === "bit" || f.type === "shortSwitch") {
+            ctrlHtml = `<button type="button" class="switch ${f.val ? "on" : ""}" data-ps-sw="${i}" aria-label="${escHtml(f.label)}"></button>`;
+          } else {
+            ctrlHtml = `
+              <div class="plc-num-wrap">
+                <input class="input sm bs-mono" value="${escHtml(f.val)}" data-ps-num="${i}" style="width:88px;text-align:right;" />
+                ${f.unit ? `<span class="plc-unit">${escHtml(f.unit)}</span>` : ""}
+              </div>
+            `;
+          }
+          return `
+            <div class="plc-field-row" title="${escHtml(tip)}">
+              <div class="plc-field-meta">
+                <div class="plc-field-label">${escHtml(f.label)}</div>
+                <div class="plc-field-addr">${escHtml(addrText)} · ${escHtml(f.type)}</div>
+              </div>
+              ${ctrlHtml}
+            </div>
+          `;
+        }).join("");
+        $("plcSysGrid").querySelectorAll("[data-ps-num]").forEach((inp) => {
+          inp.onchange = () => {
+            const f = fields[Number(inp.dataset.psNum)];
+            f.val = inp.value.trim();
+            toast(`已写入 PLC ${f.label} (D${f.addr}) = ${f.val}${f.unit || ""}`);
+          };
+        });
+        $("plcSysGrid").querySelectorAll("[data-ps-sw]").forEach((btn) => {
+          btn.onclick = () => {
+            const f = fields[Number(btn.dataset.psSw)];
+            f.val = !f.val;
+            btn.classList.toggle("on", f.val);
+            const addrStr = f.type === "bit" ? `D${f.addr}.${f.bit}` : `D${f.addr}`;
+            toast(`已写入 PLC ${f.label} (${addrStr}) = ${f.val ? "ON (1)" : "OFF (0)"}`);
+          };
+        });
+        $("plcSysGrid").querySelectorAll("[data-ps-mode]").forEach((seg) => {
+          const idx = Number(seg.dataset.psMode);
+          const f = fields[idx];
+          seg.querySelectorAll(".plc-mode-btn").forEach((b) => {
+            b.onclick = () => {
+              const nextVal = b.dataset.mv === "1";
+              f.val = nextVal;
+              seg.querySelectorAll(".plc-mode-btn").forEach((x) => x.classList.toggle("active", (x.dataset.mv === "1") === nextVal));
+              toast(`已切换 PLC ${f.label} (D${f.addr}.${f.bit}) → ${nextVal ? f.onLabel : f.offLabel}`);
+            };
+          });
         });
       }
 
-      // Page 9: AdvancedSetup
+      // Page 9: AdvancedSetup (sys_SetValue 全部数据库参数)
       function renderAdvancedTable() {
         const kw = ($("advSearch").value || "").trim().toLowerCase();
-        const rows = state.advancedParams.filter((p) => !kw || (p.key + p.val + p.remark).toLowerCase().includes(kw));
-        $("advTableBody").innerHTML = rows.map((p) => `
-          <tr>
-            <td class="bs-mono" style="font-weight:700">${p.key}</td>
-            <td><input class="input sm" value="${p.val}" data-advk="${p.key}" /></td>
-            <td style="color:var(--muted);white-space:normal;">${p.remark}</td>
-          </tr>
-        `).join("");
-        $("advTableBody").querySelectorAll("[data-advk]").forEach((inp) => {
-          inp.onchange = () => {
-            const p = state.advancedParams.find((x) => x.key === inp.dataset.advk);
-            if (p) {
-              p.val = inp.value.trim();
-              if (p.key === "MainLayout") applyLayout(Number(p.val));
-              if (p.key === "LengthUnit") { state.unit = p.val === "1" ? "yd" : "m"; $("spUnitSelect").value = state.unit; applyLangAndUnit(); }
-            }
-          };
-        });
+        const total = state.advancedParams.length;
+        const rows = kw
+          ? state.advancedParams.filter((p) => (p.key + "\n" + p.val + "\n" + p.remark).toLowerCase().includes(kw))
+          : state.advancedParams;
+        if ($("advCountTag")) {
+          $("advCountTag").textContent = kw ? `匹配 ${rows.length} / ${total} 条` : `共 ${total} 条`;
+        }
+        $("advTableBody").innerHTML = rows.length
+          ? rows.map((p) => `
+              <tr>
+                <td class="bs-mono" style="font-weight:700">${escHtml(p.key)}</td>
+                <td><input class="input sm bs-mono" value="${escHtml(p.val)}" data-advk="${escHtml(p.key)}" /></td>
+                <td style="color:var(--muted);white-space:normal;">${escHtml(p.remark)}</td>
+              </tr>
+            `).join("")
+          : `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:20px;">未匹配到符合 "${escHtml(kw)}" 的系统参数</td></tr>`;
       }
 
       /* =====================================================================
@@ -3960,15 +4061,7 @@
       $("btnTensionWrite").onclick = () => toast("已将当前配方参数写入 PLC");
       $("btnTensionSave").onclick = () => toast("已保存布料张力配方");
 
-      // PLCTest handlers
-      $("plcSysTabs").querySelectorAll(".sub-tab").forEach((b) => {
-        b.onclick = () => {
-          $("plcSysTabs").querySelectorAll(".sub-tab").forEach((x) => x.classList.remove("active"));
-          b.classList.add("active");
-          state.plcSysTab = b.dataset.plctab;
-          renderPlcSysParams();
-        };
-      });
+      // PLCTest handlers (5 Tabs rendered dynamically via renderPlcSysTabs)
       $("plcFwdRev").onclick = (e) => e.target.classList.toggle("on");
       $("btnPlcStart").onclick = () => { state.machineState = "running"; state.direction = "fwd"; renderRealTimeStatus(); toast("PLC 启动指令已发送"); };
       $("btnPlcStop").onclick = () => { state.machineState = "idle"; state.direction = "stop"; renderRealTimeStatus(); toast("PLC 停止指令已发送"); };
@@ -3981,24 +4074,92 @@
       $("btnPlcMoveX").onclick = () => toast(`贴标机移动至 X=${$("plcLabelX").value}mm`);
       $("btnPlcPrintQR").onclick = () => toast("已触发打印测试二维码");
       $("btnPlcIO").onclick = () => {
-        const renderIoHtml = () => `
-          <div style="font-size:11.5px;color:var(--muted);">低电平为红色，高电平为绿色（点击任意 IO 点位可模拟翻转电平）：</div>
-          <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:10px;">
-            <div class="md-group">
-              <div class="md-group-title">1PLC</div>
-              <div class="form-grid" style="gap:6px;">${state.plcIo.plc1.map((io, i) => `<div class="sp-row" data-io="plc1:${i}" style="cursor:pointer;"><span><i class="io-led ${io.on ? "high" : "low"}" style="margin-right:6px;"></i><strong class="bs-mono">${io.id}</strong> ${io.name}</span></div>`).join("")}</div>
-            </div>
-            <div class="md-group">
-              <div class="md-group-title">2PLC</div>
-              <div class="form-grid" style="grid-template-columns:1fr;gap:6px;">${state.plcIo.plc2.map((io, i) => `<div class="sp-row" data-io="plc2:${i}" style="cursor:pointer;"><span><i class="io-led ${io.on ? "high" : "low"}" style="margin-right:6px;"></i><strong class="bs-mono">${io.id}</strong> ${io.name}</span></div>`).join("")}</div>
-            </div>
+        const countOn = (cols) => cols.reduce((acc, col) => acc + col.filter((p) => p.on).length, 0);
+        const totalPts = (cols) => cols.reduce((acc, col) => acc + col.length, 0);
+        const renderCols = (groupKey, cols, colCls) => `
+          <div class="${colCls}">
+            ${cols.map((col, ci) => `
+              <div class="io-col">
+                ${col.map((io, ri) => `
+                  <div class="io-pt ${io.on ? "is-high" : ""}" data-io="${groupKey}:${ci}:${ri}" title="${escHtml(io.id + (io.name ? " " + io.name : ""))}">
+                    <i class="io-led ${io.on ? "high" : "low"}"></i>
+                    <span class="io-pt-code">${escHtml(io.id)}</span>
+                    <span class="io-pt-name">${escHtml(io.name || "备用")}</span>
+                  </div>
+                `).join("")}
+              </div>
+            `).join("")}
           </div>
         `;
+        const renderIoHtml = () => {
+          const p1On = countOn(state.plcIo.plc1), p1Tot = totalPts(state.plcIo.plc1);
+          const p2On = countOn(state.plcIo.plc2), p2Tot = totalPts(state.plcIo.plc2);
+          return `
+            <div class="io-modal-legend">
+              <span><i class="io-led low" style="vertical-align:-1px;margin-right:4px;"></i>低电平 (0) &nbsp;&nbsp;<i class="io-led high" style="vertical-align:-1px;margin-right:4px;"></i>高电平 (1) · 点击任意点位可模拟翻转电平</span>
+              <span class="bs-mono" id="ioStatSummary">1PLC 高电平 ${p1On}/${p1Tot} · 2PLC 高电平 ${p2On}/${p2Tot}</span>
+            </div>
+            <div class="io-modal-split">
+              <div class="io-group-box">
+                <div class="io-group-head">
+                  <span>1PLC</span>
+                  <span class="bs-mono" style="font-size:11px;color:var(--muted);">I0.0–I5.7 / Q0.0–Q3.7 (${p1Tot} 点)</span>
+                </div>
+                ${renderCols("plc1", state.plcIo.plc1, "io-cols-5")}
+              </div>
+              <div class="io-group-box">
+                <div class="io-group-head">
+                  <span>2PLC</span>
+                  <span class="bs-mono" style="font-size:11px;color:var(--muted);">I0.0–I1.7 / Q0.0–Q1.7 (${p2Tot} 点)</span>
+                </div>
+                ${renderCols("plc2", state.plcIo.plc2, "io-cols-2")}
+              </div>
+            </div>
+          `;
+        };
+        const updateSummary = () => {
+          const el = $("ioStatSummary");
+          if (el) el.textContent = `1PLC 高电平 ${countOn(state.plcIo.plc1)}/${totalPts(state.plcIo.plc1)} · 2PLC 高电平 ${countOn(state.plcIo.plc2)}/${totalPts(state.plcIo.plc2)}`;
+        };
         const openIo = () => {
-          openModal({ title: "IO传感器状态 (IOState · 图 69)", cls: "wide", bodyHtml: renderIoHtml(), footHtml: `<button class="btn primary" id="ioOk">关闭</button>` });
+          openModal({
+            title: "IO传感器状态 (IOState · 1PLC 80点 / 2PLC 32点)",
+            cls: "xxl",
+            bodyHtml: renderIoHtml(),
+            footHtml: `
+              <button class="btn" id="ioClearAll">全部置低</button>
+              <button class="btn" id="ioResetDef">恢复默认电平</button>
+              <button class="btn primary" id="ioOk">关闭</button>
+            `,
+          });
           $("ioOk").onclick = closeModal;
+          $("ioClearAll").onclick = () => {
+            state.plcIo.plc1.forEach((col) => col.forEach((p) => { p.on = false; }));
+            state.plcIo.plc2.forEach((col) => col.forEach((p) => { p.on = false; }));
+            openIo();
+            toast("已将 1PLC / 2PLC 全部 112 个 IO 点位置低");
+          };
+          $("ioResetDef").onclick = () => {
+            if (window.__V1_PLC_IO__) {
+              state.plcIo.plc1 = window.__V1_PLC_IO__.plc1.map((col) => col.map(([id, name, on]) => ({ id, name, on: !!on })));
+              state.plcIo.plc2 = window.__V1_PLC_IO__.plc2.map((col) => col.map(([id, name, on]) => ({ id, name, on: !!on })));
+            }
+            openIo();
+            toast("已恢复默认 PLC IO 电平状态");
+          };
           $("modalBody").querySelectorAll("[data-io]").forEach((el) => {
-            el.onclick = () => { const [g, idx] = el.dataset.io.split(":"); state.plcIo[g][Number(idx)].on = !state.plcIo[g][Number(idx)].on; openIo(); };
+            el.onclick = () => {
+              const [g, ci, ri] = el.dataset.io.split(":");
+              const pt = state.plcIo[g][Number(ci)][Number(ri)];
+              pt.on = !pt.on;
+              el.classList.toggle("is-high", pt.on);
+              const led = el.querySelector(".io-led");
+              if (led) {
+                led.classList.toggle("high", pt.on);
+                led.classList.toggle("low", !pt.on);
+              }
+              updateSummary();
+            };
           });
         };
         openIo();
@@ -4049,13 +4210,47 @@
       };
       window.__mdToast = (m) => toast("手动调试：" + m);
 
-      // AdvancedSetup handlers
-      $("advSearch").oninput = renderAdvancedTable;
+      // AdvancedSetup handlers (event delegation + debounced search over 849 DB rows)
+      let advSearchTimer = null;
+      $("advSearch").oninput = () => {
+        clearTimeout(advSearchTimer);
+        advSearchTimer = setTimeout(renderAdvancedTable, 120);
+      };
       $("btnAdvSearch").onclick = renderAdvancedTable;
       $("btnAdvReset").onclick = () => { $("advSearch").value = ""; renderAdvancedTable(); };
-      $("btnAdvBackup").onclick = () => toast("已模拟备份 SystemSetting 参数至 JSON");
-      $("btnAdvRestore").onclick = () => toast("已模拟恢复系统参数备份");
-      $("btnAdvSave").onclick = () => toast("系统参数已保存并重新加载");
+      $("advTableBody").addEventListener("change", (e) => {
+        const inp = e.target;
+        if (!inp || !inp.dataset || !inp.dataset.advk) return;
+        const p = state.advancedParams.find((x) => x.key === inp.dataset.advk);
+        if (!p) return;
+        p.val = inp.value.trim();
+        if (p.key === "Layout" || p.key === "MainLayout") applyLayout(Number(p.val));
+        if (p.key === "LengthUnit") {
+          state.unit = p.val === "1" ? "yd" : "m";
+          if ($("spUnitSelect")) $("spUnitSelect").value = state.unit;
+          applyLangAndUnit();
+        }
+        if (p.key === "CurrentLanguage") {
+          state.lang = p.val.toLowerCase().startsWith("zh") ? "zh" : "en";
+          if ($("spLangSelect")) $("spLangSelect").value = state.lang;
+          applyLangAndUnit();
+        }
+        toast(`已修改参数 ${p.key} = ${p.val}`);
+      });
+      $("btnAdvBackup").onclick = () => {
+        state.advancedBackup = state.advancedParams.map((p) => ({ ...p }));
+        toast(`已备份当前 ${state.advancedBackup.length} 条系统参数快照`);
+      };
+      $("btnAdvRestore").onclick = () => {
+        if (!state.advancedBackup) {
+          toast("尚无本地备份快照，请先点击“备份”");
+          return;
+        }
+        state.advancedParams = state.advancedBackup.map((p) => ({ ...p }));
+        renderAdvancedTable();
+        toast(`已恢复 ${state.advancedParams.length} 条系统参数备份`);
+      };
+      $("btnAdvSave").onclick = () => toast(`已保存全部 ${state.advancedParams.length} 条 sys_SetValue 参数`);
 
       // Shortcuts & Modal OK fallback
       document.addEventListener("click", (e) => {
