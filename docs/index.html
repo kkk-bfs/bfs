@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bullmer 验布机软件 · 使用说明与在线测试</title>
-  <meta name="description" content="Bullmer 验布机软件官方静态站：使用说明、在线 UI 测试、更新日志与安装包下载。" />
+  <title>Bullmer 智能验布机软件 · 功能说明与在线体验</title>
+  <meta name="description" content="Bullmer 智能验布机软件（v1.26.1230）：AI 疵点检测、V1/V3 双主界面、PLC/贴标/灯带闭环、25+ 设备调试面板、帮助文档与在线模拟体验。" />
   <meta name="theme-color" content="#0b0e12" />
   <style>
     :root {
@@ -13,6 +13,7 @@
       --bg-2: #0e121a;
       --bg-3: #090b0f;
       --ink: #c9d0dc;
+      --ink-strong: #edf2f8;
       --muted: #8b93a7;
       --line: rgba(201, 208, 220, 0.12);
       --line-strong: rgba(201, 208, 220, 0.22);
@@ -20,16 +21,17 @@
       --ghost: rgba(201, 208, 220, 0.06);
       --cta: #5b8cff;
       --cta-hover: #7aa1ff;
-      --cta-soft: rgba(91, 140, 255, 0.18);
+      --cta-soft: rgba(91, 140, 255, 0.16);
       --ok: #3ddc97;
+      --ok-soft: rgba(61, 220, 151, 0.14);
       --warn: #e0b84a;
       --bad: #e85a5c;
       --accent: #5b8cff;
       --font: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
       --display: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
       --font-mono: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
-      --radius: 8px;
-      --max: 1120px;
+      --radius: 10px;
+      --max: 1180px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -45,6 +47,14 @@
     }
     a { color: inherit; text-decoration: none; }
     button { font: inherit; cursor: pointer; border: 0; background: none; color: inherit; }
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(91, 140, 255, 0.12);
+      color: #93b5ff;
+    }
 
     .grid-bg {
       position: fixed;
@@ -52,10 +62,10 @@
       pointer-events: none;
       z-index: 0;
       background-image:
-        linear-gradient(rgba(201,208,220,0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(201,208,220,0.04) 1px, transparent 1px);
+        linear-gradient(rgba(201,208,220,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(201,208,220,0.035) 1px, transparent 1px);
       background-size: 72px 72px;
-      mask-image: radial-gradient(ellipse 70% 60% at 50% 20%, #000 20%, transparent 75%);
+      mask-image: radial-gradient(ellipse 75% 60% at 50% 15%, #000 20%, transparent 78%);
     }
 
     .wrap {
@@ -71,7 +81,7 @@
       top: 0;
       z-index: 50;
       backdrop-filter: blur(14px);
-      background: rgba(14, 18, 26, 0.88);
+      background: rgba(11, 14, 18, 0.86);
       border-bottom: 1px solid transparent;
       transition: border-color 200ms ease;
     }
@@ -80,7 +90,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 20px;
+      gap: 16px;
       min-height: 64px;
     }
     .brand {
@@ -90,15 +100,14 @@
       font-family: var(--display);
       font-weight: 700;
       font-size: 17px;
-      letter-spacing: 0;
-      color: #e8edf5;
+      color: var(--ink-strong);
+      flex: none;
     }
     .brand-mark {
       width: 28px;
       height: 28px;
       border-radius: 8px;
-      background:
-        conic-gradient(from 210deg, #5b8cff, #3ddc97, #e0b84a, #5b8cff);
+      background: conic-gradient(from 210deg, #5b8cff, #3ddc97, #e0b84a, #5b8cff);
       position: relative;
     }
     .brand-mark::after {
@@ -111,28 +120,29 @@
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       flex-wrap: wrap;
     }
     .nav-links a {
-      padding: 8px 12px;
+      padding: 7px 11px;
       border-radius: 8px;
       color: var(--muted);
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 500;
       transition: color 160ms ease, background 160ms ease;
     }
-    .nav-links a:hover { color: var(--ink); background: var(--ghost); }
+    .nav-links a:hover { color: var(--ink-strong); background: var(--ghost); }
     .nav-cta {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 9px 16px;
+      gap: 7px;
+      padding: 8px 15px;
       border-radius: 8px;
       background: var(--cta);
       color: #fff;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 600;
+      flex: none;
       transition: background 160ms ease, transform 160ms ease;
     }
     .nav-cta:hover { background: var(--cta-hover); }
@@ -147,15 +157,10 @@
       justify-content: center;
     }
 
-    /* hero — one composition */
+    /* hero */
     .hero {
-      min-height: calc(100vh - 64px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      padding: 52px 0 64px;
       text-align: center;
-      padding: 48px 0 72px;
     }
     .badge {
       display: inline-flex;
@@ -163,73 +168,50 @@
       gap: 8px;
       padding: 6px 14px;
       border-radius: 999px;
-      border: 1px solid var(--ghost-border-strong, var(--line-strong));
+      border: 1px solid var(--line-strong);
       background: rgba(14, 18, 26, 0.85);
-      color: var(--muted);
+      color: var(--ink);
       font-size: 13px;
       font-weight: 500;
-      margin-bottom: 28px;
+      margin-bottom: 20px;
     }
     .badge i {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--ok);
-      box-shadow: 0 0 0 3px rgba(94,207,138,0.2);
-    }
-    .hero-mark {
-      width: 72px;
-      height: 72px;
-      margin: 0 auto 18px;
-      border-radius: 16px;
-      background:
-        conic-gradient(from 210deg, #5b8cff, #3ddc97, #e0b84a, #5b8cff);
-      position: relative;
-      animation: spin 18s linear infinite;
-    }
-    .hero-mark::after {
-      content: "";
-      position: absolute;
-      inset: 14px;
-      border-radius: 10px;
-      background: var(--bg);
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) {
-      .hero-mark { animation: none; }
-      html { scroll-behavior: auto; }
+      box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.2);
     }
     .hero h1 {
       font-family: var(--display);
-      font-size: clamp(40px, 7vw, 64px);
-      font-weight: 700;
-      letter-spacing: 0;
-      line-height: 1.1;
-      margin-bottom: 16px;
-      color: #e8edf5;
+      font-size: clamp(34px, 5.6vw, 56px);
+      font-weight: 800;
+      line-height: 1.12;
+      margin-bottom: 14px;
+      color: var(--ink-strong);
+      letter-spacing: -0.02em;
     }
     .hero .lead {
-      max-width: 560px;
-      margin: 0 auto 28px;
+      max-width: 740px;
+      margin: 0 auto 24px;
       color: var(--muted);
-      font-size: clamp(16px, 2.2vw, 19px);
-      font-weight: 400;
+      font-size: clamp(15px, 2vw, 18px);
     }
     .pills {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 10px;
-      margin-bottom: 36px;
+      gap: 8px;
+      margin-bottom: 28px;
     }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
+      gap: 7px;
+      padding: 7px 12px;
       border-radius: 6px;
       border: 1px solid rgba(201, 208, 220, 0.16);
-      background: rgba(201, 208, 220, 0.06);
+      background: rgba(201, 208, 220, 0.05);
       color: var(--ink);
       font-size: 13px;
       font-weight: 600;
@@ -239,66 +221,120 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 12px;
-      margin-bottom: 18px;
+      gap: 10px;
+      margin-bottom: 14px;
     }
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 10px;
-      min-height: 44px;
-      padding: 10px 20px;
+      gap: 8px;
+      min-height: 42px;
+      padding: 9px 18px;
       border-radius: 8px;
-      font-size: 15px;
+      font-size: 14.5px;
       font-weight: 600;
       transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
     }
     .btn:active { transform: scale(0.98); }
-    .btn-primary {
-      background: var(--cta);
-      color: #fff;
-    }
+    .btn-primary { background: var(--cta); color: #fff; }
     .btn-primary:hover { background: var(--cta-hover); }
-    .btn-ghost {
-      border: 1px solid var(--line-strong);
-      background: transparent;
-      color: var(--ink);
+    .btn-ghost { border: 1px solid var(--line-strong); background: rgba(14,18,26,0.65); color: var(--ink-strong); }
+    .btn-ghost:hover { background: var(--ghost); border-color: rgba(91, 140, 255, 0.5); }
+    .btn-sm { min-height: 34px; padding: 6px 12px; font-size: 13px; }
+    .hero-meta { color: var(--muted); font-size: 13px; margin-bottom: 34px; }
+
+    /* Hero live screenshot switcher */
+    .hero-stage {
+      max-width: 1040px;
+      margin: 0 auto;
+      border-radius: 14px;
+      border: 1px solid var(--panel-border);
+      background: rgba(14, 18, 26, 0.9);
+      overflow: hidden;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.5);
     }
-    .btn-ghost:hover { background: var(--ghost); }
-    .hero-meta {
-      color: rgba(139, 147, 167, 0.9);
+    .stage-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: rgba(9, 11, 15, 0.9);
+      border-bottom: 1px solid var(--line);
+    }
+    .stage-tabs { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .stage-tab {
+      padding: 6px 12px;
+      border-radius: 6px;
       font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid transparent;
+      transition: all 140ms ease;
     }
+    .stage-tab:hover { color: var(--ink-strong); background: var(--ghost); }
+    .stage-tab.active {
+      background: var(--cta-soft);
+      color: #9dc0ff;
+      border-color: rgba(91, 140, 255, 0.45);
+    }
+    .stage-actions { display: inline-flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); }
+    .stage-img-wrap {
+      position: relative;
+      background: #07090d;
+      cursor: zoom-in;
+      overflow: hidden;
+    }
+    .stage-img-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      transition: transform 240ms ease;
+    }
+    .stage-img-wrap:hover img { transform: scale(1.008); }
+    .stage-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      text-align: left;
+    }
+    .stage-caption strong { color: var(--ink-strong); }
 
     /* sections */
-    section { padding: 88px 0; }
+    section { padding: 76px 0; }
     .section-dark { background: var(--bg-2); }
     .section-darker { background: var(--bg-3); }
     .section-head {
       text-align: center;
-      max-width: 640px;
-      margin: 0 auto 48px;
+      max-width: 720px;
+      margin: 0 auto 42px;
     }
     .section-head h2 {
       font-family: var(--display);
-      font-size: clamp(28px, 4vw, 36px);
+      font-size: clamp(26px, 3.6vw, 34px);
       font-weight: 700;
-      letter-spacing: 0;
-      margin-bottom: 12px;
-      color: #e8edf5;
+      margin-bottom: 10px;
+      color: var(--ink-strong);
     }
-    .section-head p { color: var(--muted); font-size: 16px; }
+    .section-head p { color: var(--muted); font-size: 15.5px; }
 
     .stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      margin-top: 40px;
+      gap: 14px;
+      margin-top: 32px;
     }
     .stat {
       text-align: center;
-      padding: 20px 12px;
+      padding: 18px 12px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--ghost);
@@ -306,9 +342,10 @@
     .stat strong {
       display: block;
       font-family: var(--display);
-      font-size: 28px;
-      font-weight: 700;
-      margin-bottom: 4px;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink-strong);
+      margin-bottom: 2px;
     }
     .stat span { color: var(--muted); font-size: 13px; }
 
@@ -318,176 +355,233 @@
       gap: 16px;
     }
     .feature {
-      padding: 24px;
+      padding: 22px;
       border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      background: rgba(14, 18, 26, 0.72);
-      transition: border-color 180ms ease, background 180ms ease;
+      border-radius: var(--radius);
+      background: rgba(14, 18, 26, 0.78);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 180ms ease, transform 180ms ease;
     }
     .feature:hover {
-      border-color: rgba(91, 140, 255, 0.45);
-      background: var(--cta-soft);
+      border-color: rgba(91, 140, 255, 0.5);
+      transform: translateY(-2px);
     }
+    .feature-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .feature-icon {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 8px;
       display: grid;
       place-items: center;
       background: var(--cta-soft);
       color: var(--accent);
-      margin-bottom: 16px;
     }
-    .feature-icon svg { width: 20px; height: 20px; }
-    .feature h3 {
-      font-size: 17px;
-      font-weight: 700;
-      margin-bottom: 8px;
+    .feature-icon svg { width: 19px; height: 19px; }
+    .feature-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      color: var(--muted);
     }
-    .feature p { color: var(--muted); font-size: 14px; }
+    .feature h3 { font-size: 16.5px; font-weight: 700; color: var(--ink-strong); }
+    .feature p { color: var(--muted); font-size: 13.8px; }
 
-    .steps {
+    /* Screenshot gallery */
+    .shot-grid {
       display: grid;
-      gap: 14px;
-      max-width: 760px;
-      margin: 0 auto;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
     }
-    .step {
-      display: grid;
-      grid-template-columns: 48px 1fr;
-      gap: 16px;
-      align-items: start;
-      padding: 20px 22px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(14, 18, 26, 0.72);
-      text-align: left;
+    .shot-card {
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      background: rgba(14, 18, 26, 0.85);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 180ms ease, transform 180ms ease;
     }
-    .step-num {
-      width: 48px;
-      height: 48px;
-      border-radius: 8px;
-      display: grid;
-      place-items: center;
-      font-family: var(--display);
-      font-weight: 700;
-      font-size: 18px;
-      background: var(--cta-soft);
-      color: var(--accent);
+    .shot-card:hover {
+      border-color: rgba(91, 140, 255, 0.5);
+      transform: translateY(-2px);
     }
-    .step h3 { font-size: 16px; margin-bottom: 4px; }
-    .step p { color: var(--muted); font-size: 14px; }
+    .shot-thumb {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: #070a0f;
+      overflow: hidden;
+      cursor: zoom-in;
+      border-bottom: 1px solid var(--line);
+    }
+    .shot-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 240ms ease;
+    }
+    .shot-thumb:hover img { transform: scale(1.02); }
+    .shot-badge {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: rgba(9, 11, 15, 0.84);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-strong);
+      font-size: 11.5px;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+    }
+    .shot-zoom-tip {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(9, 11, 15, 0.78);
+      color: var(--ink);
+      font-size: 11px;
+      opacity: 0;
+      transition: opacity 160ms ease;
+    }
+    .shot-thumb:hover .shot-zoom-tip { opacity: 1; }
+    .shot-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+    .shot-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .shot-head h3 { font-size: 16px; font-weight: 700; color: var(--ink-strong); }
+    .shot-link { font-size: 12.5px; font-weight: 600; color: var(--accent); white-space: nowrap; }
+    .shot-link:hover { text-decoration: underline; }
+    .shot-body p { color: var(--muted); font-size: 13.5px; }
 
+    /* Online test cards */
     .test-panel {
       display: grid;
       grid-template-columns: 1.15fr 0.85fr;
       gap: 24px;
-      align-items: stretch;
+      align-items: center;
+      padding: 20px;
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      background: rgba(14, 18, 26, 0.78);
     }
-    .test-preview {
-      position: relative;
-      min-height: 320px;
-      border-radius: 18px;
+    .test-panel + .test-panel { margin-top: 18px; }
+    .test-media {
+      border-radius: 10px;
       border: 1px solid var(--line-strong);
       overflow: hidden;
-      background:
-        linear-gradient(180deg, rgba(11,14,18,0.2), rgba(11,14,18,0.65)),
-        repeating-linear-gradient(90deg, #1b1f28 0 18px, #151922 18px 36px);
-      box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+      background: #070a0f;
+      cursor: zoom-in;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
     }
-    .test-preview::before {
-      content: "SpaceX Ops · UI V3";
-      position: absolute;
-      left: 16px;
-      top: 14px;
-      z-index: 2;
-      font-size: 12px;
-      color: rgba(201,208,220,0.7);
-      letter-spacing: 0.04em;
-    }
-    .test-preview .hud {
-      position: absolute;
-      inset: 48px 18px 18px;
-      border: 1px dashed rgba(201,208,220,0.18);
-      border-radius: 10px;
-    }
-    .test-preview .chip {
-      position: absolute;
-      height: 28px;
-      border-radius: 6px;
-      background: rgba(14,18,26,0.85);
-      border: 1px solid rgba(201,208,220,0.16);
-    }
+    .test-media img { width: 100%; height: auto; display: block; }
     .test-copy {
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 16px;
-      padding: 8px 4px;
+      gap: 12px;
+      padding: 4px;
     }
     .test-copy h3 {
       font-family: var(--display);
-      font-size: 28px;
+      font-size: 24px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      color: var(--ink-strong);
     }
-    .test-copy p { color: var(--muted); }
+    .test-copy p { color: var(--muted); font-size: 14.5px; }
     .test-copy ul {
       list-style: none;
       display: grid;
-      gap: 10px;
-      margin: 4px 0 8px;
+      gap: 8px;
+      margin: 2px 0 6px;
     }
     .test-copy li {
       display: flex;
-      gap: 10px;
+      gap: 9px;
       align-items: flex-start;
       color: var(--ink);
-      font-size: 14px;
+      font-size: 13.8px;
     }
-    .test-copy li svg {
-      width: 16px;
-      height: 16px;
-      color: var(--ok);
-      margin-top: 3px;
-      flex-shrink: 0;
+    .test-copy li svg { width: 15px; height: 15px; color: var(--ok); margin-top: 4px; flex-shrink: 0; }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
     }
+    .step {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      gap: 14px;
+      align-items: start;
+      padding: 18px 20px;
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      background: rgba(14, 18, 26, 0.72);
+      text-align: left;
+    }
+    .step-num {
+      width: 44px;
+      height: 44px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 17px;
+      background: var(--cta-soft);
+      color: var(--accent);
+    }
+    .step h3 { font-size: 15.5px; color: var(--ink-strong); margin-bottom: 4px; }
+    .step p { color: var(--muted); font-size: 13.8px; }
 
     .guide-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
     }
     .guide-item {
-      display: block;
-      padding: 24px;
-      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      border-radius: var(--radius);
       border: 1px solid var(--panel-border);
-      background: rgba(14, 18, 26, 0.72);
+      background: rgba(14, 18, 26, 0.75);
       transition: border-color 160ms ease, transform 160ms ease;
     }
     .guide-item:hover {
-      border-color: rgba(91, 140, 255, 0.45);
+      border-color: rgba(91, 140, 255, 0.5);
       transform: translateY(-2px);
     }
     .guide-item .kicker {
       color: var(--accent);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-    .guide-item h3 { font-size: 18px; margin-bottom: 8px; }
-    .guide-item p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
-    .guide-item .more {
-      color: var(--accent);
-      font-size: 14px;
-      font-weight: 600;
-    }
+    .guide-item h3 { font-size: 16.5px; color: var(--ink-strong); margin-bottom: 8px; }
+    .guide-item p { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; flex: 1; }
+    .guide-item .more { color: var(--accent); font-size: 13.5px; font-weight: 600; }
 
     .changelog {
-      max-width: 760px;
+      max-width: 860px;
       margin: 0 auto;
       display: grid;
       gap: 12px;
@@ -495,8 +589,8 @@
     .log {
       padding: 18px 20px;
       border: 1px solid var(--panel-border);
-      border-radius: 8px;
-      background: rgba(14, 18, 26, 0.72);
+      border-radius: var(--radius);
+      background: rgba(14, 18, 26, 0.78);
       text-align: left;
     }
     .log-top {
@@ -504,33 +598,26 @@
       align-items: baseline;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 8px;
+      margin-bottom: 6px;
     }
-    .log-top strong { font-size: 15px; }
-    .log-top span { color: var(--muted); font-size: 13px; }
-    .log p { color: var(--muted); font-size: 14px; }
+    .log-top strong { font-size: 15px; color: var(--ink-strong); font-family: var(--font-mono); }
+    .log-top span { color: var(--muted); font-size: 12.5px; }
+    .log p { color: var(--muted); font-size: 13.8px; }
 
     .final-cta {
       text-align: center;
-      padding: 72px 24px;
+      padding: 60px 24px;
       border: 1px solid var(--panel-border);
-      border-radius: 12px;
+      border-radius: 14px;
       background:
         radial-gradient(ellipse 60% 80% at 50% 0%, rgba(91, 140, 255, 0.18), transparent 70%),
-        rgba(14, 18, 26, 0.72);
+        rgba(14, 18, 26, 0.78);
     }
-    .final-cta h2 {
-      font-family: var(--display);
-      font-size: clamp(26px, 4vw, 36px);
-      margin-bottom: 12px;
-    }
-    .final-cta p {
-      color: var(--muted);
-      margin-bottom: 24px;
-    }
+    .final-cta h2 { font-family: var(--display); font-size: clamp(24px, 3.6vw, 34px); color: var(--ink-strong); margin-bottom: 10px; }
+    .final-cta p { color: var(--muted); margin-bottom: 22px; }
 
     footer {
-      padding: 40px 0 56px;
+      padding: 36px 0 48px;
       border-top: 1px solid var(--line);
       color: var(--muted);
       font-size: 13px;
@@ -543,11 +630,60 @@
       align-items: center;
     }
     .footer-links { display: flex; gap: 16px; flex-wrap: wrap; }
-    .footer-links a:hover { color: var(--ink); }
+    .footer-links a:hover { color: var(--ink-strong); }
 
-    @media (max-width: 900px) {
-      .stats, .feature-grid, .test-panel, .guide-grid { grid-template-columns: 1fr 1fr; }
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(5, 7, 11, 0.88);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-box {
+      max-width: min(1360px, 100%);
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      background: #0e121a;
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.65);
+    }
+    .lightbox-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-strong);
+    }
+    .lightbox-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      font-size: 18px;
+      line-height: 1;
+      color: var(--ink-strong);
+    }
+    .lightbox-close:hover { background: var(--bad); border-color: transparent; }
+    .lightbox-body { overflow: auto; background: #07090d; }
+    .lightbox-body img { display: block; max-width: 100%; max-height: calc(92vh - 54px); height: auto; margin: 0 auto; }
+
+    @media (max-width: 980px) {
+      .feature-grid, .guide-grid { grid-template-columns: repeat(2, 1fr); }
       .test-panel { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
     }
     @media (max-width: 720px) {
       .nav-links, .nav-cta { display: none; }
@@ -559,13 +695,13 @@
         top: 64px;
         flex-direction: column;
         padding: 12px;
-        border-radius: 14px;
+        border-radius: 12px;
         background: #12161e;
         border: 1px solid var(--line);
       }
       .menu-btn { display: inline-flex; }
-      .stats, .feature-grid, .guide-grid { grid-template-columns: 1fr; }
-      .hero { min-height: auto; padding-top: 56px; }
+      .feature-grid, .shot-grid, .steps, .guide-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 36px; }
     }
   </style>
 </head>
@@ -580,15 +716,17 @@
       </a>
       <nav class="nav-links" id="navLinks" aria-label="主导航">
         <a href="#home">首页</a>
-        <a href="./guide.html">使用说明</a>
-        <a href="./spacex-main.html">V3 在线测试</a>
-        <a href="./v1-main.html">V1 在线测试</a>
+        <a href="#features">软件功能</a>
+        <a href="#screenshots">界面截图</a>
+        <a href="#online">在线测试</a>
+        <a href="./v1-debug.html">调试面板</a>
+        <a href="./v1-help.html">帮助中心</a>
         <a href="#changelog">更新日志</a>
         <a href="https://github.com/kkk-bfs/bfs/releases" target="_blank" rel="noopener">安装包</a>
       </nav>
-      <a class="nav-cta" href="./spacex-main.html">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-        在线测试
+      <a class="nav-cta" href="./v1-main.html">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        V1 在线模拟
       </a>
       <button class="menu-btn" id="menuBtn" type="button" aria-label="打开菜单" aria-expanded="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -597,269 +735,501 @@
   </header>
 
   <main>
+    <!-- ==================== HERO ==================== -->
     <section class="hero wrap" id="home">
-      <div class="badge"><i></i> v1.26.1123 · 正式可用</div>
-      <div class="hero-mark" aria-hidden="true"></div>
-      <h1>Bullmer 验布机</h1>
-      <p class="lead">使用说明与在线测试入口。快速了解开检流程，并在浏览器中预览 CustomUIV3 实时检测界面。</p>
-      <div class="pills" aria-label="产品特性">
+      <div class="badge"><i></i> v1.26.1230.090900 · 全功能在线模拟与文档站</div>
+      <h1>Bullmer 智能验布机软件</h1>
+      <p class="lead">覆盖单线、双面、分时频闪与面阵拼接全系列机型；集 AI 实时疵点检测、PLC 与灯带贴标联动、色差与幅宽测量、四分制报告、多厂 ERP 对接与 25+ 设备 Web 调试中心于一体。</p>
+      <div class="pills" aria-label="核心能力">
         <span class="pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-          AI 疵点检测
+          AI 疵点检测 (YOLO / TRT)
         </span>
         <span class="pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-          实时贴标联动
+          V1 / V3 双主界面
         </span>
         <span class="pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-          多机型适配
+          PLC / 贴标 / 灯带闭环
         </span>
         <span class="pill">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-          中英越葡德
+          25+ 设备调试面板
+        </span>
+        <span class="pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+          中 / 英 / 越 / 葡 / 德
         </span>
       </div>
       <div class="cta-row">
-        <a class="btn btn-primary" href="./guide.html">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-          使用说明
+        <a class="btn btn-primary" href="./v1-main.html">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          进入 V1 在线测试
         </a>
-        <a class="btn btn-ghost" href="./spacex-main.html">在线测试 V3 →</a>
-        <a class="btn btn-ghost" href="./v1-main.html">在线测试 V1 →</a>
+        <a class="btn btn-ghost" href="./spacex-main.html">进入 V3 在线测试 →</a>
+        <a class="btn btn-ghost" href="./v1-debug.html">设备调试面板</a>
+        <a class="btn btn-ghost" href="./v1-help.html">功能帮助中心</a>
       </div>
-      <p class="hero-meta">Windows 10/11 x64 · Qt 桌面端 · 浏览器可预览 UI V1 / V3</p>
+      <p class="hero-meta">Windows 10/11 x64 · Qt + CEF 桌面端 · 浏览器免安装即可体验全部界面与参数配置</p>
+
+      <!-- Hero Interactive Screenshot Switcher -->
+      <div class="hero-stage">
+        <div class="stage-bar">
+          <div class="stage-tabs" role="tablist" aria-label="界面预览切换">
+            <button type="button" class="stage-tab active" data-stage="v1">CustomUI V1 主界面</button>
+            <button type="button" class="stage-tab" data-stage="v3">CustomUIV3 任务台</button>
+            <button type="button" class="stage-tab" data-stage="debug">设备调试中心</button>
+            <button type="button" class="stage-tab" data-stage="help">帮助与参数中心</button>
+          </div>
+          <div class="stage-actions">
+            <span>点击图片可放大查看</span>
+            <a class="btn btn-ghost btn-sm" id="stageOpenBtn" href="./v1-main.html">在线体验 →</a>
+          </div>
+        </div>
+        <div class="stage-img-wrap" id="heroStageWrap">
+          <img id="heroStageImg" src="./assets/screenshots/v1-realtime.png" alt="CustomUI V1 实时检测主界面截图" />
+        </div>
+        <div class="stage-caption">
+          <div><strong id="heroStageTitle">CustomUI V1 实时检测主界面</strong> · <span id="heroStageDesc">9 项侧边导航（Ctrl+1~9）、实时布面条带、疵点分布图、疵点列表缩略图与实时状态操作面板。</span></div>
+        </div>
+      </div>
     </section>
 
-    <section class="section-dark" id="why">
+    <!-- ==================== SOFTWARE FEATURES ==================== -->
+    <section class="section-dark" id="features">
       <div class="wrap">
         <div class="section-head">
-          <h2>为什么选择 Bullmer</h2>
-          <p>面向现场验布班组：稳定开检、清晰 HUD、可配置贴标与 ERP 对接。</p>
+          <h2>核心软件功能架构</h2>
+          <p>严格对应当前生产代码实现，覆盖从开机建单、高速视觉检测、外设联动到报表导出与现场诊断的全链路。</p>
         </div>
         <div class="feature-grid">
           <article class="feature">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+              </div>
+              <span class="feature-tag">CustomUI / V3</span>
             </div>
-            <h3>任务台式主界面</h3>
-            <p>CustomUIV3 以布面为舞台，顶底 HUD 叠层显示；全屏极简模式适合长班次盯屏。</p>
+            <h3>V1 + V3 双主界面体系</h3>
+            <p>V1 提供 9 大页面、<code>Ctrl+1~9</code> 快捷键、<code>MainLayout 0/1/2</code> 单/双面布局与黑/白/灰三主题；V3 以布面为全屏舞台，提供 SpaceX 风格顶底 HUD 与图层控制条。</p>
           </article>
+
           <article class="feature">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="12" rx="2"/><circle cx="12" cy="13" r="3"/><path d="M7 7l1.5-3h7L17 7"/></svg>
+              </div>
+              <span class="feature-tag">多机型 / 多相机</span>
             </div>
-            <h3>检测与贴标闭环</h3>
-            <p>相机采图 → 模型推理 → 疵点入库 → PLC/灯带贴标，支持不停机与复核流程。</p>
+            <h3>全系列机型与相机适配</h3>
+            <p>支持单线（<code>bfsmV1</code>）、分时频闪（<code>V1Sp</code>）、恒田双线（<code>Dual2</code>）、双面及面阵拼接（<code>AreaV2</code>）；艾科 IKap 运行时自动切换多版本 SDK，兼容海康二代与 DALSA，支持单路旋转/裁剪/热重排。</p>
           </article>
+
           <article class="feature">
-            <div class="feature-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h10M4 17h7"/><path d="M15 14l5 3-5 3v-6z"/></svg>
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>
+              </div>
+              <span class="feature-tag">AI + 自动调光</span>
             </div>
-            <h3>工厂可落地</h3>
-            <p>多厂 ERP 接口、报告导出、帮助页参数与增量安装包，便于现场迭代升级。</p>
+            <h3>高速检测与光源曝光闭环</h3>
+            <p>内置 YOLO v8.1 / TensorRT 多模型推理、大破洞跨图合并与停机痕过滤；支持 PI / 二分 / 曝光辅助自动调光及面阵 LED 常亮灯（<code>VW148</code>）统一通道管理。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l2.6 5.3L20 9.1l-4 3.9.9 5.5L12 16l-4.9 2.5L8 13l-4-3.9 5.4-.8z"/></svg>
+              </div>
+              <span class="feature-tag">10 布料 · 18 疵点</span>
+            </div>
+            <h3>多布种疵点库与权限管控</h3>
+            <p>按布料方案独立设置 18 项疵点开关、百分比精度、X/Y 尺寸区间与自动贴标；支持五语独立自定义疵点名称、同名 <code>DefectID</code> 区分、技术员密码解锁及历史 50 条分布详情滑块。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><circle cx="7" cy="7" r="1.5"/></svg>
+              </div>
+              <span class="feature-tag">贴标 · 灯带 · 打印</span>
+            </div>
+            <h3>停机/不停机贴标与灯带联动</h3>
+            <p>支持停机贴标、不停机贴标（联动基恩士 SR-X 读码复核）、大疵点多点间隔贴标与布边贴标；同步控制独立灯带 1/2（STM32）定位指示及 ESC / ZPL 热敏二维码打印。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+              </div>
+              <span class="feature-tag">色差 · 幅宽 · 触摸板</span>
+            </div>
+            <h3>全外设测量与人工交互</h3>
+            <p>对接林上 USB HID / 蓝牙 BLE 测色仪实现标准色比对与定点停机测色差（CIEDE2000 / CMC）；支持视觉/传感器实时幅宽、工业触摸板净幅宽与框选增删疵点、串口称重与克重计算。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14"/><path d="M8 17v-5M12 17V9M16 17v-3"/></svg>
+              </div>
+              <span class="feature-tag">报表 · 缸报告 · ERP</span>
+            </div>
+            <h3>四分制质检报告与 ERP 对接</h3>
+            <p>支持美标/国标/灵图/自定义四分制扣分与合格判定、缸报告汇总、运行效率统计及 PDF/XLS/CSV 定时自动导出；提供可扩展 REST/SOAP 工厂 ERP 上传接口与定时备份。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="6" width="16" height="12" rx="2"/><path d="M8 10h2M14 10h2M8 14h8"/></svg>
+              </div>
+              <span class="feature-tag">PLC · 25+ 调试页</span>
+            </div>
+            <h3>PLC 调试与 Web 硬件诊断中心</h3>
+            <p>原生 PLC 调试页覆盖实时状态、张力/速度设定、贴标测试、1PLC（80 点）+ 2PLC（32 点）IO 监控及 5 组系统参数；一键弹出 Web 调试中心，集成 9 大分组与 25 个真实设备调试页。</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-top">
+              <div class="feature-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </div>
+              <span class="feature-tag">853 参数 · 56 章节</span>
+            </div>
+            <h3>高级参数库与交互式帮助中心</h3>
+            <p>集中管理 <code>sys_SetValue</code> 全部 853 项系统参数（搜索、修改、备份/恢复）；内置 <code>newhelp.html</code> 56 个功能章节，支持查阅说明的同时直接在线读写参数并即时生效。</p>
           </article>
         </div>
-        <div class="stats" aria-label="能力概览">
-          <div class="stat"><strong>V3</strong><span>SpaceX Ops UI</span></div>
-          <div class="stat"><strong>5+</strong><span>界面语言</span></div>
-          <div class="stat"><strong>多机型</strong><span>V1 / Sp / Dual…</span></div>
-          <div class="stat"><strong>ERP</strong><span>工厂接口可扩展</span></div>
+
+        <div class="stats" aria-label="系统规模概览">
+          <div class="stat"><strong>9 大页面</strong><span>CustomUI V1 完整模块</span></div>
+          <div class="stat"><strong>25+ 调试页</strong><span>全设备 SCADA 诊断中心</span></div>
+          <div class="stat"><strong>853 项</strong><span>sys_SetValue 数据库参数</span></div>
+          <div class="stat"><strong>112 点 IO</strong><span>1PLC (80) + 2PLC (32)</span></div>
         </div>
       </div>
     </section>
 
+    <!-- ==================== SCREENSHOTS GALLERY ==================== -->
+    <section id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>软件界面截图一览</h2>
+          <p>覆盖主界面、设备调试、PLC IO、相机调校、色差测量、质检报告与帮助中心。点击任意截图可全屏放大查看细节。</p>
+        </div>
+        <div class="shot-grid">
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-realtime.png" data-lightbox-title="CustomUI V1 实时检测主界面">
+              <img src="./assets/screenshots/v1-realtime.png" alt="CustomUI V1 实时检测主界面" loading="lazy" />
+              <span class="shot-badge">主界面 · V1</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>V1 实时检测主界面</h3>
+                <a class="shot-link" href="./v1-main.html">在线体验 →</a>
+              </div>
+              <p>左栏 9 项导航，顶部实时检测布面条带与疵点定位框，中部检验单信息、疵点分布图与带缩略图疵点列表，右侧实时速度/张力/幅宽/摆臂与 4 态启停控制。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v3-spacex.png" data-lightbox-title="CustomUIV3 SpaceX Ops 全屏主界面">
+              <img src="./assets/screenshots/v3-spacex.png" alt="CustomUIV3 SpaceX Ops 全屏主界面" loading="lazy" />
+              <span class="shot-badge">主界面 · V3</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>V3 SpaceX Ops 全屏任务台</h3>
+                <a class="shot-link" href="./spacex-main.html">在线体验 →</a>
+              </div>
+              <p>以实时布面为全屏视觉中心，顶栏展示 PLC/相机/光源/幅宽/报警状态芯片，左右浮层呈现疵点地图与列表，底栏集中布局图层开关、码表与极简盯屏模式。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-debug-machine.png" data-lightbox-title="设备调试中心 · 机型配置">
+              <img src="./assets/screenshots/v1-debug-machine.png" alt="设备调试中心 机型配置" loading="lazy" />
+              <span class="shot-badge">调试中心 · 机型配置</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>设备调试中心（机型配置）</h3>
+                <a class="shot-link" href="./v1-debug.html">打开面板 →</a>
+              </div>
+              <p>由 PLC 调试页「调试面板」一键打开，左侧 9 大分组按当前机型自动筛选 65 项能力入口，右侧提供机型/相机/驱动/运行模式配置与一键填入推荐值。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-debug-plc.png" data-lightbox-title="PLC 实时状态与 112 点 IO 监控">
+              <img src="./assets/screenshots/v1-debug-plc.png" alt="PLC 实时状态与 IO 监控" loading="lazy" />
+              <span class="shot-badge">PLC · 112 点 IO</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>PLC 实时状态与 IO / 报警监控</h3>
+                <a class="shot-link" href="./v1-debug.html?page=plcstatus">打开面板 →</a>
+              </div>
+              <p>1:1 映射 <code>1PLC</code>（5×16 = 80 点：I0.0–I5.7 / Q0.0–Q3.7）与 <code>2PLC</code>（2×16 = 32 点），实时高亮输入输出电平，联动查看 <code>plc_alarm.json</code> 报警详情。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-debug-camera.png" data-lightbox-title="相机调试中心（双面 / 艾科 / 面阵拼接）">
+              <img src="./assets/screenshots/v1-debug-camera.png" alt="相机调试中心" loading="lazy" />
+              <span class="shot-badge">视觉 · 相机调试</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>相机调试与拼接预览中心</h3>
+                <a class="shot-link" href="./v1-debug.html?page=debugcameratypes">打开面板 →</a>
+              </div>
+              <p>覆盖艾科主力、分时频闪、双面/四路、面阵拼接 AreaV2、DALSA 与海康二代相机；支持实时曝光调节、缓存/最新/落盘图预览、Y 偏移对齐与 X 分辨率标定。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-help.png" data-lightbox-title="系统帮助文档与 853 项参数配置中心">
+              <img src="./assets/screenshots/v1-help.png" alt="系统帮助与参数配置中心" loading="lazy" />
+              <span class="shot-badge">帮助 · 56 章节</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>系统帮助与交互式参数中心</h3>
+                <a class="shot-link" href="./v1-help.html">打开帮助 →</a>
+              </div>
+              <p>从主界面标题栏「？」直接打开，覆盖机型初始化、相机、标定、自动调光、疵点合并、贴标、停机策略与 ERP 共 56 节说明，支持阅读时直接修改并保存参数。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-colordiff-measure.png" data-lightbox-title="实机色差手动测量（林上色差仪）">
+              <img src="./assets/screenshots/v1-colordiff-measure.png" alt="实机色差手动测量界面" loading="lazy" />
+              <span class="shot-badge">实机 · 色差测量</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>色差手动测量与标准色比对</h3>
+                <a class="shot-link" href="./v1-main.html">模拟测色 →</a>
+              </div>
+              <p>对接林上 USB HID / 蓝牙 BLE 测色仪，支持按匹长比例（如 10%/50%/90%）自动停机测色，左/中/右三点实时计算 Lab 与 ΔE 并判定合格性。</p>
+            </div>
+          </article>
+
+          <article class="shot-card">
+            <div class="shot-thumb" data-lightbox-src="./assets/screenshots/v1-inspection-report.png" data-lightbox-title="实机检验报告与四分制/色差汇总">
+              <img src="./assets/screenshots/v1-inspection-report.png" alt="实机检验报告界面" loading="lazy" />
+              <span class="shot-badge">实机 · 质检报告</span>
+              <span class="shot-zoom-tip">点击放大</span>
+            </div>
+            <div class="shot-body">
+              <div class="shot-head">
+                <h3>四分制检验报告与汇总图表</h3>
+                <a class="shot-link" href="./v1-main.html">查看模拟记录 →</a>
+              </div>
+              <p>自动汇总每匹布料总长度、有效门幅、克重、四分制扣分、色差标准比对与全幅疵点分布图，支持打印、PDF 导出及定时批量归档至工厂目录或 ERP。</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ONLINE INTERACTIVE TEST ==================== -->
+    <section class="section-darker" id="online">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>免安装在线体验入口</h2>
+          <p>无需安装客户端或连接真机，打开浏览器即可演练完整验布流程、修改数据库参数与体验设备调试页面。</p>
+        </div>
+
+        <div class="test-panel">
+          <div class="test-media" data-lightbox-src="./assets/screenshots/v1-realtime.png" data-lightbox-title="UI V1 在线模拟（CustomUI）">
+            <img src="./assets/screenshots/v1-realtime.png" alt="UI V1 静态模拟预览" loading="lazy" />
+          </div>
+          <div class="test-copy">
+            <h3>UI V1 全功能在线模拟（CustomUI）</h3>
+            <p>1:1 对齐 Qt <code>CustomUI / MainUI</code> 9 大页面、<code>MainLayout 0/1/2</code> 双面布局、黑/白/灰三主题与 CEF 业务弹窗。</p>
+            <ul>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                完整验布闭环：建单、启停、布面滚动、框选新增疵点、三栏疵点编辑、色差与幅宽测量
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                完整真实数据：853 项 <code>sys_SetValue</code> 参数、10 种布料 / 18 项疵点设置、112 点 PLC IO 与 5 组系统参数
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                内置弹窗直达 <code>newhelp.html</code> 帮助中心与 <code>debug.html</code>（25 个真实设备调试页），参数实时联动
+              </li>
+            </ul>
+            <div class="cta-row" style="justify-content:flex-start">
+              <a class="btn btn-primary" href="./v1-main.html">进入 V1 在线测试</a>
+              <a class="btn btn-ghost" href="./v1-debug.html">直接打开调试面板</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="test-panel">
+          <div class="test-media" data-lightbox-src="./assets/screenshots/v3-spacex.png" data-lightbox-title="UI V3 在线预览（CustomUIV3 SpaceX Ops）">
+            <img src="./assets/screenshots/v3-spacex.png" alt="UI V3 静态预览" loading="lazy" />
+          </div>
+          <div class="test-copy">
+            <h3>UI V3 静态预览（SpaceX Ops Console）</h3>
+            <p>对齐 Qt <code>RealTimeDetectionV3</code>：全屏布面舞台、顶底 HUD 遥测芯片、视图图层开关条、极简模式与全套业务弹窗。</p>
+            <ul>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                实时演示布面回放、疵点地图 / 列表图层开关与 FPS / 坐标遥测
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                内置 40+ 同步自 <code>CustomUIV3/web</code> 的系统设置、登录、PLC、光源与停机弹窗
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
+                支持多主题切换与五语种界面文案预览，适合培训与方案展示
+              </li>
+            </ul>
+            <div class="cta-row" style="justify-content:flex-start">
+              <a class="btn btn-primary" href="./spacex-main.html">进入 V3 在线测试</a>
+              <a class="btn btn-ghost" href="./guide.html#ui-v3">V3 界面说明</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== QUICKSTART & GUIDES ==================== -->
     <section id="quickstart">
       <div class="wrap">
         <div class="section-head">
-          <h2>五分钟上手</h2>
-          <p>从安装到开检的最小路径。完整步骤见使用说明。</p>
+          <h2>五分钟上手与文档导航</h2>
+          <p>覆盖班组日常开检步骤，以及面向现场工程师的详细参数手册与设备排障入口。</p>
         </div>
         <div class="steps">
           <div class="step">
             <div class="step-num">1</div>
             <div>
-              <h3>安装与启动</h3>
-              <p>下载 slim 安装包覆盖安装，确认相机 / PLC / 光源驱动正常，以管理员权限启动主程序。</p>
+              <h3>安装与硬件自检</h3>
+              <p>使用 slim 安装包部署后，管理员启动主程序；在 <code>PLC 调试 → 调试面板</code> 核对机型配置、相机采图、光源亮度与 PLC IO 电平。</p>
             </div>
           </div>
           <div class="step">
             <div class="step-num">2</div>
             <div>
-              <h3>登录并建单</h3>
-              <p>顶栏登录检验员；底栏「新建」创建检验单，核对缸号、卷号、幅宽与目标米数。</p>
+              <h3>登录与新建检验单</h3>
+              <p>登录检验员账号，新建或选择 ERP 检验单，核对布料方案（自动载入对应 18 项疵点灵敏度与贴标策略）、缸号、卷号与原门幅。</p>
             </div>
           </div>
           <div class="step">
             <div class="step-num">3</div>
             <div>
-              <h3>开检与盯屏</h3>
-              <p>点击「启动」开始走布；关注贴标线、疵点列表与报警芯片。可用视图开关条切换地图/列表/网格等图层。</p>
+              <h3>开检、自动调光与盯屏</h3>
+              <p>点击「开始验布」走布，系统自动调光并实时输出 AI 疵点框、分布图、实时幅宽与张力曲线；命中策略时自动驱动灯带与贴标机。</p>
             </div>
           </div>
           <div class="step">
             <div class="step-num">4</div>
             <div>
-              <h3>停机处理疵点</h3>
-              <p>停机后可编辑/新增疵点、测量净幅宽；完成后点「完成」结束本匹并出报告。</p>
+              <h3>复核处理与出报告</h3>
+              <p>停机后支持三栏疵点编辑、框选补录、触摸板净幅宽与色差测量；结检后自动计算四分制得分、导出报告并同步上传 ERP。</p>
             </div>
           </div>
         </div>
-        <div class="cta-row" style="margin-top:32px">
-          <a class="btn btn-primary" href="./guide.html">打开完整使用说明</a>
-        </div>
-      </div>
-    </section>
 
-    <section class="section-darker" id="online">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>在线测试</h2>
-          <p>无需安装客户端，浏览器预览 CustomUIV3 实时检测 HUD 与弹窗交互。</p>
-        </div>
-        <div class="test-panel">
-          <div class="test-preview" aria-hidden="true">
-            <div class="hud"></div>
-            <div class="chip" style="left:16px;bottom:24px;width:120px"></div>
-            <div class="chip" style="right:16px;bottom:24px;width:140px"></div>
-            <div class="chip" style="left:50%;bottom:72px;width:220px;transform:translateX(-50%)"></div>
-          </div>
-          <div class="test-copy">
-            <h3>UI V3 静态预览</h3>
-            <p>对齐 Qt <code style="color:var(--accent)">RealTimeDetectionV3</code>：叠层布局、视图开关条、FPS/坐标 HUD、全屏极简模式与弹窗流程。</p>
-            <ul>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                疵点地图 / 列表开关与演示数据
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                系统设置、登录、检验记录等弹窗
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                纯前端演示，不连接真实机台
-              </li>
-            </ul>
-            <div class="cta-row" style="justify-content:flex-start">
-              <a class="btn btn-primary" href="./spacex-main.html">进入 V3 在线测试</a>
-              <a class="btn btn-ghost" href="./guide.html#ui-v3">界面说明</a>
-            </div>
-          </div>
-        </div>
-        <div class="test-panel" style="margin-top:20px">
-          <div class="test-preview" aria-hidden="true" style="background:linear-gradient(135deg,#0f1722 0%,#1a2636 55%,#1e3a5f 100%)">
-            <div class="hud" style="top:14px;left:14px;right:14px;height:14px;border-radius:6px"></div>
-            <div class="chip" style="left:14px;top:38px;bottom:48px;width:44px;border-radius:8px"></div>
-            <div class="chip" style="left:68px;top:38px;right:14px;height:38px;border-radius:8px"></div>
-            <div class="chip" style="left:68px;top:86px;bottom:48px;right:160px;border-radius:8px"></div>
-            <div class="chip" style="right:14px;top:86px;bottom:48px;width:136px;border-radius:8px"></div>
-            <div class="chip" style="left:14px;right:14px;bottom:14px;height:24px;border-radius:10px"></div>
-          </div>
-          <div class="test-copy">
-            <h3>UI V1 静态模拟（CustomUI · Apple HIG）</h3>
-            <p>对齐 Qt <code style="color:var(--accent)">CustomUI / MainUI</code>：顶栏、9 项左侧导航、胶囊底栏、<code>MainLayout 0/1/2</code> 双面布局与三套同源主题（Black / White / Gray）。</p>
-            <ul>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                完整验布流程：建单、启停、滚动布面、无布停机、色差报警与结检归档
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                疵点编辑/新增/贴标辅助弹窗（支持按 DefectID 区分同名疵点）
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>
-                含检测记录、缸报告、运行统计、设置、疵点设置、张力与 PLC 调试页
-              </li>
-            </ul>
-            <div class="cta-row" style="justify-content:flex-start">
-              <a class="btn btn-primary" href="./v1-main.html">进入 V1 在线测试</a>
-              <a class="btn btn-ghost" href="./v1-main.html" target="_blank" rel="noopener">新窗口打开</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="guides">
-      <div class="wrap">
-        <div class="section-head">
-          <h2>使用说明目录</h2>
-          <p>按场景查阅：日常开检、界面操作、设备联调与升级。</p>
-        </div>
-        <div class="guide-grid">
+        <div class="guide-grid" id="guides" style="margin-top:28px;">
           <a class="guide-item" href="./guide.html#daily">
-            <div class="kicker">日常</div>
-            <h3>开检与完成</h3>
-            <p>建单、启停、贴标观察、完成出报告的标准班次流程。</p>
-            <span class="more">阅读 →</span>
+            <div class="kicker">操作手册</div>
+            <h3>日常开检与结检</h3>
+            <p>建单、启停、贴标观察、色差/幅宽测量与结检出报告标准班次流程。</p>
+            <span class="more">阅读使用说明 →</span>
           </a>
-          <a class="guide-item" href="./guide.html#ui-v3">
-            <div class="kicker">界面</div>
-            <h3>UI V3 控件说明</h3>
-            <p>顶栏设备芯片、底栏码表、视图开关条与全屏极简模式。</p>
-            <span class="more">阅读 →</span>
+          <a class="guide-item" href="./v1-help.html">
+            <div class="kicker">参数手册</div>
+            <h3>56 章节功能配置</h3>
+            <p>完整 <code>newhelp.html</code> 文档：相机、标定、自动调光、疵点合并、停机与 ERP 参数详解。</p>
+            <span class="more">打开帮助中心 →</span>
           </a>
-          <a class="guide-item" href="./guide.html#defects">
-            <div class="kicker">疵点</div>
-            <h3>新增 / 编辑 / 过滤</h3>
-            <p>停机后人工标注、检测结果层开关、四分制与扣分查看。</p>
-            <span class="more">阅读 →</span>
+          <a class="guide-item" href="./v1-debug.html">
+            <div class="kicker">现场联调</div>
+            <h3>25+ 设备调试面板</h3>
+            <p>机型配置、PLC IO/报警/寄存器、相机拼接、串口/频闪光源、灯带与打印调试。</p>
+            <span class="more">打开调试面板 →</span>
           </a>
           <a class="guide-item" href="./guide.html#upgrade">
-            <div class="kicker">运维</div>
-            <h3>升级与排障</h3>
-            <p>安装包渠道、强制升级、常见相机/PLC/驱动问题。</p>
-            <span class="more">阅读 →</span>
+            <div class="kicker">运维升级</div>
+            <h3>升级与常见排障</h3>
+            <p>slim 主包、views / erpinterface 增量更新包与现场相机/PLC 常见问题排查。</p>
+            <span class="more">查看排障指南 →</span>
           </a>
         </div>
       </div>
     </section>
 
+    <!-- ==================== CHANGELOG ==================== -->
     <section class="section-dark" id="changelog">
       <div class="wrap">
         <div class="section-head">
-          <h2>最近更新</h2>
-          <p>摘自产品更新说明。完整条目见 GitHub Releases。</p>
+          <h2>最近版本更新</h2>
+          <p>同步自软件 <code>ResourceAll/更新说明.md</code>，完整历史与安装包见 GitHub Releases。</p>
         </div>
         <div class="changelog">
           <article class="log">
             <div class="log-top">
-              <strong>1.26.1123</strong>
-              <span>2026-11-23</span>
+              <strong>v1.26.1230.090900</strong>
+              <span>2026-12-30</span>
             </div>
-            <p>关于弹窗独立尺寸与更新说明可视区优化；CustomUIV3 关于页与资源同步进安装包。</p>
+            <p>V1 主界面新增 <code>Ctrl+1~9</code> 侧边栏快捷键、五语按钮 <code>ToolTip</code> 与 <code>PLCTestHead</code>「调试面板」CEF 弹窗入口；统一自动调光通道、新增面阵 LED 常亮灯（<code>VW148</code>）并独立重构面阵子模块。</p>
           </article>
           <article class="log">
             <div class="log-top">
-              <strong>1.26.1119</strong>
-              <span>2026-11-19</span>
+              <strong>v1.26.1229.154400</strong>
+              <span>2026-12-29</span>
             </div>
-            <p>不停机贴标/复核、自动停机、双面贴标与多家 ERP 接口合并；V2 主界面布局可配置。</p>
+            <p>新增面阵光源开关控制（<code>VW148</code>）覆盖原生 Qt、CEF 与 V3 界面；修复 <code>plctool.html</code> 位开关轮询回弹，并完善面阵单相机预览、中心等宽高旋转、热重排与软触发采图。</p>
           </article>
           <article class="log">
             <div class="log-top">
-              <strong>1.26.1117</strong>
-              <span>2026-11-17</span>
+              <strong>v1.26.1229.084740</strong>
+              <span>2026-12-29</span>
             </div>
-            <p>模型自动重载默认关闭，避免 TensorRT 热重载闪退；上线消息兼容新版远程设备校验。</p>
+            <p>支持中/英/越/葡/德五语言独立自定义疵点名称即时生效；人工疵点编辑下拉增加同名 <code>DefectID</code> 编号区分，优化全图预览多语言标签显示。</p>
+          </article>
+          <article class="log">
+            <div class="log-top">
+              <strong>v1.26.1228.155500</strong>
+              <span>2026-12-28</span>
+            </div>
+            <p>IKap SDK 升级为运行时按需延迟加载，内置 <code>1_8_3 / 1_11_3 / 1_13_6</code> 三版本自动适配现场驱动，可在机型配置与面阵调试页一键切换。</p>
           </article>
         </div>
-        <div class="cta-row" style="margin-top:28px">
+        <div class="cta-row" style="margin-top:26px">
           <a class="btn btn-ghost" href="https://github.com/kkk-bfs/bfs/releases" target="_blank" rel="noopener">查看全部 Release →</a>
         </div>
       </div>
     </section>
 
+    <!-- ==================== FINAL CTA ==================== -->
     <section>
       <div class="wrap">
         <div class="final-cta">
-          <h2>开始使用或预览界面</h2>
-          <p>现场安装用 slim 包；方案演示与培训可直接打开在线测试页。</p>
+          <h2>立即体验或部署到验布机台</h2>
+          <p>现场装机请下载最新 Release 安装包；售前演示、操作培训与参数学习可直接进入在线模拟页。</p>
           <div class="cta-row">
-            <a class="btn btn-primary" href="https://github.com/kkk-bfs/bfs/releases/latest" target="_blank" rel="noopener">下载最新安装包</a>
-            <a class="btn btn-ghost" href="./spacex-main.html">在线测试</a>
+            <a class="btn btn-primary" href="./v1-main.html">进入 V1 在线模拟</a>
+            <a class="btn btn-ghost" href="./spacex-main.html">进入 V3 在线预览</a>
+            <a class="btn btn-ghost" href="https://github.com/kkk-bfs/bfs/releases/latest" target="_blank" rel="noopener">下载最新安装包</a>
           </div>
         </div>
       </div>
@@ -868,15 +1238,30 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <div>© Bullmer Fabric Scanner · 静态文档站</div>
+      <div>© Bullmer Fabric Scanner · 当前版本 v1.26.1230.090900</div>
       <div class="footer-links">
-        <a href="./guide.html">使用说明</a>
-        <a href="./spacex-main.html">V3 在线测试</a>
         <a href="./v1-main.html">V1 在线测试</a>
+        <a href="./spacex-main.html">V3 在线测试</a>
+        <a href="./v1-debug.html">设备调试面板</a>
+        <a href="./v1-help.html">功能帮助中心</a>
+        <a href="./guide.html">使用说明</a>
         <a href="https://github.com/kkk-bfs/bfs" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </footer>
+
+  <!-- Full-screen Screenshot Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="截图放大预览">
+    <div class="lightbox-box">
+      <div class="lightbox-head">
+        <span id="lightboxTitle">截图预览</span>
+        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="关闭">×</button>
+      </div>
+      <div class="lightbox-body">
+        <img id="lightboxImg" src="" alt="" />
+      </div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -894,6 +1279,95 @@
           btn.setAttribute("aria-expanded", open ? "true" : "false");
         });
       }
+
+      // Hero stage switcher
+      var STAGES = {
+        v1: {
+          src: "./assets/screenshots/v1-realtime.png",
+          title: "CustomUI V1 实时检测主界面",
+          desc: "9 项侧边导航（Ctrl+1~9）、实时布面条带、疵点分布图、疵点列表缩略图与实时状态操作面板。",
+          href: "./v1-main.html",
+          cta: "体验 V1 →"
+        },
+        v3: {
+          src: "./assets/screenshots/v3-spacex.png",
+          title: "CustomUIV3 SpaceX Ops 全屏主界面",
+          desc: "全屏布面舞台、顶栏设备状态芯片、左右浮层疵点地图/列表与底栏图层开关条。",
+          href: "./spacex-main.html",
+          cta: "体验 V3 →"
+        },
+        debug: {
+          src: "./assets/screenshots/v1-debug-machine.png",
+          title: "Web 设备调试中心（debug.html）",
+          desc: "9 大分组、65 个调试入口与 25 个真实设备调试子页，涵盖机型、PLC、相机、光源、贴标与传感器。",
+          href: "./v1-debug.html",
+          cta: "打开调试面板 →"
+        },
+        help: {
+          src: "./assets/screenshots/v1-help.png",
+          title: "系统帮助与功能参数中心（newhelp.html）",
+          desc: "56 个现场功能配置章节与 853 项系统参数说明，支持边查文档边在线修改参数。",
+          href: "./v1-help.html",
+          cta: "打开帮助中心 →"
+        }
+      };
+
+      var stageImg = document.getElementById("heroStageImg");
+      var stageTitle = document.getElementById("heroStageTitle");
+      var stageDesc = document.getElementById("heroStageDesc");
+      var stageOpenBtn = document.getElementById("stageOpenBtn");
+      var curStageKey = "v1";
+
+      document.querySelectorAll(".stage-tab[data-stage]").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var key = tab.getAttribute("data-stage");
+          var cfg = STAGES[key];
+          if (!cfg) return;
+          curStageKey = key;
+          document.querySelectorAll(".stage-tab[data-stage]").forEach(function (x) {
+            x.classList.toggle("active", x === tab);
+          });
+          stageImg.src = cfg.src;
+          stageImg.alt = cfg.title;
+          stageTitle.textContent = cfg.title;
+          stageDesc.textContent = cfg.desc;
+          stageOpenBtn.href = cfg.href;
+          stageOpenBtn.textContent = cfg.cta;
+        });
+      });
+
+      // Lightbox
+      var lb = document.getElementById("lightbox");
+      var lbImg = document.getElementById("lightboxImg");
+      var lbTitle = document.getElementById("lightboxTitle");
+      var lbClose = document.getElementById("lightboxClose");
+
+      function openLightbox(src, title) {
+        lbImg.src = src;
+        lbImg.alt = title || "";
+        lbTitle.textContent = title || "截图预览";
+        lb.classList.add("open");
+      }
+      function closeLightbox() {
+        lb.classList.remove("open");
+      }
+
+      document.getElementById("heroStageWrap").addEventListener("click", function () {
+        var cfg = STAGES[curStageKey] || STAGES.v1;
+        openLightbox(cfg.src, cfg.title);
+      });
+      document.querySelectorAll("[data-lightbox-src]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          openLightbox(el.getAttribute("data-lightbox-src"), el.getAttribute("data-lightbox-title"));
+        });
+      });
+      lbClose.addEventListener("click", closeLightbox);
+      lb.addEventListener("click", function (e) {
+        if (e.target === lb) closeLightbox();
+      });
+      window.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeLightbox();
+      });
     })();
   </script>
 </body>
