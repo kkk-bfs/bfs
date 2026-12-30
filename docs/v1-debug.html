@@ -1,0 +1,3227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title id="pageTitle">调试面板 - 机型配置</title>
+        <script>
+        window.__DEBUG_HUB_SHELL__ = true;
+        (function () {
+            try {
+                var q = new URLSearchParams(window.location.search);
+                var hide = q.get('hideNavbar');
+                if (hide === '1' || hide === 'true') {
+                    document.documentElement.classList.add('hide-navbar');
+                    document.documentElement.style.setProperty('--debug-navbar-height', '0px');
+                }
+            } catch (e) { /* ignore */ }
+        })();
+        </script>
+        <script src="./v1-db-params.js?v=2026123003"></script>
+        <script src="./v1-static-api-mock.js?v=2026123003"></script>
+        <link href="./css/bootstrap.min.css" rel="stylesheet">
+        <link href="./css/scada-gray.css" rel="stylesheet">
+        <link href="./css/debug-navbar.css" rel="stylesheet">
+        <style>
+        /* Single-viewport layout: fixed navbar + v3 split shell, content scrolls inside */
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+
+        body {
+            background-color: var(--dbg-bg, #E4E7EB);
+            color: var(--dbg-text, #1F2328);
+            font-family: var(--font);
+            font-size: var(--fs-md, 14px);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            padding-top: var(--debug-navbar-height, 48px) !important;
+        }
+
+        html.hide-navbar #debug-navbar {
+            display: none !important;
+        }
+
+        html.hide-navbar body {
+            padding-top: 0 !important;
+        }
+
+        .debug-page {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: var(--dbg-bg, #0B0E12);
+            box-sizing: border-box;
+        }
+
+        /* ── SPX Minimalist edge-to-edge split shell ── */
+        .dbg-v3-shell {
+            display: grid;
+            grid-template-columns: var(--ctl-sidebar-w, 248px) 1fr;
+            flex: 1;
+            min-height: 0;
+            height: 100%;
+            gap: 0;
+            border: none;
+            border-radius: 0;
+            overflow: hidden;
+            background: var(--dbg-bg, #0B0E12);
+            position: relative;
+        }
+
+        .dbg-v3-sidebar {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            overflow: hidden;
+            padding: 8px 0 0;
+            border-right: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            background: var(--dbg-panel, #0D1016);
+            user-select: none;
+        }
+
+        .dbg-nav-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding-bottom: 12px;
+        }
+
+        .dbg-nav-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .dbg-nav-scroll::-webkit-scrollbar-thumb {
+            background: var(--dbg-scroll-thumb, #8C939C);
+            border-radius: 4px;
+        }
+
+        .dbg-sidebar-backdrop {
+            display: none;
+        }
+
+        .dbg-sidebar-toggle-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: var(--ctl-h-sm, 32px);
+            padding: 4px 10px;
+            margin-right: 8px;
+            border: 1px solid var(--dbg-border, #3B4559);
+            border-radius: var(--ctl-radius, 6px);
+            background: transparent;
+            color: var(--dbg-text, #C9D0DC);
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .dbg-sidebar-toggle-btn:hover {
+            background: var(--dbg-hover);
+            color: var(--dbg-text-strong);
+        }
+
+        .dbg-nav-home-wrap {
+            flex: 0 0 auto;
+            padding: 0 0 8px;
+            margin: 0 0 4px;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            background: var(--dbg-panel, #0D1016);
+        }
+
+        .dbg-nav-group {
+            padding: 2px 0;
+            margin: 0;
+            border-bottom: none;
+        }
+
+        .dbg-nav-group:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+        }
+
+        .dbg-nav-main {
+            position: relative;
+            width: 100%;
+            min-height: var(--ctl-h-lg, 40px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            color: var(--dbg-text, #C9D0DC);
+            font-size: var(--fs-md, 14px);
+            font-weight: 600;
+            letter-spacing: 0.01em;
+            line-height: 1.3;
+            text-align: left;
+            background: transparent;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .dbg-nav-direct {
+            padding-left: 26px;
+        }
+
+        .dbg-nav-direct::before {
+            display: none;
+        }
+
+        .dbg-nav-direct.active {
+            color: var(--dbg-text-strong, #F0F4FA);
+            background: var(--accent-soft, rgba(107, 154, 255, 0.14));
+            border-color: transparent;
+            box-shadow: inset 2px 0 0 var(--dbg-accent, #6B9AFF);
+        }
+
+        .dbg-nav-main::before {
+            content: "";
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 4px 0 4px 6px;
+            border-color: transparent transparent transparent var(--dbg-subtle, #5C6570);
+            flex: 0 0 auto;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+
+        .dbg-nav-group.is-open .dbg-nav-main::before {
+            transform: rotate(90deg);
+            border-color: transparent transparent transparent var(--dbg-accent, #4B5563);
+        }
+
+        .dbg-nav-main:hover {
+            color: var(--dbg-text-strong, #000000);
+            background: var(--dbg-header, #D5D8DC);
+        }
+
+        .dbg-nav-main.active {
+            color: var(--dbg-text-strong, #000000);
+            background: rgba(var(--bs-primary-rgb, 75, 85, 99), 0.12);
+            border-color: rgba(var(--bs-primary-rgb, 75, 85, 99), 0.28);
+        }
+
+        .dbg-nav-subs {
+            display: none;
+            flex-direction: column;
+            margin: 0 0 4px;
+            padding: 0;
+            border-left: none;
+        }
+
+        .dbg-nav-group.is-open .dbg-nav-subs {
+            display: flex;
+        }
+
+        .dbg-nav-subhead {
+            padding: 5px 12px 3px 16px;
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            color: var(--dbg-subtle, #6E7A92);
+            line-height: 1.25;
+            user-select: none;
+        }
+
+        .dbg-nav-sub {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 8px;
+            min-height: 36px;
+            padding: 5px 12px 5px 22px;
+            width: 100%;
+            margin: 0;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 400;
+            line-height: 1.3;
+            text-align: left;
+            color: var(--dbg-muted, #96A0B5);
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            cursor: pointer;
+            transition: background 0.12s ease, color 0.12s ease;
+        }
+
+        .dbg-sidebar-search-wrap {
+            position: relative;
+            margin: 0 8px 6px;
+        }
+
+        .dbg-sidebar-search {
+            width: 100%;
+            min-height: var(--ctl-h, 36px);
+            height: var(--ctl-h, 36px);
+            padding: 4px 28px 4px 10px;
+            border: 1px solid var(--dbg-border, #3B4559);
+            border-radius: var(--ctl-radius, 6px);
+            background: var(--dbg-input-bg, #0E1218);
+            color: var(--dbg-text, #C9D0DC);
+            font-size: var(--fs-sm, 13px);
+            box-sizing: border-box;
+        }
+
+        .dbg-sidebar-search::-webkit-search-cancel-button {
+            -webkit-appearance: none;
+            appearance: none;
+            display: none;
+        }
+
+        .dbg-sidebar-search:focus {
+            outline: none;
+            border-color: var(--dbg-accent, #6B9AFF);
+            box-shadow: 0 0 0 2px var(--accent-soft, rgba(107, 154, 255, 0.2));
+        }
+
+        .dbg-sidebar-search-clear {
+            position: absolute;
+            right: 4px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--dbg-muted, #96A0B5);
+            font-size: 15px;
+            line-height: 1;
+            cursor: pointer;
+            display: none;
+        }
+
+        .dbg-sidebar-search-clear.show {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dbg-sidebar-search-clear:hover {
+            background: var(--dbg-hover, #252E3F);
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+
+        .dbg-sidebar-empty {
+            padding: 16px 12px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--dbg-muted, #96A0B5);
+        }
+
+        .dbg-v3-right {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background: var(--dbg-bg, #0B0E12);
+        }
+
+        .dbg-pane-bar {
+            flex: 0 0 auto;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 4px 10px;
+            background: var(--dbg-surface, #141820);
+            border-bottom: 1px solid var(--dbg-border, #3B4559);
+        }
+
+        .dbg-pane-crumb {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-muted, #96A0B5);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dbg-pane-crumb strong {
+            color: var(--dbg-text-strong, #F0F4FA);
+            font-weight: 700;
+        }
+
+        .dbg-pane-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 0 0 auto;
+        }
+
+        .dbg-pane-btn {
+            min-height: 30px;
+            padding: 3px 11px;
+            border: 1px solid var(--dbg-border, #3B4559);
+            border-radius: 6px;
+            background: var(--ghost-surface, rgba(201, 208, 220, 0.06));
+            color: var(--dbg-text, #C9D0DC);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        .dbg-pane-btn:hover {
+            background: var(--dbg-hover, #252E3F);
+            border-color: var(--dbg-accent, #6B9AFF);
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+
+        .dbg-nav-home {
+            width: calc(100% - 12px);
+            margin: 0 6px;
+            padding: 6px 10px;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+        }
+
+        .dbg-nav-machine-top {
+            width: 100%;
+            min-height: var(--ctl-h-lg, 40px);
+            margin: 0 0 6px;
+            padding: 7px 12px;
+            font-size: var(--fs-md, 14px);
+            font-weight: 600;
+            background: transparent;
+            border: none;
+            box-shadow: none;
+            color: var(--dbg-text, #C9D0DC);
+        }
+
+        .dbg-nav-machine-badge {
+            flex: 0 0 auto;
+            margin-left: auto;
+            padding: 1px 6px;
+            border-radius: var(--ctl-radius-sm, 4px);
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            background: transparent;
+            border: 1px solid var(--dbg-ok-border, rgba(61, 220, 151, 0.36));
+            color: var(--dbg-ok, #3DDC97);
+            max-width: 84px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dbg-machine-filter-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin: 2px 8px 0;
+            padding: 2px 0 0;
+            border-radius: 0;
+            background: transparent;
+            border: none;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-subtle, #6E7A92);
+        }
+
+        .dbg-machine-filter-text {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #96A0B5);
+        }
+
+        .dbg-filter-seg {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 3px;
+            padding: 2px;
+            border-radius: var(--ctl-radius, 6px);
+            border: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.1));
+            background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+        }
+
+        .dbg-filter-seg-btn {
+            padding: 3px 4px;
+            min-height: 26px;
+            border: 1px solid transparent;
+            border-radius: var(--ctl-radius-sm, 4px);
+            background: transparent;
+            color: var(--dbg-muted, #96A0B5);
+            font-size: var(--fs-xs, 12px);
+            font-weight: 500;
+            cursor: pointer;
+            line-height: 1.2;
+            white-space: nowrap;
+            transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+        }
+
+        .dbg-filter-seg-btn:hover {
+            color: var(--dbg-text-strong, #F0F4FA);
+            background: var(--dbg-hover, rgba(201, 208, 220, 0.06));
+        }
+
+        .dbg-filter-seg-btn.is-active {
+            background: var(--accent-soft, rgba(107, 154, 255, 0.2));
+            border-color: var(--dbg-accent, #6B9AFF);
+            color: var(--dbg-text-strong, #F0F4FA);
+            font-weight: 600;
+        }
+
+        .dbg-grp-cnt {
+            margin-left: auto;
+            padding: 0;
+            border-radius: 0;
+            font-size: var(--fs-xs, 12px);
+            font-weight: 500;
+            font-family: var(--font-mono);
+            color: var(--dbg-subtle, #6E7A92);
+            background: transparent;
+        }
+
+        .dbg-nav-sub[hidden],
+        .dbg-nav-subhead[hidden],
+        .dbg-nav-group[hidden] {
+            display: none !important;
+        }
+
+        .dbg-nav-sub::before {
+            content: "";
+            position: absolute;
+            left: -1px;
+            top: 6px;
+            bottom: 6px;
+            width: 2px;
+            border-radius: 2px;
+            background: transparent;
+            transition: background 0.12s ease;
+        }
+
+        .dbg-nav-sub .dbg-tab-dot {
+            flex: 0 0 auto;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--dbg-border, #C5CAD0);
+        }
+
+        .dbg-nav-sub .dbg-tab-lab {
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .dbg-nav-sub.is-on {
+            color: var(--dbg-text, #1F2328);
+        }
+
+        .dbg-nav-sub.is-on .dbg-tab-dot {
+            background: var(--dbg-ok, #0F7B4C);
+        }
+
+        .dbg-nav-sub.is-off {
+            color: var(--dbg-muted, #4B5563);
+        }
+
+        .dbg-nav-sub.is-off .dbg-tab-dot {
+            background: var(--dbg-border, #C5CAD0);
+        }
+
+        .dbg-nav-sub:hover {
+            color: var(--dbg-text-strong, #000000);
+            background: var(--dbg-header, #D5D8DC);
+        }
+
+        .dbg-nav-sub.active {
+            color: var(--dbg-text-strong, #F0F4FA);
+            background: var(--accent-soft, rgba(107, 154, 255, 0.14));
+            border: none;
+            font-weight: 600;
+        }
+
+        .dbg-nav-sub.active::before {
+            left: 0;
+            top: 0;
+            bottom: 0;
+            border-radius: 0;
+            background: var(--dbg-accent, #6B9AFF);
+        }
+
+        .dbg-nav-main:focus-visible,
+        .dbg-nav-sub:focus-visible {
+            outline: 2px solid var(--dbg-accent, #4B5563);
+            outline-offset: -2px;
+        }
+
+        .dbg-v3-frames {
+            position: relative;
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background: var(--dbg-bg, #0B0E12);
+        }
+
+        .dbg-v3-pane {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dbg-v3-pane[hidden] {
+            display: none !important;
+        }
+
+        .dbg-v3-main-pane {
+            padding: 8px 10px 10px;
+            gap: 8px;
+            background: var(--dbg-bg, #E4E7EB);
+        }
+
+        .dbg-v3-frame {
+            width: 100%;
+            height: 100%;
+            border: 0;
+            display: block;
+            background: var(--dbg-bg, #0B0E12);
+            opacity: 0;
+            transition: opacity 0.14s ease;
+        }
+
+        .dbg-v3-frame.is-ready {
+            opacity: 1;
+        }
+
+        @media (max-width: 1366px) {
+            .dbg-v3-shell {
+                grid-template-columns: 228px 1fr;
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .dbg-sidebar-toggle-btn {
+                display: inline-flex;
+            }
+
+            .dbg-v3-shell {
+                grid-template-columns: 1fr;
+            }
+
+            .dbg-v3-sidebar {
+                position: fixed;
+                top: var(--debug-navbar-height, 48px);
+                left: 0;
+                bottom: 0;
+                width: 268px;
+                max-width: 82vw;
+                z-index: 1025;
+                transform: translateX(-100%);
+                transition: transform 0.18s ease;
+                box-shadow: 4px 0 20px rgba(0, 0, 0, 0.35);
+            }
+
+            .dbg-v3-shell.is-sidebar-open .dbg-v3-sidebar {
+                transform: translateX(0);
+            }
+
+            .dbg-v3-shell.is-sidebar-open .dbg-sidebar-backdrop {
+                display: block;
+                position: fixed;
+                top: var(--debug-navbar-height, 48px);
+                left: 0;
+                right: 0;
+                bottom: 0;
+                background: rgba(0, 0, 0, 0.42);
+                z-index: 1024;
+            }
+        }
+
+        /* ── Unified SCADA page header inside main hub pane ── */
+        .hub-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px 10px;
+            flex-shrink: 0;
+        }
+
+        .hub-head-left {
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 0 8px;
+            min-width: 0;
+        }
+
+        .hub-title {
+            font-size: var(--fs-xl, 18px);
+            font-weight: 700;
+            line-height: 1.25;
+            margin: 0;
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+
+        .hub-subtitle {
+            font-size: var(--fs-xs, 12px);
+            font-weight: 400;
+            color: var(--dbg-muted, #96A0B5);
+            line-height: 1.25;
+        }
+
+        .hub-head-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .hub-poll-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            min-height: var(--ctl-h-sm, 32px);
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #96A0B5);
+            background: var(--dbg-surface, #10141B);
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            border-radius: var(--ctl-radius, 6px);
+            white-space: nowrap;
+        }
+
+        .hub-poll-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--dbg-ok, #0F7B4C);
+            flex: 0 0 6px;
+        }
+
+        /* ── Minimal underline tab bar for built-in debug-main ── */
+        #debugTabs.nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            margin: 0;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        #debugTabs .nav-item {
+            margin: 0;
+            min-width: 0;
+        }
+
+        #debugTabs .nav-link {
+            width: auto;
+            height: var(--ctl-h-lg, 40px);
+            min-height: var(--ctl-h-lg, 40px);
+            margin: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            white-space: nowrap;
+            line-height: 1.2;
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background-color: transparent;
+            color: var(--dbg-muted, #96A0B5);
+            padding: 0 14px;
+            font-size: var(--fs-md, 14px);
+            font-weight: 500;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        #debugTabs .nav-link .tab-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        #debugTabs .nav-link .tab-count {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 20px;
+            height: 19px;
+            padding: 0 6px;
+            border-radius: 999px;
+            font-family: var(--font-mono);
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            color: var(--dbg-muted, #96A0B5);
+            background: var(--dbg-panel, #0D1016);
+            border: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.12));
+            line-height: 1;
+        }
+
+        #debugTabs .nav-link:hover,
+        #debugTabs .nav-link:focus {
+            border-bottom-color: transparent;
+            background-color: var(--dbg-hover, rgba(201, 208, 220, 0.06));
+            color: var(--dbg-text-strong, #F0F4FA);
+            box-shadow: none;
+        }
+
+        #debugTabs .nav-link.active,
+        #debugTabs .nav-link.active:hover,
+        #debugTabs .nav-link.active:focus,
+        #debugTabs .nav-link.active:active {
+            background-color: transparent !important;
+            border: none !important;
+            border-bottom: 2px solid var(--dbg-accent, #6B9AFF) !important;
+            color: var(--dbg-text-strong, #F0F4FA) !important;
+            font-weight: 600;
+            box-shadow: none;
+        }
+
+        #debugTabs .nav-link.active .tab-count,
+        #debugTabs .nav-link.active:hover .tab-count,
+        #debugTabs .nav-link.active:focus .tab-count {
+            color: var(--dbg-accent, #6B9AFF);
+            background: var(--accent-soft, rgba(107, 154, 255, 0.2));
+            border-color: var(--dbg-accent, #6B9AFF);
+        }
+
+        #debugTabs .nav-link:focus-visible {
+            outline: 2px solid var(--dbg-accent, #4B5563);
+            outline-offset: 1px;
+        }
+
+        @media (max-width: 1060px) {
+            #debugTabs.nav-tabs {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 560px) {
+            #debugTabs.nav-tabs {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        /* ── Main content card & toolbar ── */
+        .tab-content {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin: 0 !important;
+        }
+
+        .tab-content > .tab-pane {
+            display: none;
+            flex: 1;
+            min-height: 0;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .tab-content > .tab-pane.active {
+            display: flex !important;
+        }
+
+        .tab-content > .tab-pane .card {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            margin-bottom: 0;
+            background-color: transparent;
+            border: none;
+            border-radius: 0;
+        }
+
+        .tab-content > .tab-pane .card-header {
+            flex-shrink: 0;
+            background-color: transparent;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            color: var(--dbg-text, #C9D0DC);
+            padding: 8px 0;
+        }
+
+        .tab-content > .tab-pane .card-body {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 0;
+            background-color: var(--dbg-input-bg, #FFFFFF);
+        }
+
+        .debug-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px 8px;
+            min-width: 0;
+        }
+
+        .debug-toolbar .form-control,
+        .debug-toolbar .form-select {
+            width: auto;
+            min-width: 140px;
+            max-width: 240px;
+            flex: 0 1 200px;
+            font-size: var(--fs-sm, 13px);
+            padding: 4px 10px;
+            height: var(--ctl-h-sm, 32px);
+            min-height: var(--ctl-h-sm, 32px);
+            line-height: 1.4;
+        }
+
+        .debug-toolbar .form-select {
+            padding-right: 1.8rem;
+        }
+
+        .debug-toolbar .btn-sm {
+            font-size: var(--fs-sm, 13px);
+            padding: 4px var(--ctl-pad-x-sm, 10px);
+            height: var(--ctl-h-sm, 32px);
+            min-height: var(--ctl-h-sm, 32px);
+            line-height: 1.4;
+            border-radius: var(--ctl-radius, 6px);
+            display: inline-flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+
+        .debug-toolbar-hint {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #96A0B5);
+            white-space: nowrap;
+        }
+
+        .debug-count-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: var(--ctl-radius-sm, 4px);
+            font-family: var(--font-mono);
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-text, #C9D0DC);
+            background: var(--dbg-panel, #0D1016);
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            white-space: nowrap;
+        }
+
+        .debug-stamp {
+            margin-left: auto;
+            font-family: var(--font-mono);
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #96A0B5);
+            white-space: nowrap;
+        }
+
+        .log-level-chips {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .log-filter-chip {
+            padding: 2px 10px;
+            height: var(--ctl-h-sm, 32px);
+            border-radius: 999px;
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            background: var(--dbg-panel, #0D1016);
+            color: var(--dbg-text, #C9D0DC);
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            line-height: 1;
+            cursor: pointer;
+            transition: border-color 0.12s ease, background-color 0.12s ease;
+        }
+
+        .log-filter-chip:hover {
+            border-color: var(--dbg-accent, #4B5563);
+            background: var(--dbg-hover, #C5CAD0);
+        }
+
+        .log-filter-chip.active {
+            background: var(--dbg-accent, #4B5563);
+            border-color: var(--dbg-accent, #4B5563);
+            color: var(--dbg-accent-contrast, #F5F5F5);
+        }
+
+        /* ── Flush scrollable table/log containers ── */
+        .hub-scroll-pane,
+        #globalVars,
+        #paramContent,
+        #plcRegsContent,
+        #sharedMemContent,
+        #logContent,
+        #taskLogContent {
+            flex: 1 1 auto;
+            min-height: 0;
+            min-width: 0;
+            max-width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: var(--dbg-input-bg, #FFFFFF);
+        }
+
+        .table {
+            color: var(--dbg-text, #C9D0DC);
+            border-color: var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            margin-bottom: 0;
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            border-top: 0;
+            border-bottom: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            box-shadow: inset 0 -1px 0 var(--dbg-border, rgba(201, 208, 220, 0.12));
+            background-color: var(--dbg-panel-alt, #EEF0F2) !important;
+            color: var(--dbg-text, #C9D0DC) !important;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 700;
+            padding: 6px 10px;
+            white-space: nowrap;
+        }
+
+        .table td,
+        .table th {
+            border-color: var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            color: var(--dbg-text, #C9D0DC);
+            overflow-wrap: anywhere;
+            padding: 5px 10px;
+            font-size: var(--fs-sm, 13px);
+            line-height: 1.4;
+            vertical-align: middle;
+        }
+
+        #globalVars td:first-child,
+        #paramContent td:first-child,
+        #plcRegsContent td:first-child,
+        #sharedMemContent td:first-child {
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+
+        #globalVars td:first-child,
+        #paramContent td:first-child {
+            width: 38%;
+            min-width: 240px;
+            overflow-wrap: break-word;
+            word-break: normal;
+        }
+
+        #plcRegsContent td:first-child {
+            width: 160px;
+            white-space: nowrap;
+        }
+
+        #plcRegsContent td:nth-child(2) {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        #plcRegsContent td:nth-child(2):hover {
+            color: var(--dbg-accent-hover, var(--dbg-accent));
+            text-decoration: underline;
+        }
+
+        .table-striped > tbody > tr:nth-of-type(odd) > td {
+            background-color: var(--dbg-surface, #FFFFFF);
+        }
+
+        .table-striped > tbody > tr:nth-of-type(even) > td {
+            background-color: var(--dbg-panel-alt, #EEF0F2);
+        }
+
+        .table tbody tr:hover > td,
+        .table tbody tr:hover > th {
+            background-color: var(--dbg-hover, #C5CAD0) !important;
+            color: var(--dbg-text-strong, var(--dbg-text)) !important;
+        }
+
+        .log-content {
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            padding: 0;
+            border: 0;
+            border-radius: 0;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            height: 100%;
+            min-height: 0;
+            overflow: auto;
+            box-sizing: border-box;
+        }
+
+        .log-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .log-table th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: var(--dbg-panel-alt, #EEF0F2) !important;
+            color: var(--dbg-text, #1F2328) !important;
+            border-bottom: 1px solid var(--dbg-border, #C5CAD0);
+            box-shadow: inset 0 -1px 0 var(--dbg-border, #C5CAD0);
+            font-family: var(--font);
+            font-size: 12px;
+            font-weight: 700;
+            text-align: left;
+            padding: 5px 10px;
+            white-space: nowrap;
+        }
+
+        .log-table td {
+            padding: 3px 10px;
+            border-bottom: 1px solid var(--dbg-border-soft, #E4E7EB);
+            vertical-align: top;
+            background: transparent;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .log-table tbody tr:nth-of-type(even) {
+            background-color: var(--dbg-panel-alt, #EEF0F2);
+        }
+
+        .log-table tbody tr:hover {
+            background-color: var(--dbg-hover, #C5CAD0);
+        }
+
+        .log-lv { width: 64px; white-space: nowrap; }
+        .log-tm {
+            width: 78px;
+            white-space: nowrap;
+            font-family: var(--font-mono);
+            color: var(--dbg-subtle, #5C6570);
+        }
+
+        .log-tag {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-family: var(--font);
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            line-height: 1.3;
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            background: var(--dbg-panel, #F4F5F7);
+        }
+
+        .log-table tr.ok .log-tag {
+            color: var(--dbg-ok, #0F7B4C);
+            background: var(--dbg-ok-bg, #EEF8F2);
+            border-color: var(--dbg-ok-border, var(--dbg-ok));
+        }
+
+        .log-table tr.err .log-tag {
+            color: var(--dbg-err, #B42318);
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, var(--dbg-err));
+        }
+
+        .log-table tr.warn .log-tag {
+            color: var(--dbg-warn, #9A6700);
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, var(--dbg-warn));
+        }
+
+        .log-table tr.info .log-tag {
+            color: var(--dbg-muted, #4B5563);
+        }
+
+        .hub-empty-row {
+            padding: 18px 12px;
+            text-align: center;
+            color: var(--dbg-muted, #4B5563);
+            font-size: var(--fs-sm, 13px);
+        }
+
+        #sharedMemContent .form-control,
+        #sharedMemContent .form-select {
+            width: 100%;
+            min-width: 0;
+            height: 26px;
+            padding: 2px 6px;
+            font-size: 12px;
+        }
+
+        #sharedMemContent .btn-sm {
+            height: 26px;
+            padding: 0 9px;
+            font-size: 12px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+
+        #sharedMemContent td:nth-child(3) {
+            width: 108px;
+        }
+
+        #sharedMemContent td:nth-child(4) {
+            width: 78px;
+            text-align: center;
+        }
+
+        .form-select,
+        .form-control {
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-border, #C5CAD0);
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .btn-primary {
+            background-color: var(--dbg-accent, #4B5563);
+            border-color: var(--dbg-accent, #4B5563);
+            color: var(--dbg-accent-contrast, #F5F5F5);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--dbg-accent-hover, #3F4752);
+            border-color: var(--dbg-accent-hover, #3F4752);
+        }
+
+        .task-selector {
+            width: 170px;
+            max-width: 100%;
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--dbg-panel, #F4F5F7);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--dbg-scroll-thumb, #8C939C);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--dbg-scroll-hover, #6B7280);
+        }
+    </style>
+    </head>
+
+    <body>
+        <div id="debug-navbar" data-debug-nav-mode="minimal"></div>
+
+        <div class="container-fluid debug-page">
+            <div class="dbg-v3-shell" id="debugShell">
+                <aside class="dbg-v3-sidebar" id="debugSidebar" aria-label="Debug Navigation"></aside>
+                <div class="dbg-sidebar-backdrop" id="debugSidebarBackdrop" aria-hidden="true"></div>
+                <div class="dbg-v3-right">
+                    <div class="dbg-v3-frames" id="debugFrames">
+                    <div class="dbg-v3-pane dbg-v3-main-pane" data-debug-pane="debug-main">
+                        <div class="hub-head">
+                            <div class="hub-head-left">
+                                <h1 class="hub-title" data-i18n="hubTitle">变量与日志</h1>
+                                <span class="hub-subtitle" data-i18n="hubSubtitle">Realtime variables, parameters, logs, PLC registers &amp; shared memory</span>
+                            </div>
+                            <div class="hub-head-right">
+                                <span class="hub-poll-pill"><span class="hub-poll-dot" aria-hidden="true"></span><span data-i18n="autoRefreshLabel">Auto 3s</span></span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="refreshAllMainTabs()"><span data-i18n="btnRefreshAll">Refresh All</span></button>
+                            </div>
+                        </div>
+
+                        <ul class="nav nav-tabs" id="debugTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="vars-tab" data-bs-toggle="tab" data-bs-target="#vars"
+                                    type="button" role="tab"><span class="tab-label" data-i18n="tabGlobalVars">Global Variables</span><span class="tab-count" id="varsTabCount">-</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="params-tab" data-bs-toggle="tab" data-bs-target="#params" type="button"
+                                    role="tab"><span class="tab-label" data-i18n="tabParameters">Parameters</span><span class="tab-count" id="paramsTabCount">-</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="logs-tab" data-bs-toggle="tab" data-bs-target="#logs" type="button"
+                                    role="tab"><span class="tab-label" data-i18n="tabTodayLogs">Today's Logs</span><span class="tab-count" id="logsTabCount">-</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tasklogs-tab" data-bs-toggle="tab" data-bs-target="#tasklogs"
+                                    type="button" role="tab"><span class="tab-label" data-i18n="tabTaskLogs">Task Logs</span><span class="tab-count" id="taskTabCount">-</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="plcregs-tab" data-bs-toggle="tab" data-bs-target="#plcregs"
+                                    type="button" role="tab"><span class="tab-label" data-i18n="tabPLCRegisters">PLC Registers</span><span class="tab-count" id="plcTabCount">-</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="sharedmem-tab" data-bs-toggle="tab" data-bs-target="#sharedmem"
+                                    type="button" role="tab"><span class="tab-label" data-i18n="tabSharedMemory">Shared Memory</span><span class="tab-count" id="memTabCount">-</span></button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content">
+                            <div class="tab-pane show active" id="vars" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <input class="form-control form-control-sm" id="varFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderGlobalVars()">
+                                            <span class="debug-count-chip" id="varsCountChip">-</span>
+                                            <span class="debug-stamp" id="varsStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updateGlobalVars()"><span data-i18n="btnRefresh">Refresh</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="globalVars"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="params" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <select class="form-select form-select-sm task-selector" id="paramSelector">
+                                                <option value="sheet" data-i18n="paramSheet">Sheet</option>
+                                                <option value="syssetting" data-i18n="paramSystemSettings">System Settings</option>
+                                                <option value="defectsetting" data-i18n="paramDefectSettings">Defect Settings</option>
+                                            </select>
+                                            <input class="form-control form-control-sm" id="paramFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderParams()">
+                                            <span class="debug-count-chip" id="paramsCountChip">-</span>
+                                            <span class="debug-stamp" id="paramsStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updateParams()"><span data-i18n="btnRefresh">Refresh</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="paramContent"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="logs" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <input class="form-control form-control-sm" id="logFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderLogsFromCache()">
+                                            <div class="log-level-chips" id="logLevelChips">
+                                                <button type="button" class="log-filter-chip active" data-level="all" data-i18n="levelAll" onclick="setLogLevelFilter('main', 'all')">All</button>
+                                                <button type="button" class="log-filter-chip" data-level="err" data-i18n="levelErr" onclick="setLogLevelFilter('main', 'err')">Error</button>
+                                                <button type="button" class="log-filter-chip" data-level="warn" data-i18n="levelWarn" onclick="setLogLevelFilter('main', 'warn')">Warn</button>
+                                                <button type="button" class="log-filter-chip" data-level="ok" data-i18n="levelOk" onclick="setLogLevelFilter('main', 'ok')">OK</button>
+                                                <button type="button" class="log-filter-chip" data-level="info" data-i18n="levelInfo" onclick="setLogLevelFilter('main', 'info')">Info</button>
+                                            </div>
+                                            <span class="debug-count-chip" id="logsCountChip">-</span>
+                                            <span class="debug-stamp" id="logsStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updateLogs()"><span data-i18n="btnRefreshLogs">Refresh Logs</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="logContent" class="log-content"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="tasklogs" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <select class="form-select form-select-sm task-selector" id="taskSelector" style="width:220px;">
+                                                <optgroup label="贴标与不停机">
+                                                    <option value="TryLabelling" data-i18n="taskTryLabelling">Try Labelling</option>
+                                                    <option value="task_tryLabelling">task_tryLabelling (V1/V2)</option>
+                                                    <option value="task_tryLabelling4">task_tryLabelling4 (V1Sp)</option>
+                                                    <option value="task_beginlabeling" data-i18n="taskBeginLabeling">Begin Labeling</option>
+                                                    <option value="task_nonstop_labelling_plan">task_nonstop_labelling_plan</option>
+                                                    <option value="task_nonstop_labelling_exec">task_nonstop_labelling_exec</option>
+                                                    <option value="task_nonstop_review">task_nonstop_review</option>
+                                                    <option value="task_lightband_preposition">task_lightband_preposition</option>
+                                                    <option value="task_plc">task_plc (灯带2归零)</option>
+                                                </optgroup>
+                                                <optgroup label="检测与布边">
+                                                    <option value="task_edge_detect">task_edge_detect (V1)</option>
+                                                    <option value="task_00_edge_front">task_00_edge_front (V1Sp)</option>
+                                                    <option value="task_01_edge_back">task_01_edge_back (V1Sp)</option>
+                                                    <option value="task_detector0">task_detector0</option>
+                                                    <option value="task_detector1">task_detector1 (V1Sp)</option>
+                                                    <option value="task_large_hole_merge">task_large_hole_merge</option>
+                                                    <option value="task_display">task_display</option>
+                                                </optgroup>
+                                                <optgroup label="存库与统计">
+                                                    <option value="task_realdefect_save" data-i18n="taskRealDefectSave">Real Defect Save</option>
+                                                    <option value="task_realdefect_save_pro">task_realdefect_save_pro (V1Sp)</option>
+                                                    <option value="task_cloth_weight" data-i18n="taskClothWeight">Cloth Weight</option>
+                                                    <option value="task_four_points">task_four_points</option>
+                                                </optgroup>
+                                                <optgroup label="调光与色差">
+                                                    <option value="task_detector_adjustbrightness">task_detector_adjustbrightness (V1)</option>
+                                                    <option value="task_adjustbrightness_front">task_adjustbrightness_front (V1Sp)</option>
+                                                    <option value="task_adjustbrightness_back">task_adjustbrightness_back (V1Sp)</option>
+                                                    <option value="task_detector_colordiff">task_detector_colordiff</option>
+                                                    <option value="task_stop_timeout_light">task_stop_timeout_light</option>
+                                                    <option value="task_light_physical_resume">task_light_physical_resume</option>
+                                                </optgroup>
+                                                <optgroup label="停机采样与后台">
+                                                    <option value="task_mid_sample_stop">task_mid_sample_stop</option>
+                                                    <option value="task_width_sample_stop">task_width_sample_stop</option>
+                                                    <option value="task_colordiff_sample_stop">task_colordiff_sample_stop</option>
+                                                    <option value="task_monitor_reverse">task_monitor_reverse</option>
+                                                    <option value="task_clean">task_clean</option>
+                                                    <option value="task_performance">task_performance</option>
+                                                    <option value="task_test">task_test</option>
+                                                </optgroup>
+                                                <optgroup label="运行时发现" id="taskSelectorRuntimeGroup"></optgroup>
+                                            </select>
+                                            <input class="form-control form-control-sm" id="taskLogFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderTaskLogsFromCache()">
+                                            <div class="log-level-chips" id="taskLogLevelChips">
+                                                <button type="button" class="log-filter-chip active" data-level="all" data-i18n="levelAll" onclick="setLogLevelFilter('task', 'all')">All</button>
+                                                <button type="button" class="log-filter-chip" data-level="err" data-i18n="levelErr" onclick="setLogLevelFilter('task', 'err')">Error</button>
+                                                <button type="button" class="log-filter-chip" data-level="warn" data-i18n="levelWarn" onclick="setLogLevelFilter('task', 'warn')">Warn</button>
+                                            </div>
+                                            <span class="debug-count-chip" id="taskCountChip">-</span>
+                                            <span class="debug-stamp" id="taskStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updateTaskLogs()"><span data-i18n="btnRefresh">Refresh</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="taskLogContent" class="log-content"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="plcregs" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <input class="form-control form-control-sm" id="plcFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderPLCRegs()">
+                                            <span class="debug-count-chip" id="plcCountChip">-</span>
+                                            <span class="debug-toolbar-hint" data-i18n="plcTip">Click value to toggle Hex / Bin / Dec</span>
+                                            <span class="debug-stamp" id="plcStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updatePLCRegs()"><span data-i18n="btnRefresh">Refresh</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="plcRegsContent"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane" id="sharedmem" role="tabpanel">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <div class="debug-toolbar">
+                                            <input class="form-control form-control-sm" id="memFilter" data-i18n-placeholder="filterPlaceholder" placeholder="Filter" oninput="renderSharedMemory()">
+                                            <span class="debug-count-chip" id="memCountChip">-</span>
+                                            <span class="debug-stamp" id="memStamp"></span>
+                                            <button class="btn btn-primary btn-sm" onclick="updateSharedMemory()"><span data-i18n="btnRefresh">Refresh</span></button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body">
+                                        <div id="sharedMemContent"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+        // Language support (debug page i18n). Navbar labels live in debug-navbar.js.
+        const LANG = {
+            en: {
+                pageTitle: 'Debug Panel - Variables & Logs',
+                hubTitle: 'Variables & Logs',
+                hubSubtitle: 'Realtime variables, parameters, logs, PLC registers & shared memory',
+                autoRefreshLabel: 'Auto 3s', btnRefreshAll: 'Refresh All',
+                tabGlobalVars: 'Global Variables', tabParameters: 'Parameters', tabTodayLogs: "Today's Logs", tabTaskLogs: 'Task Logs',
+                tabPLCRegisters: 'PLC Registers', tabSharedMemory: 'Shared Memory', cardSharedMemory: 'Shared Memory Data',
+                paramSheet: 'Sheet', paramSystemSettings: 'System Settings', paramDefectSettings: 'Defect Settings',
+                btnRefresh: 'Refresh', btnRefreshLogs: 'Refresh Logs', filterPlaceholder: 'Filter', updatedAt: 'Updated',
+                plcTip: 'Click value to toggle Hex / Bin / Dec', emptyRow: 'No matching entries',
+                logLevel: 'Level', logTime: 'Time', logMessage: 'Message', levelAll: 'All', levelOk: 'OK', levelErr: 'Error', levelWarn: 'Warn', levelInfo: 'Info',
+                taskClothWeight: 'Cloth Weight', taskBeginLabeling: 'Begin Labeling', taskTryLabelling: 'Try Labelling', taskRealDefectSave: 'Real Defect Save',
+                tableVariable: 'Variable', tableValue: 'Value', tableParameter: 'Parameter', tableAddress: 'Address', tableKey: 'Key', tableType: 'Type', tableAction: 'Action',
+                tableDefectType: 'Defect Type', tableValues: 'Values', btnUpdate: 'Update',
+                typeString: 'String', typeInt: 'Int', typeFloat: 'Float', typeBool: 'Bool',
+                msgUpdatedSuccess: 'Updated successfully', msgUpdateFailed: 'Update failed', msgErrorSharedMemory: 'Error loading shared memory data: '
+            },
+            zh: {
+                pageTitle: '调试面板 - 变量与日志',
+                hubTitle: '变量与日志',
+                hubSubtitle: '实时查看全局变量、运行参数、日志、PLC 寄存器与共享内存',
+                autoRefreshLabel: '自动 3s', btnRefreshAll: '刷新全部',
+                tabGlobalVars: '全局变量', tabParameters: '参数', tabTodayLogs: '今日日志', tabTaskLogs: '任务日志',
+                tabPLCRegisters: 'PLC 寄存器', tabSharedMemory: '共享内存', cardSharedMemory: '共享内存数据',
+                paramSheet: 'Sheet', paramSystemSettings: '系统设置', paramDefectSettings: '缺陷设置',
+                btnRefresh: '刷新', btnRefreshLogs: '刷新日志', filterPlaceholder: '筛选', updatedAt: '更新',
+                plcTip: '点击数值切换 Hex / Bin / Dec', emptyRow: '无匹配记录',
+                logLevel: '类别', logTime: '时间', logMessage: '消息', levelAll: '全部', levelOk: '成功', levelErr: '错误', levelWarn: '警告', levelInfo: '信息',
+                taskClothWeight: '布料重量', taskBeginLabeling: '开始贴标', taskTryLabelling: '尝试贴标', taskRealDefectSave: '实疵保存',
+                tableVariable: '变量', tableValue: '值', tableParameter: '参数', tableAddress: '地址', tableKey: '键', tableType: '类型', tableAction: '操作',
+                tableDefectType: '缺陷类型', tableValues: '值', btnUpdate: '更新',
+                typeString: '字符串', typeInt: '整数', typeFloat: '浮点', typeBool: '布尔',
+                msgUpdatedSuccess: '更新成功', msgUpdateFailed: '更新失败', msgErrorSharedMemory: '加载共享内存失败: '
+            },
+            vi: {
+                pageTitle: 'Bảng gỡ lỗi - Biến & Nhật ký',
+                hubTitle: 'Biến & Nhật ký',
+                hubSubtitle: 'Xem trực tiếp biến, tham số, nhật ký, thanh ghi PLC & bộ nhớ dùng chung',
+                autoRefreshLabel: 'Tự động 3s', btnRefreshAll: 'Làm mới tất cả',
+                tabGlobalVars: 'Biến toàn cục', tabParameters: 'Tham số', tabTodayLogs: 'Nhật ký hôm nay', tabTaskLogs: 'Nhật ký tác vụ',
+                tabPLCRegisters: 'Thanh ghi PLC', tabSharedMemory: 'Bộ nhớ dùng chung', cardSharedMemory: 'Dữ liệu bộ nhớ dùng chung',
+                paramSheet: 'Phiếu', paramSystemSettings: 'Cài đặt hệ thống', paramDefectSettings: 'Cài đặt điểm lỗi',
+                btnRefresh: 'Làm mới', btnRefreshLogs: 'Làm mới nhật ký', filterPlaceholder: 'Lọc', updatedAt: 'Cập nhật',
+                plcTip: 'Nhấn giá trị để đổi Hex / Bin / Dec', emptyRow: 'Không có mục phù hợp',
+                logLevel: 'Mức', logTime: 'Giờ', logMessage: 'Nội dung', levelAll: 'Tất cả', levelOk: 'OK', levelErr: 'Lỗi', levelWarn: 'Cảnh báo', levelInfo: 'Thông tin',
+                taskClothWeight: 'Trọng lượng vải', taskBeginLabeling: 'Bắt đầu dán nhãn', taskTryLabelling: 'Thử dán nhãn', taskRealDefectSave: 'Lưu điểm lỗi thật',
+                tableVariable: 'Biến', tableValue: 'Giá trị', tableParameter: 'Tham số', tableAddress: 'Địa chỉ', tableKey: 'Khóa', tableType: 'Kiểu', tableAction: 'Thao tác',
+                tableDefectType: 'Loại điểm lỗi', tableValues: 'Giá trị', btnUpdate: 'Cập nhật',
+                typeString: 'Chuỗi', typeInt: 'Số nguyên', typeFloat: 'Số thực', typeBool: 'Boolean',
+                msgUpdatedSuccess: 'Cập nhật thành công', msgUpdateFailed: 'Cập nhật thất bại', msgErrorSharedMemory: 'Không tải được bộ nhớ dùng chung: '
+            },
+            pt: {
+                pageTitle: 'Painel de depuração - Variáveis e Registos',
+                hubTitle: 'Variáveis e Registos',
+                hubSubtitle: 'Variáveis em tempo real, parâmetros, registos, PLC e memória partilhada',
+                autoRefreshLabel: 'Auto 3s', btnRefreshAll: 'Atualizar tudo',
+                tabGlobalVars: 'Variáveis globais', tabParameters: 'Parâmetros', tabTodayLogs: 'Registos de hoje', tabTaskLogs: 'Registos de tarefas',
+                tabPLCRegisters: 'Registos PLC', tabSharedMemory: 'Memória partilhada', cardSharedMemory: 'Dados da memória partilhada',
+                paramSheet: 'Ficha', paramSystemSettings: 'Definições do sistema', paramDefectSettings: 'Definições de defeitos',
+                btnRefresh: 'Atualizar', btnRefreshLogs: 'Atualizar registos', filterPlaceholder: 'Filtrar', updatedAt: 'Atualizado',
+                plcTip: 'Clique no valor para alternar Hex / Bin / Dec', emptyRow: 'Sem resultados',
+                logLevel: 'Nível', logTime: 'Hora', logMessage: 'Mensagem', levelAll: 'Todos', levelOk: 'OK', levelErr: 'Erro', levelWarn: 'Aviso', levelInfo: 'Info',
+                taskClothWeight: 'Peso do tecido', taskBeginLabeling: 'Iniciar etiquetagem', taskTryLabelling: 'Tentar etiquetar', taskRealDefectSave: 'Guardar defeito real',
+                tableVariable: 'Variável', tableValue: 'Valor', tableParameter: 'Parâmetro', tableAddress: 'Endereço', tableKey: 'Chave', tableType: 'Tipo', tableAction: 'Ação',
+                tableDefectType: 'Tipo de defeito', tableValues: 'Valores', btnUpdate: 'Atualizar',
+                typeString: 'Texto', typeInt: 'Inteiro', typeFloat: 'Decimal', typeBool: 'Booleano',
+                msgUpdatedSuccess: 'Atualizado com sucesso', msgUpdateFailed: 'Falha ao atualizar', msgErrorSharedMemory: 'Erro ao carregar a memória partilhada: '
+            },
+            de: {
+                pageTitle: 'Debug-Panel - Variablen & Protokolle',
+                hubTitle: 'Variablen & Protokolle',
+                hubSubtitle: 'Echtzeitvariablen, Parameter, Protokolle, PLC-Register & Gemeinsamer Speicher',
+                autoRefreshLabel: 'Auto 3s', btnRefreshAll: 'Alle aktualisieren',
+                tabGlobalVars: 'Globale Variablen', tabParameters: 'Parameter', tabTodayLogs: 'Heutige Protokolle', tabTaskLogs: 'Aufgabenprotokolle',
+                tabPLCRegisters: 'PLC-Register', tabSharedMemory: 'Gemeinsamer Speicher', cardSharedMemory: 'Daten im gemeinsamen Speicher',
+                paramSheet: 'Prüfblatt', paramSystemSettings: 'Systemeinstellungen', paramDefectSettings: 'Fehler-Einstellungen',
+                btnRefresh: 'Aktualisieren', btnRefreshLogs: 'Protokolle aktualisieren', filterPlaceholder: 'Filtern', updatedAt: 'Aktualisiert',
+                plcTip: 'Wert anklicken für Hex / Bin / Dec', emptyRow: 'Keine Einträge gefunden',
+                logLevel: 'Stufe', logTime: 'Zeit', logMessage: 'Meldung', levelAll: 'Alle', levelOk: 'OK', levelErr: 'Fehler', levelWarn: 'Warnung', levelInfo: 'Info',
+                taskClothWeight: 'Stoffgewicht', taskBeginLabeling: 'Etikettierung starten', taskTryLabelling: 'Etikettierung testen', taskRealDefectSave: 'Echten Fehler speichern',
+                tableVariable: 'Variable', tableValue: 'Wert', tableParameter: 'Parameter', tableAddress: 'Adresse', tableKey: 'Schlüssel', tableType: 'Typ', tableAction: 'Aktion',
+                tableDefectType: 'Fehlertyp', tableValues: 'Werte', btnUpdate: 'Aktualisieren',
+                typeString: 'Zeichenkette', typeInt: 'Ganzzahl', typeFloat: 'Gleitkomma', typeBool: 'Boolesch',
+                msgUpdatedSuccess: 'Erfolgreich aktualisiert', msgUpdateFailed: 'Aktualisierung fehlgeschlagen', msgErrorSharedMemory: 'Fehler beim Laden des gemeinsamen Speichers: '
+            }
+        };
+        function normalizeLang(raw) {
+            if (typeof normalizeDebugNavLang === 'function') {
+                return normalizeDebugNavLang(raw) || 'en';
+            }
+            var s = String(raw || '').trim().toLowerCase().replace(/_/g, '-');
+            if (s === 'zh' || s.indexOf('zh-') === 0) return 'zh';
+            if (s === 'vi' || s.indexOf('vi-') === 0) return 'vi';
+            if (s === 'pt' || s.indexOf('pt-') === 0) return 'pt';
+            if (s === 'de' || s.indexOf('de-') === 0) return 'de';
+            return 'en';
+        }
+        let currentLang = normalizeLang(localStorage.getItem('debug_lang') || 'en');
+        function t(key) { return (LANG[currentLang] && LANG[currentLang][key] !== undefined) ? LANG[currentLang][key] : (LANG.en[key] || key); }
+        function isNavbarI18nElement(el) {
+            return el.closest('#debug-navbar') || el.closest('#debugNavbar');
+        }
+        function applyPageTitle() {
+            var tit = document.getElementById('pageTitle');
+            var sidebar = document.getElementById('debugSidebar');
+            var activeBtn = sidebar ? sidebar.querySelector('.dbg-nav-sub.active, .dbg-nav-direct.active') : null;
+            var activeLabel = activeBtn ? activeBtn.querySelector('.dbg-tab-lab') : null;
+            var panel = (typeof getDebugNavT === 'function') ? getDebugNavT('navDebugPanel') : '调试面板';
+            var name = activeLabel ? activeLabel.textContent.trim() : t('hubTitle');
+            var titleText = name ? (panel + ' - ' + name) : t('pageTitle');
+            if (tit) tit.textContent = titleText;
+            document.title = titleText;
+        }
+        function setLanguage(lang) {
+            currentLang = normalizeLang(lang);
+            if (typeof setDebugNavLanguage === 'function') setDebugNavLanguage(currentLang);
+            var sInput = document.getElementById('sidebarSearchInput');
+            if (sInput) sInput.placeholder = (currentLang === 'zh') ? '搜索页面 / 关键词…' : 'Search pages…';
+            var sEmpty = document.getElementById('sidebarSearchEmpty');
+            if (sEmpty) sEmpty.textContent = (currentLang === 'zh') ? '无匹配调试页面' : 'No matching debug pages';
+            if (typeof updatePaneBar === 'function') updatePaneBar(activeHubTab);
+            applyPageTitle();
+            applyLanguage();
+        }
+        function applyLanguage() {
+            document.querySelectorAll('[data-i18n]').forEach(function(el) {
+                if (isNavbarI18nElement(el)) return;
+                var key = el.getAttribute('data-i18n');
+                if (key && t(key)) el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+                var key = el.getAttribute('data-i18n-placeholder');
+                if (key && t(key)) el.placeholder = t(key);
+            });
+            if (typeof getDebugNavT === 'function') {
+                document.querySelectorAll('#debugSidebar [data-nav-i18n]').forEach(function(el) {
+                    var key = el.getAttribute('data-nav-i18n');
+                    if (key) el.textContent = getDebugNavT(key);
+                });
+                document.querySelectorAll('#debugSidebar .dbg-nav-sub[data-tab], #debugSidebar .dbg-nav-direct[data-tab]').forEach(function(btn) {
+                    var lab = btn.querySelector('.dbg-tab-lab');
+                    if (lab) btn.title = lab.textContent.trim();
+                });
+            }
+            var paramSel = document.getElementById('paramSelector');
+            if (paramSel) for (var i = 0; i < paramSel.options.length; i++) {
+                var opt = paramSel.options[i], k = opt.getAttribute('data-i18n');
+                if (k && t(k)) opt.textContent = t(k);
+            }
+            var taskSel = document.getElementById('taskSelector');
+            if (taskSel) for (var j = 0; j < taskSel.options.length; j++) {
+                var o = taskSel.options[j], kk = o.getAttribute('data-i18n');
+                if (kk && t(kk)) o.textContent = t(kk);
+            }
+            var sInput = document.getElementById('sidebarSearchInput');
+            if (sInput) sInput.placeholder = (currentLang === 'zh') ? '搜索页面 / 关键词…' : 'Search pages…';
+            var sEmpty = document.getElementById('sidebarSearchEmpty');
+            if (sEmpty) sEmpty.textContent = (currentLang === 'zh') ? '无匹配调试页面' : 'No matching debug pages';
+            if (typeof updatePaneBar === 'function') updatePaneBar(activeHubTab);
+            applyPageTitle();
+        }
+        function refreshDynamicTables() {
+            if (typeof updateGlobalVars === 'function') updateGlobalVars();
+            if (typeof updateParams === 'function') updateParams();
+            if (typeof updatePLCRegs === 'function') updatePLCRegs();
+            if (typeof updateSharedMemory === 'function') updateSharedMemory();
+            if (typeof renderLogsFromCache === 'function') renderLogsFromCache();
+            if (typeof renderTaskLogsFromCache === 'function') renderTaskLogsFromCache();
+        }
+
+        // ── CustomUIV3-aligned sidebar & iframe pane management ──
+        var activeHubTab = 'debugmachineconfig';
+        var debugMainLoaded = false;
+        var hubTabToken = 0;
+        var hubTabTimer = null;
+        var hubItemsByPage = Object.create(null);
+
+        function navText(key, fallback) {
+            if (typeof getDebugNavT === 'function' && key) return getDebugNavT(key);
+            return fallback || key || '';
+        }
+
+        function buildEmbedUrl(href) {
+            var u = new URL(href, window.location.origin);
+            u.searchParams.set('debugEmbed', '1');
+            var curTheme = (typeof getDebugNavTheme === 'function' && getDebugNavTheme())
+                || document.documentElement.getAttribute('data-debug-theme')
+                || '';
+            if (curTheme) u.searchParams.set('theme', curTheme);
+            var curCompact = document.documentElement.getAttribute('data-bfs-compact');
+            if (curCompact === '1' || curCompact === '0') u.searchParams.set('compact', curCompact);
+            var curLang = (typeof getDebugNavLang === 'function' && getDebugNavLang()) || currentLang || '';
+            if (curLang) u.searchParams.set('lang', curLang);
+            return u.pathname + u.search + u.hash;
+        }
+
+        function syncIframeTheme(frame, theme) {
+            if (!frame) return;
+            var isDark = theme === 'dark' || theme === 'high_contrast';
+            var spxId = theme === 'high_contrast' ? 'high_contrast' : (theme === 'dark' ? 'dark' : 'light');
+            var compact = document.documentElement.getAttribute('data-bfs-compact');
+            try {
+                var w = frame.contentWindow;
+                if (w && typeof w.__bfsApplyTheme === 'function') {
+                    w.__bfsApplyTheme(theme, compact);
+                }
+                if (w && typeof w.syncDebugNavTheme === 'function') {
+                    w.syncDebugNavTheme(theme);
+                    return;
+                }
+                var doc = frame.contentDocument || (w && w.document);
+                if (doc && doc.documentElement) {
+                    doc.documentElement.setAttribute('data-debug-theme', theme);
+                    doc.documentElement.setAttribute('data-spx-theme', spxId);
+                    doc.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function syncIframeLang(frame, lang) {
+            if (!frame) return;
+            try {
+                var w = frame.contentWindow;
+                if (w && typeof w.syncDebugNavLang === 'function') {
+                    w.syncDebugNavLang(lang);
+                }
+            } catch (e) { /* ignore */ }
+        }
+
+        function syncAllIframesTheme(theme) {
+            document.querySelectorAll('#debugFrames iframe.dbg-v3-frame').forEach(function(frame) {
+                syncIframeTheme(frame, theme);
+            });
+        }
+
+        function syncAllIframesLang(lang) {
+            document.querySelectorAll('#debugFrames iframe.dbg-v3-frame').forEach(function(frame) {
+                syncIframeLang(frame, lang);
+            });
+        }
+
+        var sidebarFilterMode = 'supported'; // 'supported' | 'enabled' | 'all'
+        var lastSidebarSettings = null;
+
+        var SIDEBAR_ALIAS_MAP = {
+            debuglight: '串口 顶光 底光 沃德普 亮度',
+            debuglight3: '频闪 时序 devlight3',
+            debug_stop_timeout_light: '停机 超时 关灯',
+            debugcameratypes: '相机 曝光 拼接 艾科 海康 dalsa dvp',
+            debugcameraarea: '面阵 拼接 定时 200ms plc 触发 ikapcamera2area area',
+            'camera-ikap': '艾科 一代 8',
+            'camera-ikap2sp': '分时 频闪 888',
+            'camera-doubleside': '双面 四路 81 82',
+            'camera-dalsa': 'dalsa 1',
+            'camera-other': '海康 度申 4 41 42 7',
+            debugticket: '贴标 偏移 驳口',
+            debugnonstop: '不停机 贴标 协议',
+            debugnonstop_keyence: '读码器 基恩士 sr-x',
+            debugprinter: 'esc 打印 二维码 标签',
+            debugZplPrinter: 'zpl 打印 网口',
+            colordiff: '色差 相机',
+            colordiffmanual: '手动 色差 标准色',
+            debugcolorreader: 'datacolor 测色',
+            debugcolorreaderls: '林上 usb hid',
+            debugcolorreaderble: '林上 蓝牙 ble',
+            debugwidthsensor: '幅宽 传感器 标定',
+            fabricsensor: '有无布 75',
+            debugclothwidths: '幅宽 张力 历史',
+            debugtouchpad: '触摸板 仿射 roi',
+            debug_mouse: '鼠标 轨迹 跳点',
+            plc: 'plc 寄存器 读写 命令',
+            plctool: 'plc 调试 电机 位',
+            debugalarms: '报警 plc',
+            debugencoder503: '编码器 503 快读',
+            debuguisettings: '界面 字号 弹窗 看板',
+            debugstopsettings: '停机 驳口 循环 四分制',
+            db_syssetvalue: 'sys_setvalue 高级参数',
+            debugerp: 'erp python 脚本',
+            debugtasks: '任务 采样 倒卷 后台',
+            debugimagepool: '内存池 图像',
+            debugqueuemonitor: '队列 积压',
+            debug_performance: '性能 cpu 内存',
+            debugopenagent: '智能 助手 ai 问答'
+        };
+
+        var sidebarSearchQuery = '';
+        var hubGroupByPage = Object.create(null);
+
+        function injectNavbarUtilButtons() {
+            var navContainer = document.querySelector('#debugNavbar > .container-fluid, #debugNavbar > .container, #debug-navbar .container-fluid, #debug-navbar .container');
+            var navBrand = navContainer ? navContainer.querySelector('.navbar-brand') : null;
+            if (navContainer && navBrand && !document.getElementById('btnToggleDebugSidebar')) {
+                var sbBtn = document.createElement('button');
+                sbBtn.type = 'button';
+                sbBtn.id = 'btnToggleDebugSidebar';
+                sbBtn.className = 'dbg-sidebar-toggle-btn';
+                sbBtn.setAttribute('aria-label', 'Toggle sidebar');
+                sbBtn.setAttribute('aria-expanded', 'false');
+                sbBtn.textContent = (currentLang === 'zh') ? '☰ 菜单' : '☰ Menu';
+                sbBtn.addEventListener('click', function() {
+                    var shell = document.getElementById('debugShell');
+                    if (!shell) return;
+                    var open = shell.classList.toggle('is-sidebar-open');
+                    sbBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                });
+                navContainer.insertBefore(sbBtn, navBrand);
+            }
+
+            var navRight = document.querySelector('#debugNavbar .navbar-nav.ms-auto');
+            if (!navRight || document.getElementById('btnRefreshActivePane')) return;
+            var liRef = document.createElement('li');
+            liRef.className = 'nav-item d-flex align-items-center';
+            var btnRef = document.createElement('button');
+            btnRef.type = 'button';
+            btnRef.id = 'btnRefreshActivePane';
+            btnRef.className = 'dbg-nav-util-btn';
+            btnRef.textContent = (currentLang === 'zh') ? '刷新' : 'Refresh';
+            btnRef.onclick = refreshActiveHubPane;
+            liRef.appendChild(btnRef);
+
+            var liOpen = document.createElement('li');
+            liOpen.className = 'nav-item d-flex align-items-center';
+            var aOpen = document.createElement('a');
+            aOpen.id = 'btnOpenActivePaneNew';
+            aOpen.className = 'dbg-nav-util-btn';
+            aOpen.href = '/views/debugmachineconfig';
+            aOpen.target = '_blank';
+            aOpen.rel = 'noopener';
+            aOpen.textContent = (currentLang === 'zh') ? '新窗口' : 'Open Tab';
+            liOpen.appendChild(aOpen);
+
+            navRight.insertBefore(liOpen, navRight.firstChild);
+            navRight.insertBefore(liRef, navRight.firstChild);
+        }
+
+        function updatePaneBar(targetId) {
+            injectNavbarUtilButtons();
+            var openBtn = document.getElementById('btnOpenActivePaneNew');
+            var refBtn = document.getElementById('btnRefreshActivePane');
+            var sbBtn = document.getElementById('btnToggleDebugSidebar');
+            if (refBtn) refBtn.textContent = (currentLang === 'zh') ? '刷新' : 'Refresh';
+            if (openBtn) openBtn.textContent = (currentLang === 'zh') ? '新窗口' : 'Open Tab';
+            if (sbBtn) sbBtn.textContent = (currentLang === 'zh') ? '☰ 菜单' : '☰ Menu';
+            if (targetId === 'debug-main') {
+                if (openBtn) openBtn.href = '/views/debug?page=debug-main';
+                return;
+            }
+            var item = hubItemsByPage[targetId];
+            if (openBtn && item && item.href) openBtn.href = item.href;
+        }
+
+        function refreshActiveHubPane() {
+            if (activeHubTab === 'debug-main') {
+                refreshAllMainTabs();
+                return;
+            }
+            var pane = document.querySelector('#debugFrames [data-debug-pane="' + activeHubTab + '"]');
+            var frame = pane ? pane.querySelector('iframe.dbg-v3-frame') : null;
+            if (!frame) return;
+            var wantSrc = frame.getAttribute('data-src') || frame.getAttribute('src') || '';
+            if (wantSrc) {
+                try {
+                    if (frame.contentWindow && frame.contentWindow.location && frame.contentWindow.location.reload) {
+                        frame.contentWindow.location.reload();
+                        return;
+                    }
+                } catch (e) { /* ignore */ }
+                frame.setAttribute('src', wantSrc);
+            }
+        }
+        window.refreshActiveHubPane = refreshActiveHubPane;
+
+        function applySidebarSearchFilter() {
+            var sidebar = document.getElementById('debugSidebar');
+            if (!sidebar) return;
+            var q = String(sidebarSearchQuery || '').trim().toLowerCase();
+            var clearBtn = document.getElementById('sidebarSearchClear');
+            if (clearBtn) clearBtn.classList.toggle('show', q.length > 0);
+            var emptyEl = document.getElementById('sidebarSearchEmpty');
+
+            if (!q) {
+                if (emptyEl) emptyEl.hidden = true;
+                if (lastSidebarSettings) {
+                    applySidebarMachineFilter(lastSidebarSettings);
+                } else {
+                    sidebar.querySelectorAll('.dbg-nav-group').forEach(function(g) {
+                        g.hidden = false;
+                        g.querySelectorAll('.dbg-nav-sub[data-tab], .dbg-nav-subhead').forEach(function(el) { el.hidden = false; });
+                        var hasActive = !!g.querySelector('.dbg-nav-sub.active');
+                        g.classList.toggle('is-open', hasActive);
+                    });
+                }
+                return;
+            }
+
+            var totalHits = 0;
+            sidebar.querySelectorAll('.dbg-nav-group').forEach(function(groupEl) {
+                var secVisibleCounts = Object.create(null);
+                var groupHits = 0;
+                groupEl.querySelectorAll('[data-act="debug-tab"][data-tab]').forEach(function(btn) {
+                    var tab = btn.getAttribute('data-tab') || '';
+                    var lab = (btn.textContent || '').toLowerCase();
+                    var alias = (SIDEBAR_ALIAS_MAP[tab] || '').toLowerCase();
+                    var hit = lab.indexOf(q) >= 0 || tab.toLowerCase().indexOf(q) >= 0 || alias.indexOf(q) >= 0;
+                    btn.hidden = !hit;
+                    if (hit) {
+                        groupHits++;
+                        totalHits++;
+                        var sIdx = btn.getAttribute('data-sec-idx') || '0';
+                        secVisibleCounts[sIdx] = (secVisibleCounts[sIdx] || 0) + 1;
+                    }
+                });
+                groupEl.querySelectorAll('.dbg-nav-subhead').forEach(function(sh) {
+                    var sIdx = sh.getAttribute('data-sec-idx') || '0';
+                    sh.hidden = !(secVisibleCounts[sIdx] > 0);
+                });
+                var cntEl = groupEl.querySelector('.dbg-grp-cnt');
+                if (cntEl) cntEl.textContent = String(groupHits);
+                groupEl.hidden = (groupHits === 0);
+                groupEl.classList.toggle('is-open', groupHits > 0);
+            });
+            if (emptyEl) emptyEl.hidden = totalHits > 0;
+        }
+
+        function renderDebugSidebar() {
+            var sidebar = document.getElementById('debugSidebar');
+            if (!sidebar) return;
+            hubItemsByPage = Object.create(null);
+            hubGroupByPage = Object.create(null);
+            hubItemsByPage['debugmachineconfig'] = {
+                page: 'debugmachineconfig',
+                href: '/views/debugmachineconfig',
+                titleKey: 'navDebugMachineConfig'
+            };
+            hubGroupByPage['debugmachineconfig'] = 'groupOverview';
+            var mcLabel = navText('navDebugMachineConfig', '机型配置');
+            var groups = (typeof getDebugNavGroups === 'function') ? getDebugNavGroups() : [];
+            var searchPh = (currentLang === 'zh') ? '搜索页面 / 关键词…' : 'Search pages…';
+            var html = '<div class="dbg-nav-home-wrap">' +
+                '<button type="button" class="dbg-nav-sub dbg-nav-machine-top is-on active" data-act="debug-tab" data-tab="debugmachineconfig" data-href="/views/debugmachineconfig" title="' + mcLabel.replace(/"/g, '&quot;') + '">' +
+                '<span class="dbg-tab-dot" aria-hidden="true"></span>' +
+                '<span class="dbg-tab-lab" data-nav-i18n="navDebugMachineConfig">' + mcLabel + '</span>' +
+                '<span class="dbg-nav-machine-badge" id="sidebarMachineBadge">—</span>' +
+                '</button>' +
+                '<div class="dbg-sidebar-search-wrap">' +
+                '<input type="search" class="dbg-sidebar-search" id="sidebarSearchInput" placeholder="' + searchPh + '" aria-label="Search debug pages">' +
+                '<button type="button" class="dbg-sidebar-search-clear" id="sidebarSearchClear" aria-label="Clear search">×</button>' +
+                '</div>' +
+                '<div class="dbg-machine-filter-bar">' +
+                '<span class="dbg-machine-filter-text" id="sidebarFilterSummary">按机型显示支持设备</span>' +
+                '<div class="dbg-filter-seg" id="sidebarFilterSeg" role="group" aria-label="Filter scope">' +
+                '<button type="button" class="dbg-filter-seg-btn is-active" data-act="set-machine-filter" data-mode="supported">支持</button>' +
+                '<button type="button" class="dbg-filter-seg-btn" data-act="set-machine-filter" data-mode="enabled">已启用</button>' +
+                '<button type="button" class="dbg-filter-seg-btn" data-act="set-machine-filter" data-mode="all">全部</button>' +
+                '</div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="dbg-nav-scroll" id="debugSidebarScroll">';
+
+            groups.forEach(function(group) {
+                var groupLabel = navText(group.titleKey, group.id);
+                var firstItem = null;
+                var allGroupItems = [];
+                var subsHtml = '';
+                var totalInGroup = 0;
+                (group.sections || []).forEach(function(sec, secIdx) {
+                    var secItems = (sec.items || []).filter(function(it) {
+                        return it.page !== 'debugmachineconfig';
+                    });
+                    if (!secItems.length) return;
+                    secItems.forEach(function(item) {
+                        allGroupItems.push({ item: item, secIdx: secIdx });
+                    });
+                    var secLabel = navText(sec.titleKey, '');
+                    if (secLabel) {
+                        subsHtml += '<div class="dbg-nav-subhead" data-sec-idx="' + secIdx + '" data-nav-i18n="' + sec.titleKey + '">' + secLabel + '</div>';
+                    }
+                    secItems.forEach(function(item) {
+                        if (!firstItem) firstItem = item;
+                        totalInGroup++;
+                        hubItemsByPage[item.page] = item;
+                        hubGroupByPage[item.page] = group.titleKey || group.id;
+                        var label = item.titleKey ? navText(item.titleKey, item.page) : (item.label || item.page);
+                        var i18nAttr = item.titleKey ? (' data-nav-i18n="' + item.titleKey + '"') : '';
+                        subsHtml += '<button type="button" class="dbg-nav-sub is-on" data-sec-idx="' + secIdx + '" data-act="debug-tab" data-tab="' +
+                            item.page + '" data-href="' + item.href + '" title="' + label.replace(/"/g, '&quot;') + '">' +
+                            '<span class="dbg-tab-dot" aria-hidden="true"></span>' +
+                            '<span class="dbg-tab-lab"' + i18nAttr + '>' + label + '</span>' +
+                            '</button>';
+                    });
+                });
+                if (allGroupItems.length === 1) {
+                    var solo = allGroupItems[0].item;
+                    var soloLabel = solo.titleKey ? navText(solo.titleKey, solo.page) : (solo.label || solo.page);
+                    var soloI18n = solo.titleKey ? (' data-nav-i18n="' + solo.titleKey + '"') : '';
+                    html += '<div class="dbg-nav-group dbg-nav-group-single" data-nav-group="' + group.id + '">' +
+                        '<button type="button" class="dbg-nav-main dbg-nav-direct is-on" data-sec-idx="0" data-act="debug-tab" data-tab="' +
+                        solo.page + '" data-href="' + solo.href + '" title="' + soloLabel.replace(/"/g, '&quot;') + '">' +
+                        '<span class="dbg-tab-lab"' + soloI18n + '>' + soloLabel + '</span>' +
+                        '</button>' +
+                        '</div>';
+                } else {
+                    html += '<div class="dbg-nav-group" data-nav-group="' + group.id + '">' +
+                        '<button type="button" class="dbg-nav-main" data-act="debug-nav-group" data-group="' + group.id + '" data-tab="' +
+                        (firstItem ? firstItem.page : '') + '" aria-expanded="false">' +
+                        '<span data-nav-i18n="' + group.titleKey + '">' + groupLabel + '</span>' +
+                        '<span class="dbg-grp-cnt">' + totalInGroup + '</span>' +
+                        '</button>' +
+                        '<div class="dbg-nav-subs">' + subsHtml + '</div>' +
+                        '</div>';
+                }
+            });
+            html += '<div class="dbg-sidebar-empty" id="sidebarSearchEmpty" hidden>无匹配调试页面</div></div>';
+            sidebar.innerHTML = html;
+            var sInput = document.getElementById('sidebarSearchInput');
+            var sClear = document.getElementById('sidebarSearchClear');
+            if (sInput) {
+                sInput.addEventListener('input', function() {
+                    sidebarSearchQuery = sInput.value || '';
+                    applySidebarSearchFilter();
+                });
+            }
+            if (sClear) {
+                sClear.addEventListener('click', function() {
+                    sidebarSearchQuery = '';
+                    if (sInput) sInput.value = '';
+                    applySidebarSearchFilter();
+                    if (sInput) sInput.focus();
+                });
+            }
+        }
+
+        function renderStaticSubPaneContent(pane, tabId, href) {
+            var mock = window.__V1_STATIC_MOCK__;
+            var allParams = mock ? mock.listParams() : [];
+            var esc = function(s) {
+                return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+            };
+            var item = hubItemsByPage[tabId] || { label: tabId, href: href || '' };
+            var title = (item.titleKey && typeof getDebugNavText === 'function' ? getDebugNavText(item.titleKey) : '') || item.label || tabId;
+
+            var FILTER_MAP = {
+                debugmachineconfig: /^(Machine|Layout|CameraDeviceType|LightMode|CheckDefectType|WeightMode|IsEnableTicket|IsEnableLightBand|IsEnableColorReader|IsEnableTouchPad|IsEnableESCPrinter|IsButtJointERP|SelectedCloth|CurrentLanguage|LengthUnit)/i,
+                debugmachine: /^(Machine|InstallDate|LastComputerBootTime|Company|Customer|ComputerLocation|MaxSpeed|MaxPosition)/i,
+                debugalarms: /(Alarm|Timeout|Warning|Buzzer|SoundAlarm|Disk)/i,
+                plctool: /^(PLC|ClothStopOffset|NewSheetStopOffset|NoCloth|CycleLength|MaxSpeed)/i,
+                plc: /^(PLC|ClothStopOffset|OnePulse|Encoder)/i,
+                plcregisters: /^(PLC|OnePulse|Encoder)/i,
+                debugplcregisters: /^(PLC|OnePulse|Encoder)/i,
+                debugencoder503: /(Encoder|Pulse|LengthToPixel)/i,
+                debugcameratypes: /^(Camera|IKap|HkCamera|Dahua|Exposure|ImageHeight|Compression|DualCamera)/i,
+                debugcameraarea: /^(IKapCamera2Area|Camera|Exposure)/i,
+                'camera-ikap': /^(IKap|Camera)/i,
+                'camera-ikap2sp': /^(IKapCamera2Sp|CameraSplit|CameraSignal|Camera\.CameraVersion|IsTestAlgo_Sp)/i,
+                'camera-doubleside': /^(Common\.Dual|IsDisableDetection|DualCamera|Camera)/i,
+                'camera-dalsa': /^(Camera|Exposure)/i,
+                'camera-other': /^(Camera|Dahua|HkCamera|Exposure)/i,
+                debugimg: /^(AllImg|ImgSave|ImageFolder|ImageQuality|ImageScan|FullImage|IsSave|GpuSave)/i,
+                debug_image: /^(ImgTemp|ImageFolder|IsSave|ImageQuality)/i,
+                debug_imgtemps: /^(ImgTemp|FullImage|AllImg|ImageFolder)/i,
+                debugadddefect: /^(ManualCheckBoard|MaunalCheckBoard|ConfirmDefect|MissedImg|IgnoreImg)/i,
+                debugdetector: /^(inference|model_path|ModelFile|confidenceThreshold|Detect|Common\.|IsEnableDetector|IsLintSense|bfsmV1)/i,
+                debugautobrightness: /^AutoAdjust(Brightness|Exposure)/i,
+                debugmodel: /^(inference|model_path|ModelFile|ClassNameFile|ConfigFile|DataFile|HierThresh|multi_model)/i,
+                debugyolo: /^(inference|model_path|ModelFile|confidenceThreshold|multi_model)/i,
+                debugdefectmerge: /^(LargeHoleMerge|Common\.CrossImageMerge|IsEnabledDefectMerge)/i,
+                debugdetectrange: /^(Distance|Edge|ClothBlack|IsEnableClothDetectSet|IsEnabledShowEdge)/i,
+                debugedgedetect: /^(DetectEdge|Common\.EdgeDetect|Distance|IsEnabledShowFabricEdge)/i,
+                debuglight: /^(Light|devlight|IsEnableLight|AutoAdjustLight|LastSaveBrightness)/i,
+                debuglight3: /^(Light3|AutoAdjustBrightness_(Back|Front)|CameraSplit)/i,
+                debug_stop_timeout_light: /^LightTimeoutTask/i,
+                debugticket: /^(Ticket|EdgeTicket|ClothStopOffset|MissTicket|AllowableTicket|Labelling|LabelGroup|LargeDefect|IsEnableTicket|IsEnabledTicket|IsEneabledMissTicket|IsPrintTickets|IsOnlySkipLabelling)/i,
+                debugnonstop: /^NonStopLabelling/i,
+                debugnonstop_keyence: /^NonStopLabelling\.Keyence/i,
+                debugdefectmap: /^(FrameXOffset|FrameYOffset|DefectDisplayMode|DefectCutArea|KiCutRatio)/i,
+                debuglightband: /^(LightBand|IsEnableLightBand|EnableLightBandSync)/i,
+                debuglightband2: /^(Lightband|LightBand)/i,
+                debugprinter: /^(IsEnableESCPrinter|IsEnablePrinterEndMark|IsPrintTickets|Printer)/i,
+                debugZplPrinter: /(Printer|Ticket|Zpl)/i,
+                colordiff: /^ColourDifference|^IsEnableColourDifference/i,
+                colordiffmanual: /^ColorDiffManual|^IsEnableColorDiffManualStop/i,
+                debugcolorreader: /^(ColorReader|IsEnableColorReader|ColourDifference)/i,
+                debugcolorreaderls: /^(ColorReaderLS|ColorReaderLs|IsEnableColorReaderLS)/i,
+                debugcolorreaderble: /^(ColorReaderBle|IsEnableColorReaderBle)/i,
+                debugwidthsensor: /^(ClothWidth|IsClothWidth|IsEnableImageWidth|IsEnableWidth|DoorWidthUnit|IsEnabledWidthSameWarning)/i,
+                fabricsensor: /^(NoCloth|IsEnableV1OnlineModeHasClothSensor|IsNoClothStop)/i,
+                debugclothwidths: /^(ClothWidth|ClothTension|DoorWidthUnit|IsEnableClothWidth)/i,
+                debugtouchpad: /^(IsEnableTouchPad|TouchPad|ManualCheckBoard)/i,
+                debug_mouse: /^(IsEnableTouchPad|ImageScan)/i,
+                debugtasks: /(Task|Interval|Timeout|AutoExport|ERPUpload|BullmerUpload|MidSample|WidthSample|ColorDiffManual)/i,
+                debuguisettings: /^(UI_ENABLE|Layout|CurrentLanguage|SkinType|Theme|IsEnableCEFUI|IsEnableAnimation|IsEnableDelete|IsShowCancle|ManualCheckBoard)/i,
+                debugstopsettings: /^(ButtJointConfig|CycleLength|MidSample|ColorDiffManual|WidthSample|NewSheetStop|FinishedLimit|IsAutoStop|IsEnableCycleLength|IsEnableNewSheetStop|IsOver)/i,
+                debugsheet: /^(Inspection|DefaultDefectLibrary|CheckDefectType|FourPoints|ForceSyncSaveSheet|IsAsyncSaveSheet|BH_EnableCustomHeader)/i,
+                debugreport: /^(AutoExport|FourPoints|IsSaveReportPdf|ForceSyncSaveSheet|Report|Approver|Auditor)/i,
+                erpinterface_files: /^(ERP|IsButtJointERP|IsUploadERP|IsErpFinishInput)/i,
+                debugerp: /^(ERP|Erp|IsButtJointERP|IsUploadERP|IsERPBackup|BullmerUpload)/i,
+                debugqueuemonitor: /(Queue|Backlog|MaxInFlight|WorkerCount|ThreadPool|DetectSkip)/i,
+                debugimagepool: /^(MemoryBufferPool|ImageObjectPool|MemTrigger|IsUseNoPool)/i,
+                debug_performance: /(PerfLog|GpuMonitor|ThreadPool|WorkerCount|MemoryBufferPool|DetectTimeThreshold)/i,
+                debugoperations: /(Password|Pwd|DefectsSetMode|IsProtected|UI_ENABLE_TECHNICIAN)/i,
+                debugsystem: /^(LastComputerBootTime|InstallDate|ImageFolder|MemTrigger|BackupTime|ClearOldData|IsNetworking)/i,
+                debugbfs: /^(bfsmV1|IsTestMode|IsTestAlgo|DetectSim|EnableSimDefectFilter|IsCanOfflineRunning)/i,
+                debugfieldtutorial: /^(AllowableTicketOffset|DetectEdge|EdgeTicketOffset|MissTicketOffset|ClothStopOffset|CameraPrecision)/i,
+                debugfieldtutorial_v1sp: /^(Camera\.CameraVersion|CameraSplit|CameraSignal|Light3|AutoAdjustBrightness_(Back|Front)|IsTestAlgo_Sp)/i,
+                debugdefectdefault: /^(CheckDefectType|DefectsSetMode|DefaultDefectLibrary|IsEnabledClothDefectSetting|IsEnabledDefectSizeSetting)/i,
+                custom_defects: /^(CheckDefectType|DefectDisplayMode|DefectsSetMode|DefaultDefectLibrary)/i,
+                defect_order: /^(CheckDefectType|DefectDisplayMode|DefectsSetMode)/i,
+                db_syssetvalue: /.*/
+            };
+
+            var bodyHtml = '';
+            if (tabId === 'plcstatus' && window.__V1_PLC_IO__) {
+                var io = window.__V1_PLC_IO__;
+                var renderIoCols = function(titleTxt, cols) {
+                    return '<div style="margin-bottom:14px;"><div style="font-weight:700;margin-bottom:6px;">' + esc(titleTxt) + '</div>' +
+                        '<div style="display:grid;grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr));gap:6px;">' +
+                        cols.map(function(col) {
+                            return '<div style="display:flex;flex-direction:column;gap:3px;">' + col.map(function(pt) {
+                                var on = !!pt[2];
+                                return '<div style="display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:4px;border:1px solid var(--dbg-border-soft,#2A3140);font-size:11.5px;background:' + (on ? 'rgba(34,197,94,0.12)' : 'transparent') + ';">' +
+                                    '<span style="width:8px;height:8px;border-radius:50%;flex:none;background:' + (on ? '#22C55E' : '#E53935') + ';"></span>' +
+                                    '<code style="font-weight:700;min-width:28px;">' + esc(pt[0]) + '</code>' +
+                                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0.85;">' + esc(pt[1] || '备用') + '</span>' +
+                                '</div>';
+                            }).join('') + '</div>';
+                        }).join('') + '</div></div>';
+                };
+                bodyHtml = renderIoCols('1PLC (I0.0–I5.7 / Q0.0–Q3.7 · 80 点)', io.plc1) +
+                           renderIoCols('2PLC (I0.0–I1.7 / Q0.0–Q1.7 · 32 点)', io.plc2);
+            } else if ((tabId === 'debugdefectdefault' || tabId === 'custom_defects') && window.__V1_DEFECT_SETTINGS__) {
+                var ds = window.__V1_DEFECT_SETTINGS__;
+                var rows = ds.rowsByClothId[String(ds.selectedClothId)] || ds.rowsByClothId['0'] || [];
+                bodyHtml = '<div style="margin-bottom:8px;font-size:12px;opacity:0.8;">当前数据库布料 ClothID=' + ds.selectedClothId + ' · 共 ' + rows.length + ' 项开放疵点：</div>' +
+                    '<table class="table table-striped table-sm"><thead><tr><th>DefectID</th><th>疵点名称</th><th>原始名称</th><th>启用</th><th>精度%</th><th>X范围(mm)</th><th>Y范围(mm)</th><th>自动贴标</th></tr></thead><tbody>' +
+                    rows.map(function(r) {
+                        return '<tr><td><code>' + esc(r[0]) + '</code></td><td><strong>' + esc(r[2]) + '</strong></td><td>' + esc(r[3]) + '</td><td>' + (r[1] ? '是' : '否') + '</td><td>' + esc(r[6]) + '</td><td>' + esc(r[7]) + '~' + esc(r[8]) + '</td><td>' + esc(r[9]) + '~' + esc(r[10]) + '</td><td>' + (r[11] ? '是' : '否') + '</td></tr>';
+                    }).join('') + '</tbody></table>';
+            } else {
+                var re = FILTER_MAP[tabId] || new RegExp(tabId.replace(/^debug[_-]?/i, ''), 'i');
+                var matched = allParams.filter(function(p) { return re.test(p.key); });
+                if (!matched.length) matched = allParams.slice(0, 30);
+                var showSearch = tabId === 'db_syssetvalue' || matched.length > 15;
+                bodyHtml =
+                    (showSearch ? '<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;"><input type="text" class="form-control form-control-sm" data-static-filter placeholder="筛选参数 KeyName / 值 / 说明..." style="max-width:320px;" /><span style="font-size:12px;opacity:0.75;" data-static-cnt>共 ' + matched.length + ' 项</span></div>' : '<div style="margin-bottom:8px;font-size:12px;opacity:0.75;">关联数据库 <code>sys_SetValue</code> 实时参数（共 ' + matched.length + ' 项，支持在线修改并与主界面联动）：</div>') +
+                    '<div style="overflow:auto;"><table class="table table-striped table-sm"><thead><tr><th style="width:34%;">KeyName</th><th style="width:24%;">KeyValue（可编辑）</th><th>Remark</th></tr></thead><tbody data-static-tbody>' +
+                    matched.map(function(p) {
+                        return '<tr data-row-text="' + esc((p.key + ' ' + p.val + ' ' + p.remark).toLowerCase()) + '"><td><code>' + esc(p.key) + '</code></td><td><input class="form-control form-control-sm" data-static-key="' + esc(p.key) + '" value="' + esc(p.val) + '" /></td><td style="opacity:0.85;">' + esc(p.remark) + '</td></tr>';
+                    }).join('') +
+                    '</tbody></table></div>';
+            }
+
+            pane.innerHTML =
+                '<div style="height:100%;overflow:auto;padding:16px 20px;box-sizing:border-box;">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--dbg-border-soft,#2A3140);">' +
+                    '<div><h5 style="margin:0;font-weight:700;">' + esc(title) + '</h5><div style="font-size:12px;opacity:0.7;margin-top:2px;">路由：<code>' + esc(href || tabId) + '</code> · 静态在线模拟视图</div></div>' +
+                    '<div style="display:flex;gap:6px;">' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary" data-jump-main>切换到 变量与日志</button>' +
+                      '<a class="btn btn-sm btn-outline-secondary" href="./v1-help.html" target="_blank" rel="noopener">打开帮助文档</a>' +
+                    '</div>' +
+                  '</div>' +
+                  bodyHtml +
+                '</div>';
+
+            var jumpBtn = pane.querySelector('[data-jump-main]');
+            if (jumpBtn) jumpBtn.addEventListener('click', function() { activateHubTab('debug-main', { immediate: true }); });
+            var filterInp = pane.querySelector('[data-static-filter]');
+            if (filterInp) {
+                filterInp.addEventListener('input', function() {
+                    var kw = filterInp.value.trim().toLowerCase();
+                    var trs = pane.querySelectorAll('[data-static-tbody] tr');
+                    var vis = 0;
+                    trs.forEach(function(tr) {
+                        var ok = !kw || (tr.getAttribute('data-row-text') || '').indexOf(kw) >= 0;
+                        tr.style.display = ok ? '' : 'none';
+                        if (ok) vis++;
+                    });
+                    var cnt = pane.querySelector('[data-static-cnt]');
+                    if (cnt) cnt.textContent = kw ? ('匹配 ' + vis + ' / ' + trs.length + ' 项') : ('共 ' + trs.length + ' 项');
+                });
+            }
+            pane.querySelectorAll('[data-static-key]').forEach(function(inp) {
+                inp.addEventListener('change', function() {
+                    var k = inp.getAttribute('data-static-key');
+                    if (mock) mock.setParam(k, inp.value.trim(), '');
+                    inp.style.borderColor = '#22C55E';
+                    setTimeout(function() { inp.style.borderColor = ''; }, 900);
+                });
+            });
+        }
+
+        function ensureIframePane(tabId, href) {
+            var frames = document.getElementById('debugFrames');
+            if (!frames) return null;
+            var pane = frames.querySelector('[data-debug-pane="' + tabId + '"]');
+            if (!pane) {
+                pane = document.createElement('div');
+                pane.className = 'dbg-v3-pane';
+                pane.setAttribute('data-debug-pane', tabId);
+                pane.hidden = true;
+                frames.appendChild(pane);
+            }
+            renderStaticSubPaneContent(pane, tabId, href);
+            return pane;
+        }
+
+        function updateHubUrlQuery(tabId) {
+            try {
+                var u = new URL(window.location.href);
+                if (!tabId) u.searchParams.delete('page');
+                else u.searchParams.set('page', tabId);
+                history.replaceState(null, '', u.pathname + u.search + u.hash);
+            } catch (e) { /* ignore */ }
+        }
+
+        function scrollSidebarTabIntoView(tabId) {
+            var sidebar = document.getElementById('debugSidebar');
+            if (!sidebar) return;
+            var btn = sidebar.querySelector('[data-act="debug-tab"][data-tab="' + tabId + '"]');
+            if (btn && typeof btn.scrollIntoView === 'function') {
+                try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* ignore */ }
+            }
+        }
+
+        function resolveHubTabAlias(tabId) {
+            if (tabId === 'debugdevices') return 'debugmachine';
+            if (tabId === 'debug_devlight') return 'debuglight';
+            if (tabId === 'debugglobalvars') return 'debug-main';
+            if (tabId === 'debugmachineinit') return 'debugmachineconfig';
+            if (tabId && String(tabId).indexOf('debugtasks-') === 0) return 'debugtasks';
+            return tabId;
+        }
+
+        function activateHubTab(tabId, opts) {
+            opts = opts || {};
+            var sidebar = document.getElementById('debugSidebar');
+            var frames = document.getElementById('debugFrames');
+            if (!sidebar || !frames) return false;
+            tabId = resolveHubTabAlias(tabId);
+            var targetId = (tabId && (tabId === 'debug-main' || hubItemsByPage[tabId])) ? tabId : 'debugmachineconfig';
+            activeHubTab = targetId;
+            var token = ++hubTabToken;
+
+            sidebar.querySelectorAll('.dbg-nav-group').forEach(function(g) {
+                var has = !!g.querySelector('[data-act="debug-tab"][data-tab="' + targetId + '"]');
+                g.classList.toggle('is-open', has);
+                var main = g.querySelector('.dbg-nav-main');
+                if (main) {
+                    main.classList.toggle('active', has);
+                    main.setAttribute('aria-expanded', has ? 'true' : 'false');
+                }
+            });
+
+            sidebar.querySelectorAll('[data-act="debug-tab"]').forEach(function(btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === targetId);
+            });
+
+            var targetPane = null;
+            if (targetId === 'debug-main') {
+                targetPane = frames.querySelector('[data-debug-pane="debug-main"]');
+            } else {
+                var item = hubItemsByPage[targetId];
+                targetPane = ensureIframePane(targetId, item.href);
+            }
+
+            frames.querySelectorAll('[data-debug-pane]').forEach(function(p) {
+                p.hidden = p !== targetPane;
+            });
+
+            scrollSidebarTabIntoView(targetId);
+            updatePaneBar(targetId);
+            var sInput = document.getElementById('sidebarSearchInput');
+            if (sInput) sInput.placeholder = (currentLang === 'zh') ? '搜索页面 / 关键词…' : 'Search pages…';
+            var sEmpty = document.getElementById('sidebarSearchEmpty');
+            if (sEmpty) sEmpty.textContent = (currentLang === 'zh') ? '无匹配调试页面' : 'No matching debug pages';
+            if (typeof updatePaneBar === 'function') updatePaneBar(activeHubTab);
+            applyPageTitle();
+            if (!opts.skipUrl) updateHubUrlQuery(targetId);
+
+            if (targetId === 'debug-main') {
+                clearTimeout(hubTabTimer);
+                if (!debugMainLoaded) {
+                    debugMainLoaded = true;
+                    refreshAllMainTabs();
+                } else if (!opts.skipRefresh) {
+                    refreshDynamicTables();
+                }
+                return true;
+            }
+
+            clearTimeout(hubTabTimer);
+            var delay = opts.immediate ? 0 : 150;
+            hubTabTimer = setTimeout(function() {
+                if (hubTabToken !== token || activeHubTab !== targetId || !targetPane) return;
+                var frame = targetPane.querySelector('iframe.dbg-v3-frame');
+                if (!frame) return;
+                var wantSrc = frame.getAttribute('data-src') || '';
+                var curSrc = frame.getAttribute('src') || '';
+                if (wantSrc && (!curSrc || curSrc === 'about:blank')) {
+                    frame.classList.remove('is-ready');
+                    frame.setAttribute('src', wantSrc);
+                    setTimeout(function() { frame.classList.add('is-ready'); }, 800);
+                } else {
+                    if (typeof getDebugNavTheme === 'function') syncIframeTheme(frame, getDebugNavTheme());
+                    if (typeof getDebugNavLang === 'function') syncIframeLang(frame, getDebugNavLang());
+                    frame.classList.add('is-ready');
+                }
+            }, delay);
+            return true;
+        }
+
+        function closeSidebarDrawer() {
+            var shell = document.getElementById('debugShell');
+            if (shell) shell.classList.remove('is-sidebar-open');
+            var sbBtn = document.getElementById('btnToggleDebugSidebar');
+            if (sbBtn) sbBtn.setAttribute('aria-expanded', 'false');
+        }
+
+        function bindSidebarEvents() {
+            var backdrop = document.getElementById('debugSidebarBackdrop');
+            if (backdrop && backdrop.getAttribute('data-bound') !== '1') {
+                backdrop.setAttribute('data-bound', '1');
+                backdrop.addEventListener('click', closeSidebarDrawer);
+            }
+            var sidebar = document.getElementById('debugSidebar');
+            if (!sidebar || sidebar.getAttribute('data-bound') === '1') return;
+            sidebar.setAttribute('data-bound', '1');
+            sidebar.addEventListener('click', function(e) {
+                var actEl = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+                if (!actEl) return;
+                var act = actEl.getAttribute('data-act');
+                if (act === 'debug-nav-group') {
+                    var groupEl = actEl.closest('.dbg-nav-group');
+                    if (!groupEl) return;
+                    // Toggle expand/collapse only — never auto-navigate away from current page
+                    var willOpen = !groupEl.classList.contains('is-open');
+                    groupEl.classList.toggle('is-open', willOpen);
+                    actEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                    return;
+                }
+                if (act === 'set-machine-filter') {
+                    var mode = actEl.getAttribute('data-mode');
+                    if (mode === 'supported' || mode === 'enabled' || mode === 'all') {
+                        sidebarFilterMode = mode;
+                        if (lastSidebarSettings) applySidebarMachineFilter(lastSidebarSettings);
+                    }
+                    return;
+                }
+                if (act === 'debug-tab') {
+                    var tab = actEl.getAttribute('data-tab');
+                    if (tab) {
+                        activateHubTab(tab);
+                        if (window.innerWidth <= 991) closeSidebarDrawer();
+                    }
+                }
+            });
+        }
+
+        function bindNavbarHubLinks() {
+            var mount = document.getElementById('debug-navbar');
+            if (!mount || mount.getAttribute('data-hub-links-bound') === '1') return;
+            mount.setAttribute('data-hub-links-bound', '1');
+            mount.addEventListener('click', function(e) {
+                var link = e.target && e.target.closest ? e.target.closest('a[data-debug-nav="debug"], a.navbar-brand') : null;
+                if (!link) return;
+                e.preventDefault();
+                activateHubTab('debugmachineconfig');
+            });
+        }
+
+        function sysSettingOn(sv, key, defOn) {
+            var raw = (sv && sv[key] != null) ? sv[key] : (defOn ? '1' : '0');
+            return raw === true || raw === 1 || raw === '1' || String(raw).toLowerCase() === 'true';
+        }
+
+        function sysSettingNum(sv, key, defVal) {
+            var n = Number(sv && sv[key] != null ? sv[key] : defVal);
+            return Number.isFinite(n) ? n : defVal;
+        }
+
+        function isHubPageEnabled(pageId, sv) {
+            if (!sv) return true;
+            var mp = sysSettingNum(sv, 'MachineProject', 0);
+            var cur = String(sv.CameraDeviceType != null ? sv.CameraDeviceType : '');
+            if (pageId === 'camera-ikap') return cur === '8';
+            if (pageId === 'camera-ikap2sp') return cur === '888' || mp === 1 || mp === 11;
+            if (pageId === 'camera-doubleside') return cur === '81' || cur === '82' || cur === '811' || mp === 12 || mp === 26;
+            if (pageId === 'camera-dalsa') return cur === '1';
+            if (pageId === 'camera-other') return cur === '4' || cur === '41' || cur === '42' || cur === '7' || cur === '88';
+            var camMap = {
+                'camera-hkcam': '4', 'camera-hkarea': '41', 'camera-hk2': '42',
+                'camera-dvp': '7', 'camera-ikap2': '81',
+                'camera-ikap2crop': '82', 'camera-ikap2async': '82',
+                'camera-dualsp': '888', 'camera-sim': '888'
+            };
+            if (camMap[pageId]) {
+                var norm = ({ '811': '82', '88': '888' })[cur] || cur;
+                return norm === camMap[pageId] || cur === camMap[pageId];
+            }
+            var strobe = mp === 1 || mp === 11 || mp === 25;
+            var lightType = sysSettingNum(sv, 'LightDeviceType', 2);
+            var nonstop = sysSettingOn(sv, 'IsEnabledTicketWithNotStop', false);
+            var bandType = sysSettingNum(sv, 'LightBandDeviceType', 0);
+
+            if (pageId === 'debugedgedetect') return sysSettingOn(sv, 'IsEnabledShowEdge', true);
+            if (pageId === 'debugencoder503') return sysSettingOn(sv, 'PLCEncoderFastReadEnabled', false);
+            if (pageId === 'debuglight') return sysSettingOn(sv, 'IsEnableLight', true) && (mp === 26 || mp === 25 || (!strobe && (lightType === 1 || lightType === 2 || lightType === 4)));
+            if (pageId === 'debuglight3') return strobe;
+            if (pageId === 'debug_stop_timeout_light') return sysSettingOn(sv, 'LightTimeoutTask.Enable', false);
+            if (pageId === 'debuglightband') return bandType === 1 && !(mp === 0 && nonstop);
+            if (pageId === 'debuglightband2') return bandType === 2 && !(mp === 0 && nonstop);
+            if (pageId === 'debugprinter') return sysSettingOn(sv, 'IsEnableESCPrinter', true);
+            if (pageId === 'debugticket') return sysSettingOn(sv, 'IsEnableTicket', true);
+            if (pageId === 'debugnonstop' || pageId === 'debugnonstop_keyence') return nonstop;
+            if (pageId === 'debugtouchpad') return sysSettingOn(sv, 'IsEnableTouchPad', false);
+            if (pageId === 'colordiff' || pageId === 'colordiffmanual') {
+                return sysSettingOn(sv, 'IsEnableColourDifference', false);
+            }
+            if (pageId === 'debugcolorreader') return sysSettingOn(sv, 'IsEnableColorReader', false);
+            if (pageId === 'debugcolorreaderls') return sysSettingOn(sv, 'IsEnableColorReaderLS', false);
+            if (pageId === 'debugcolorreaderble') return sysSettingOn(sv, 'IsEnableColorReaderBle', false);
+            if (pageId === 'fabricsensor') return sysSettingOn(sv, 'IsEnableV1OnlineModeHasClothSensor', false);
+            return true;
+        }
+
+        function filterTaskLogSelectorByMachine(sv) {
+            var sel = document.getElementById('taskSelector');
+            if (!sel || !sv) return;
+            var mp = sysSettingNum(sv, 'MachineProject', 0);
+            var isV1SpLike = (mp === 1 || mp === 11 || mp === 25);
+            var isV1Like = (mp === 0 || mp === 24 || mp === 23 || mp === 34);
+            var nonstop = sysSettingOn(sv, 'IsEnabledTicketWithNotStop', false);
+            var v1spOnlyTasks = {
+                'task_tryLabelling4': mp !== 12,
+                'task_00_edge_front': true,
+                'task_01_edge_back': true,
+                'task_detector1': mp !== 26,
+                'task_realdefect_save_pro': mp !== 12 && mp !== 26,
+                'task_adjustbrightness_front': true,
+                'task_adjustbrightness_back': true
+            };
+            var v1OnlyTasks = {
+                'task_edge_detect': true,
+                'task_detector_adjustbrightness': mp !== 12 && mp !== 25,
+                'task_mid_sample_stop': mp !== 0 && mp !== 24,
+                'task_width_sample_stop': mp !== 0 && mp !== 24,
+                'task_colordiff_sample_stop': mp !== 0 && mp !== 24
+            };
+            Array.prototype.forEach.call(sel.querySelectorAll('option'), function(opt) {
+                if (opt.parentElement && opt.parentElement.id === 'taskSelectorRuntimeGroup') return;
+                var val = opt.value;
+                var hide = false;
+                if (!isV1SpLike && v1spOnlyTasks[val]) hide = true;
+                if (!isV1Like && v1OnlyTasks[val]) hide = true;
+                if (!nonstop && (mp !== 0 && mp !== 1 && mp !== 26) && val.indexOf('task_nonstop_') === 0) hide = true;
+                opt.hidden = hide;
+            });
+        }
+
+        function applySidebarMachineFilter(sv) {
+            if (!sv || typeof sv !== 'object') return;
+            lastSidebarSettings = sv;
+            var sidebar = document.getElementById('debugSidebar');
+            if (!sidebar) return;
+
+            var mp = sysSettingNum(sv, 'MachineProject', 0);
+            var prof = (typeof getDebugMachineProfile === 'function') ? getDebugMachineProfile(mp) : null;
+            var badgeEl = document.getElementById('sidebarMachineBadge');
+            if (badgeEl) {
+                badgeEl.textContent = prof ? (currentLang === 'zh' ? prof.badgeZh : prof.badgeEn) : ('#' + mp);
+                badgeEl.title = prof ? (prof.nameZh + ' [' + prof.fsm + ']') : ('MachineProject=' + mp);
+            }
+
+            var shownCount = 0;
+            var totalCount = 0;
+
+            sidebar.querySelectorAll('.dbg-nav-group').forEach(function(groupEl) {
+                var secVisibleCounts = Object.create(null);
+                var groupVisible = 0;
+                var firstVisibleTab = '';
+
+                groupEl.querySelectorAll('[data-act="debug-tab"][data-tab]').forEach(function(btn) {
+                    var tab = btn.getAttribute('data-tab');
+                    totalCount++;
+                    var supported = (typeof isDebugPageSupported === 'function') ? isDebugPageSupported(tab, sv) : true;
+                    var on = isHubPageEnabled(tab, sv);
+                    var show = (sidebarFilterMode === 'all')
+                        ? true
+                        : (sidebarFilterMode === 'enabled' ? (supported && on) : supported);
+
+                    btn.hidden = !show;
+                    btn.classList.toggle('is-on', on && supported);
+                    btn.classList.toggle('is-off', !on || !supported);
+
+                    if (show) {
+                        groupVisible++;
+                        shownCount++;
+                        if (!firstVisibleTab) firstVisibleTab = tab;
+                        var sIdx = btn.getAttribute('data-sec-idx') || '0';
+                        secVisibleCounts[sIdx] = (secVisibleCounts[sIdx] || 0) + 1;
+                    }
+                });
+
+                groupEl.querySelectorAll('.dbg-nav-subhead').forEach(function(sh) {
+                    var sIdx = sh.getAttribute('data-sec-idx') || '0';
+                    sh.hidden = !(secVisibleCounts[sIdx] > 0);
+                });
+
+                var cntEl = groupEl.querySelector('.dbg-grp-cnt');
+                if (cntEl) cntEl.textContent = String(groupVisible);
+                var mainBtn = groupEl.querySelector('.dbg-nav-main[data-act="debug-nav-group"]');
+                if (mainBtn && firstVisibleTab) mainBtn.setAttribute('data-tab', firstVisibleTab);
+                groupEl.hidden = (groupVisible === 0);
+            });
+
+            var sumEl = document.getElementById('sidebarFilterSummary');
+            var mName = prof ? (currentLang === 'zh' ? prof.badgeZh : prof.badgeEn) : ('#' + mp);
+            if (sumEl) {
+                if (sidebarFilterMode === 'all') {
+                    sumEl.textContent = (currentLang === 'zh')
+                        ? ('全部页面 · ' + totalCount + ' 项')
+                        : ('All pages · ' + totalCount);
+                } else if (sidebarFilterMode === 'enabled') {
+                    sumEl.textContent = (currentLang === 'zh')
+                        ? (mName + ' 已启用 · ' + shownCount + ' 项')
+                        : (mName + ' active · ' + shownCount);
+                } else {
+                    sumEl.textContent = (currentLang === 'zh')
+                        ? (mName + ' 支持 · ' + shownCount + ' 项')
+                        : (mName + ' model · ' + shownCount);
+                }
+            }
+            sidebar.querySelectorAll('.dbg-filter-seg-btn[data-mode]').forEach(function(b) {
+                var m = b.getAttribute('data-mode');
+                b.classList.toggle('is-active', m === sidebarFilterMode);
+                if (m === 'supported') b.textContent = (currentLang === 'zh') ? '支持' : 'Model';
+                else if (m === 'enabled') b.textContent = (currentLang === 'zh') ? '已启用' : 'Active';
+                else if (m === 'all') b.textContent = (currentLang === 'zh') ? '全部' : 'All';
+            });
+
+            filterTaskLogSelectorByMachine(sv);
+
+            // If active tab is inside a group and got hidden by a machine switch, return safely to debugmachineconfig
+            if (activeHubTab && activeHubTab !== 'debug-main' && activeHubTab !== 'debugmachineconfig') {
+                var activeBtn = sidebar.querySelector('.dbg-nav-group [data-act="debug-tab"][data-tab="' + activeHubTab + '"]');
+                if (activeBtn && activeBtn.hidden) {
+                    activateHubTab('debugmachineconfig', { immediate: true });
+                }
+            }
+        }
+
+        function refreshSidebarEnableStatus() {
+            return Promise.all([
+                fetch('/api/v0/settings/syssettings').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
+                fetch('/api/v0/debug/machine/initconfig').then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
+            ]).then(function(parts) {
+                var sysMap = (typeof normalizeDebugSysSettings === 'function')
+                    ? normalizeDebugSysSettings(parts[0])
+                    : parts[0];
+                var sv = Object.assign({}, (sysMap && typeof sysMap === 'object') ? sysMap : {}, (parts[1] && typeof parts[1] === 'object') ? parts[1] : {});
+                if (!Object.keys(sv).length) return;
+                applySidebarMachineFilter(sv);
+            }).catch(function() { /* keep default */ });
+        }
+
+        window.refreshDebugMachineCapabilities = refreshSidebarEnableStatus;
+
+        window.openDebugHubByHref = function(href) {
+            if (!href) return false;
+            try {
+                var u = new URL(href, window.location.origin);
+                var path = u.pathname.replace(/\/$/, '').replace(/\.html$/i, '');
+                var fullRel = path + (u.search || '');
+                var matched = null;
+                Object.keys(hubItemsByPage).forEach(function(pageId) {
+                    if (matched) return;
+                    var iu = new URL(hubItemsByPage[pageId].href, window.location.origin);
+                    var itemFull = iu.pathname.replace(/\/$/, '').replace(/\.html$/i, '') + (iu.search || '');
+                    if (itemFull === fullRel) matched = pageId;
+                });
+                Object.keys(hubItemsByPage).forEach(function(pageId) {
+                    if (matched) return;
+                    var itemPath = new URL(hubItemsByPage[pageId].href, window.location.origin).pathname.replace(/\/$/, '').replace(/\.html$/i, '');
+                    if (itemPath === path) matched = pageId;
+                });
+                if (!matched) {
+                    var m = path.match(/^\/views\/([^/?#]+)$/);
+                    if (m) {
+                        var alias = resolveHubTabAlias(m[1]);
+                        if (hubItemsByPage[alias]) matched = alias;
+                    }
+                }
+                if (matched) {
+                    activateHubTab(matched, { immediate: true });
+                    return true;
+                }
+            } catch (e) { /* ignore */ }
+            return false;
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initDebugNavbar('debug');
+            currentLang = getDebugNavLang();
+            injectNavbarUtilButtons();
+            renderDebugSidebar();
+            bindSidebarEvents();
+            bindNavbarHubLinks();
+            applyLanguage();
+            var initPage = 'debug-main';
+            try {
+                var p = resolveHubTabAlias(new URLSearchParams(window.location.search).get('page'));
+                if (p && (p === 'debug-main' || hubItemsByPage[p])) initPage = p;
+            } catch (e) { /* ignore */ }
+            activateHubTab(initPage, { immediate: true, skipUrl: true });
+            refreshSidebarEnableStatus();
+        });
+        document.addEventListener('debugnav:langchange', function(e) {
+            currentLang = e.detail.lang;
+            applyLanguage();
+            if (lastSidebarSettings) applySidebarMachineFilter(lastSidebarSettings);
+            syncAllIframesLang(currentLang);
+            if (activeHubTab === 'debug-main') refreshDynamicTables();
+        });
+        var syncingBfsTheme = false;
+        document.addEventListener('debugnav:themechange', function(e) {
+            if (e && e.detail && e.detail.theme) {
+                if (!syncingBfsTheme && typeof window.__bfsApplyTheme === 'function') {
+                    syncingBfsTheme = true;
+                    try {
+                        window.__bfsApplyTheme(e.detail.theme, document.documentElement.getAttribute('data-bfs-compact'));
+                    } finally {
+                        syncingBfsTheme = false;
+                    }
+                }
+                syncAllIframesTheme(e.detail.theme);
+            }
+        });
+        document.addEventListener('bfsthemechange', function(e) {
+            var next = e && e.detail && e.detail.debugTheme;
+            if (!next || syncingBfsTheme) return;
+            syncingBfsTheme = true;
+            try {
+                if (typeof syncDebugNavTheme === 'function') {
+                    syncDebugNavTheme(next);
+                }
+                syncAllIframesTheme(next);
+            } finally {
+                syncingBfsTheme = false;
+            }
+        });
+
+        var cachedVars = null;
+        var cachedParams = null;
+        var cachedPlc = null;
+        var cachedMem = null;
+        var cachedLogs = '';
+        var cachedTaskLogs = '';
+        var activeLogLevel = 'all';
+        var activeTaskLogLevel = 'all';
+
+        function setCounts(tabId, chipId, shown, total) {
+            var tabEl = document.getElementById(tabId);
+            var chipEl = document.getElementById(chipId);
+            if (tabEl) tabEl.textContent = String(total);
+            if (chipEl) chipEl.textContent = (shown === total) ? String(total) : (shown + ' / ' + total);
+        }
+
+        function refreshAllMainTabs() {
+            updateGlobalVars();
+            updateParams();
+            updateLogs();
+            updateTaskLogs();
+            updatePLCRegs();
+            updateSharedMemory();
+        }
+
+        function setLogLevelFilter(kind, level) {
+            var groupId = kind === 'task' ? 'taskLogLevelChips' : 'logLevelChips';
+            if (kind === 'task') activeTaskLogLevel = level;
+            else activeLogLevel = level;
+            var group = document.getElementById(groupId);
+            if (group) {
+                group.querySelectorAll('.log-filter-chip').forEach(function(btn) {
+                    btn.classList.toggle('active', btn.getAttribute('data-level') === level);
+                });
+            }
+            if (kind === 'task') renderTaskLogsFromCache();
+            else renderLogsFromCache();
+        }
+
+        function fieldFilter(id) {
+            var el = document.getElementById(id);
+            return el ? String(el.value || '').trim().toLowerCase() : '';
+        }
+
+        function matchesFilter(query, parts) {
+            if (!query) return true;
+            for (var i = 0; i < parts.length; i++) {
+                if (String(parts[i] == null ? '' : parts[i]).toLowerCase().indexOf(query) >= 0) return true;
+            }
+            return false;
+        }
+
+        function stamp(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            var d = new Date();
+            var p = function(n) { return String(n).padStart(2, '0'); };
+            el.textContent = t('updatedAt') + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        }
+
+        function parseLogLine(line) {
+            var lower = line.toLowerCase();
+            var level = 'info';
+            if (/error|fail|exception|错误|失败/.test(lower)) level = 'err';
+            else if (/warn|警告/.test(lower)) level = 'warn';
+            else if (/\bok\b|success|成功/.test(lower)) level = 'ok';
+            var timeMatch = line.match(/(\d{2}:\d{2}:\d{2})/);
+            return { level: level, time: timeMatch ? timeMatch[1] : '', msg: line };
+        }
+
+        function levelLabel(level) {
+            if (level === 'ok') return t('levelOk');
+            if (level === 'err') return t('levelErr');
+            if (level === 'warn') return t('levelWarn');
+            return t('levelInfo');
+        }
+
+        function renderLogTable(container, text, opts) {
+            opts = opts || {};
+            var query = String(opts.query || '').trim().toLowerCase();
+            var levelFilter = opts.level || 'all';
+            var lines = String(text || '').split(/\r?\n/).filter(function(line) { return line.trim().length; });
+            if (lines.length > 400) lines = lines.slice(lines.length - 400);
+            lines.reverse();
+            var table = document.createElement('table');
+            table.className = 'log-table';
+            var thead = document.createElement('thead');
+            var headerRow = document.createElement('tr');
+            [t('logLevel'), t('logTime'), t('logMessage')].forEach(function(name) {
+                var th = document.createElement('th');
+                th.textContent = name;
+                headerRow.appendChild(th);
+            });
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            var tbody = document.createElement('tbody');
+            var shown = 0;
+            lines.forEach(function(line) {
+                var parsed = parseLogLine(line);
+                if (levelFilter !== 'all' && parsed.level !== levelFilter) return;
+                if (query && parsed.msg.toLowerCase().indexOf(query) < 0) return;
+                shown++;
+                var row = document.createElement('tr');
+                row.className = parsed.level;
+                var levelCell = document.createElement('td');
+                levelCell.className = 'log-lv';
+                var tag = document.createElement('span');
+                tag.className = 'log-tag';
+                tag.textContent = levelLabel(parsed.level);
+                levelCell.appendChild(tag);
+                var timeCell = document.createElement('td');
+                timeCell.className = 'log-tm';
+                timeCell.textContent = parsed.time;
+                var msgCell = document.createElement('td');
+                msgCell.textContent = parsed.msg;
+                row.appendChild(levelCell);
+                row.appendChild(timeCell);
+                row.appendChild(msgCell);
+                tbody.appendChild(row);
+            });
+            if (shown === 0) {
+                var emptyRow = document.createElement('tr');
+                var emptyCell = document.createElement('td');
+                emptyCell.colSpan = 3;
+                emptyCell.className = 'hub-empty-row';
+                emptyCell.textContent = t('emptyRow');
+                emptyRow.appendChild(emptyCell);
+                tbody.appendChild(emptyRow);
+            }
+            table.appendChild(tbody);
+            container.innerHTML = '';
+            container.appendChild(table);
+            if (opts.tabCountId || opts.chipCountId) {
+                setCounts(opts.tabCountId, opts.chipCountId, shown, lines.length);
+            }
+        }
+
+        function renderLogsFromCache() {
+            var el = document.getElementById('logContent');
+            if (!el) return;
+            renderLogTable(el, cachedLogs, {
+                query: fieldFilter('logFilter'),
+                level: activeLogLevel,
+                tabCountId: 'logsTabCount',
+                chipCountId: 'logsCountChip'
+            });
+        }
+
+        function renderTaskLogsFromCache() {
+            var el = document.getElementById('taskLogContent');
+            if (!el) return;
+            renderLogTable(el, cachedTaskLogs, {
+                query: fieldFilter('taskLogFilter'),
+                level: activeTaskLogLevel,
+                tabCountId: 'taskTabCount',
+                chipCountId: 'taskCountChip'
+            });
+        }
+
+        function renderGlobalVars() {
+            var container = document.getElementById('globalVars');
+            if (!container || !cachedVars) return;
+            var query = fieldFilter('varFilter');
+            var table = document.createElement('table');
+            table.className = 'table table-striped';
+            var thead = document.createElement('thead');
+            var headerRow = document.createElement('tr');
+            var keyHeader = document.createElement('th');
+            keyHeader.textContent = t('tableVariable');
+            var valueHeader = document.createElement('th');
+            valueHeader.textContent = t('tableValue');
+            headerRow.appendChild(keyHeader);
+            headerRow.appendChild(valueHeader);
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            var tbody = document.createElement('tbody');
+            var entries = Object.entries(cachedVars);
+            var shown = 0;
+            entries.forEach(function(entry) {
+                if (!matchesFilter(query, entry)) return;
+                shown++;
+                var row = document.createElement('tr');
+                var keyCell = document.createElement('td');
+                var valueCell = document.createElement('td');
+                keyCell.textContent = entry[0];
+                valueCell.textContent = entry[1];
+                row.appendChild(keyCell);
+                row.appendChild(valueCell);
+                tbody.appendChild(row);
+            });
+            if (shown === 0) {
+                var emptyRow = document.createElement('tr');
+                var emptyCell = document.createElement('td');
+                emptyCell.colSpan = 2;
+                emptyCell.className = 'hub-empty-row';
+                emptyCell.textContent = t('emptyRow');
+                emptyRow.appendChild(emptyCell);
+                tbody.appendChild(emptyRow);
+            }
+            table.appendChild(tbody);
+            container.innerHTML = '';
+            container.appendChild(table);
+            setCounts('varsTabCount', 'varsCountChip', shown, entries.length);
+        }
+
+        function syncRuntimeTasksToSelector(vars) {
+            var sel = document.getElementById('taskSelector');
+            var grp = document.getElementById('taskSelectorRuntimeGroup');
+            if (!sel || !grp || !vars || typeof vars !== 'object') return;
+            var existing = Object.create(null);
+            for (var i = 0; i < sel.options.length; i++) {
+                existing[sel.options[i].value] = true;
+            }
+            var found = [];
+            Object.keys(vars).forEach(function(k) {
+                if (k.indexOf('tasks.') !== 0) return;
+                var rest = k.slice(6);
+                if (!rest || rest.indexOf('.') >= 0) return;
+                if (!existing[rest]) {
+                    existing[rest] = true;
+                    found.push(rest);
+                }
+            });
+            found.sort().forEach(function(taskName) {
+                var opt = document.createElement('option');
+                opt.value = taskName;
+                opt.textContent = taskName;
+                grp.appendChild(opt);
+            });
+        }
+
+        function updateGlobalVars() {
+            fetch('/api/v0/debug/globalvars')
+                .then(response => response.json())
+                .then(data => {
+                    cachedVars = data;
+                    syncRuntimeTasksToSelector(data);
+                    stamp('varsStamp');
+                    renderGlobalVars();
+                })
+                .catch(error => console.error('Error fetching global variables:', error));
+        }
+
+        function updateLogs() {
+            fetch('/api/v0/debug/log')
+                .then(response => response.text())
+                .then(data => {
+                    cachedLogs = data;
+                    stamp('logsStamp');
+                    renderLogsFromCache();
+                })
+                .catch(error => console.error('Error fetching logs:', error));
+        }
+
+        function updateTaskLogs() {
+            const taskName = document.getElementById('taskSelector').value;
+            fetch(`/api/v0/debug/tasklog?task=${taskName}`)
+                .then(response => response.text())
+                .then(data => {
+                    cachedTaskLogs = data;
+                    stamp('taskStamp');
+                    renderTaskLogsFromCache();
+                })
+                .catch(error => console.error('Error fetching task logs:', error));
+        }
+
+        function renderParams() {
+            const container = document.getElementById('paramContent');
+            const paramType = document.getElementById('paramSelector').value;
+            if (!container || !cachedParams) return;
+            const query = fieldFilter('paramFilter');
+            const table = document.createElement('table');
+            table.className = 'table table-striped';
+            const thead = document.createElement('thead');
+            const headerRow = document.createElement('tr');
+            const keyHeader = document.createElement('th');
+            const valueHeader = document.createElement('th');
+            keyHeader.textContent = paramType === 'defectsetting' ? t('tableDefectType') : t('tableParameter');
+            valueHeader.textContent = paramType === 'defectsetting' ? t('tableValues') : t('tableValue');
+            headerRow.appendChild(keyHeader);
+            headerRow.appendChild(valueHeader);
+            thead.appendChild(headerRow);
+            table.appendChild(thead);
+            const tbody = document.createElement('tbody');
+            const entries = Object.entries(cachedParams);
+            let shown = 0;
+            entries.forEach(([key, value]) => {
+                const shownVal = Array.isArray(value) ? value.join(', ') : (typeof value === 'object' ? JSON.stringify(value) : value);
+                if (!matchesFilter(query, [key, shownVal])) return;
+                shown++;
+                const row = document.createElement('tr');
+                const keyCell = document.createElement('td');
+                const valueCell = document.createElement('td');
+                keyCell.textContent = key;
+                valueCell.textContent = shownVal;
+                row.appendChild(keyCell);
+                row.appendChild(valueCell);
+                tbody.appendChild(row);
+            });
+            if (shown === 0) {
+                const emptyRow = document.createElement('tr');
+                const emptyCell = document.createElement('td');
+                emptyCell.colSpan = 2;
+                emptyCell.className = 'hub-empty-row';
+                emptyCell.textContent = t('emptyRow');
+                emptyRow.appendChild(emptyCell);
+                tbody.appendChild(emptyRow);
+            }
+            table.appendChild(tbody);
+            container.innerHTML = '';
+            container.appendChild(table);
+            setCounts('paramsTabCount', 'paramsCountChip', shown, entries.length);
+        }
+
+        function updateParams() {
+            const paramType = document.getElementById('paramSelector').value;
+            fetch(`/api/v0/debug/parament?type=${paramType}`)
+                .then(response => response.json())
+                .then(data => {
+                    cachedParams = data;
+                    stamp('paramsStamp');
+                    renderParams();
+                })
+                .catch(error => console.error('Error fetching parameters:', error));
+        }
+
+        function renderPLCRegs() {
+                    const data = cachedPlc;
+                    const container = document.getElementById('plcRegsContent');
+                    if (!container || !data) return;
+                    const query = fieldFilter('plcFilter');
+                    container.innerHTML = '';
+
+                    // Create table
+                    const table = document.createElement('table');
+                    table.className = 'table table-striped';
+
+                    // Create header row
+                    const thead = document.createElement('thead');
+                    const headerRow = document.createElement('tr');
+                    const addrHeader = document.createElement('th');
+                    addrHeader.textContent = t('tableAddress');
+                    const valueHeader = document.createElement('th');
+                    valueHeader.textContent = t('tableValue');
+                    headerRow.appendChild(addrHeader);
+                    headerRow.appendChild(valueHeader);
+                    thead.appendChild(headerRow);
+                    table.appendChild(thead);
+
+                    // Create table body
+                    const tbody = document.createElement('tbody');
+
+                    //sort data by addr
+                    const sortedEntries = Object.entries(data).sort((a, b) => parseInt(a[0]) - parseInt(b[0]));
+                    let shownPlc = 0;
+
+                    sortedEntries.forEach(([addr, value]) => {
+                        const addrText = '0x' + parseInt(addr).toString(16).toUpperCase().padStart(4, '0');
+                        if (!matchesFilter(query, [addr, addrText, value])) return;
+                        shownPlc++;
+                        const row = document.createElement('tr');
+                        const addrCell = document.createElement('td');
+                        const valueCell = document.createElement('td');
+                        addrCell.textContent = addrText;
+                        valueCell.dataset.value = value;
+                        valueCell.dataset.displayMode = 'hex';
+                        valueCell.title = t('plcTip');
+                        valueCell.textContent = '0x' + value.toString(16).toUpperCase().padStart(4, '0');
+                        valueCell.addEventListener('click', function() {
+                            const val = parseInt(this.dataset.value);
+                            if (this.dataset.displayMode === 'hex') {
+                                // Switch to binary
+                                this.textContent = '0b' + val.toString(2).padStart(16, '0');
+                                this.dataset.displayMode = 'bin';
+                            } else if (this.dataset.displayMode === 'bin') {
+                                // Switch to decimal
+                                this.textContent = val.toString();
+                                this.dataset.displayMode = 'dec';
+                            } else {
+                                // Switch back to hex
+                                this.textContent = '0x' + val.toString(16).toUpperCase().padStart(4, '0');
+                                this.dataset.displayMode = 'hex';
+                            }
+                        });
+                        row.appendChild(addrCell);
+                        row.appendChild(valueCell);
+                        tbody.appendChild(row);
+                    });
+
+                    if (shownPlc === 0) {
+                        const emptyRow = document.createElement('tr');
+                        const emptyCell = document.createElement('td');
+                        emptyCell.colSpan = 2;
+                        emptyCell.className = 'hub-empty-row';
+                        emptyCell.textContent = t('emptyRow');
+                        emptyRow.appendChild(emptyCell);
+                        tbody.appendChild(emptyRow);
+                    }
+
+                    table.appendChild(tbody);
+                    container.appendChild(table);
+                    setCounts('plcTabCount', 'plcCountChip', shownPlc, sortedEntries.length);
+        }
+
+        function updatePLCRegs() {
+            fetch('/api/v0/debug/plcregs')
+                .then(response => response.json())
+                .then(data => {
+                    cachedPlc = data;
+                    stamp('plcStamp');
+                    renderPLCRegs();
+                })
+                .catch(error => console.error('Error fetching PLC registers:', error));
+        }
+
+        function renderSharedMemory() {
+                    const data = cachedMem;
+                    const container = document.getElementById('sharedMemContent');
+                    if (!container || !data) return;
+                    const query = fieldFilter('memFilter');
+                    container.innerHTML = '';
+
+                    // Create table
+                    const table = document.createElement('table');
+                    table.className = 'table table-striped';
+
+                    // Create table header
+                    const thead = document.createElement('thead');
+                    const headerRow = document.createElement('tr');
+                    const keyHeader = document.createElement('th');
+                    keyHeader.textContent = t('tableKey');
+                    const valueHeader = document.createElement('th');
+                    valueHeader.textContent = t('tableValue');
+                    const typeHeader = document.createElement('th');
+                    typeHeader.textContent = t('tableType');
+                    const actionHeader = document.createElement('th');
+                    actionHeader.textContent = t('tableAction');
+                    headerRow.appendChild(keyHeader);
+                    headerRow.appendChild(valueHeader);
+                    headerRow.appendChild(typeHeader);
+                    headerRow.appendChild(actionHeader);
+                    thead.appendChild(headerRow);
+                    table.appendChild(thead);
+
+                    // Create table body
+                    const tbody = document.createElement('tbody');
+                    const memEntries = Object.entries(data);
+                    let shownMem = 0;
+                    memEntries.forEach(([key, value]) => {
+                        if (!matchesFilter(query, [key, value])) return;
+                        shownMem++;
+                        const row = document.createElement('tr');
+
+                        // Key cell
+                        const keyCell = document.createElement('td');
+                        keyCell.textContent = key;
+
+                        // Value cell with input
+                        const valueCell = document.createElement('td');
+                        const input = document.createElement('input');
+                        input.type = 'text';
+                        input.className = 'form-control form-control-sm';
+                        input.value = value;
+                        valueCell.appendChild(input);
+
+                        //add type cell of combo box
+                        const typeCell = document.createElement('td');
+                        const typeSelect = document.createElement('select');
+                        typeSelect.className = 'form-select form-select-sm';
+
+                        // Create and append options properly
+                        const options = [{
+                            value: 'string',
+                            text: t('typeString')
+                        }, {
+                            value: 'int',
+                            text: t('typeInt')
+                        }, {
+                            value: 'float',
+                            text: t('typeFloat')
+                        }, {
+                            value: 'bool',
+                            text: t('typeBool')
+                        }];
+
+                        options.forEach(opt => {
+                            const option = document.createElement('option');
+                            option.value = opt.value;
+                            option.textContent = opt.text;
+                            typeSelect.appendChild(option);
+                        });
+
+                        typeCell.appendChild(typeSelect);
+
+                        // Set type based on value's type
+                        if (typeof value === 'boolean') {
+                            typeSelect.value = 'bool';
+                        } else if (Number.isInteger(value)) {
+                            typeSelect.value = 'int';
+                        } else if (typeof value === 'number') {
+                            typeSelect.value = 'float';
+                        } else {
+                            typeSelect.value = 'string';
+                        }
+
+                        row.appendChild(typeCell);
+
+                        // Update button cell
+                        const actionCell = document.createElement('td');
+                        const updateBtn = document.createElement('button');
+                        updateBtn.className = 'btn btn-primary btn-sm';
+                        updateBtn.textContent = t('btnUpdate');
+                        updateBtn.onclick = () => {
+                            fetch('/api/v0/debug/sharedmemory/set?keyname=' + encodeURIComponent(key) +
+                                    '&keyvalue=' + encodeURIComponent(input.value) + '&keytype=' + typeSelect.value, {
+                                        method: 'GET',
+                                        headers: {
+                                            'Content-Type': 'application/json'
+                                        }
+                                    })
+                                .then(response => response.json())
+                                .then(result => {
+                                    if (result.success) {
+                                        alert(t('msgUpdatedSuccess'));
+                                    } else {
+                                        alert(t('msgUpdateFailed'));
+                                    }
+                                })
+                                .catch(error => {
+                                    console.error('Error:', error);
+                                    alert(t('msgUpdateFailed'));
+                                });
+                        };
+                        actionCell.appendChild(updateBtn);
+
+                        row.appendChild(keyCell);
+                        row.appendChild(valueCell);
+                        row.appendChild(typeCell);
+                        row.appendChild(actionCell);
+                        tbody.appendChild(row);
+                    });
+
+                    if (shownMem === 0) {
+                        const emptyRow = document.createElement('tr');
+                        const emptyCell = document.createElement('td');
+                        emptyCell.colSpan = 4;
+                        emptyCell.className = 'hub-empty-row';
+                        emptyCell.textContent = t('emptyRow');
+                        emptyRow.appendChild(emptyCell);
+                        tbody.appendChild(emptyRow);
+                    }
+
+                    table.appendChild(tbody);
+                    container.appendChild(table);
+                    setCounts('memTabCount', 'memCountChip', shownMem, memEntries.length);
+        }
+
+        function updateSharedMemory() {
+            fetch('/api/v0/debug/sharedmemory')
+                .then(response => response.json())
+                .then(data => {
+                    cachedMem = data;
+                    stamp('memStamp');
+                    renderSharedMemory();
+                })
+                .catch(error => {
+                    console.error('Error fetching shared memory:', error);
+                    const container = document.getElementById('sharedMemContent');
+                    if (container) container.textContent = t('msgErrorSharedMemory') + error.message;
+                });
+        }
+
+        // Poll global vars & plc regs every 3 seconds only when Variables & Logs (debug-main) is active
+        setInterval(function() {
+            if (activeHubTab !== 'debug-main') return;
+            var activeTabBtn = document.querySelector('#debugTabs .nav-link.active');
+            var activeTarget = activeTabBtn ? activeTabBtn.getAttribute('data-bs-target') : '#vars';
+            if (activeTarget === '#vars') updateGlobalVars();
+            else if (activeTarget === '#plcregs') updatePLCRegs();
+        }, 3000);
+
+        // Enforce single active tab underline during rapid switching
+        document.querySelectorAll('#debugTabs .nav-link').forEach(function(btn) {
+            btn.addEventListener('show.bs.tab', function() {
+                document.querySelectorAll('#debugTabs .nav-link').forEach(function(other) {
+                    if (other !== btn) {
+                        other.classList.remove('active');
+                        other.setAttribute('aria-selected', 'false');
+                        other.blur();
+                    }
+                });
+            });
+        });
+
+        // Add tab change handlers to refresh when tabs are shown
+        document.getElementById('vars-tab').addEventListener('shown.bs.tab', updateGlobalVars);
+        document.getElementById('logs-tab').addEventListener('shown.bs.tab', updateLogs);
+        document.getElementById('tasklogs-tab').addEventListener('shown.bs.tab', updateTaskLogs);
+        document.getElementById('params-tab').addEventListener('shown.bs.tab', updateParams);
+        document.getElementById('plcregs-tab').addEventListener('shown.bs.tab', updatePLCRegs);
+        document.getElementById('sharedmem-tab').addEventListener('shown.bs.tab', updateSharedMemory);
+
+        // Add change handlers
+        document.getElementById('taskSelector').addEventListener('change', updateTaskLogs);
+        document.getElementById('paramSelector').addEventListener('change', updateParams);
+    </script>
+
+        <script src="./js/bootstrap.bundle.min.js"></script>
+        <script src="./js/debug-navbar.js"></script>
+    </body>
+
+</html>

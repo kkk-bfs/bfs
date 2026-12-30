@@ -911,6 +911,9 @@
       display: flex; flex-direction: column; overflow: hidden;
       animation: popIn 130ms ease-out;
     }
+    .modal.full { width: min(1480px, calc(100vw - 24px)); height: calc(100vh - 24px); }
+    .modal.full .modal-body { padding: 0; overflow: hidden; }
+    .modal-iframe { width: 100%; height: 100%; border: none; display: block; background: var(--bg); }
     .modal.xxl { width: min(1360px, 100%); height: min(760px, calc(100vh - 24px)); }
     .modal.xl { width: min(1160px, 100%); height: min(720px, calc(100vh - 28px)); }
     .modal.wide { width: min(920px, 100%); }
@@ -1648,6 +1651,7 @@
               <div class="toolbar-group">
                 <button class="btn sm" id="btnPlcIO">IO传感器状态</button>
                 <button class="btn sm" id="btnPlcManual">手动功能</button>
+                <button class="btn sm" id="btnPlcDebug">调试面板</button>
                 <button class="btn primary sm" id="btnPlcStart">启动</button>
                 <button class="btn sm" id="btnPlcStop">停止</button>
                 <button class="btn sm" id="btnPlcReset">复位</button>
@@ -1776,7 +1780,7 @@
 
   <div class="toast-host" id="toastHost"></div>
 
-  <script src="./v1-db-params.js?v=2026123002"></script>
+  <script src="./v1-db-params.js?v=2026123003"></script>
   <script>
     (function () {
       "use strict";
@@ -3607,18 +3611,21 @@
           closeModal(); toast(`已登录：${state.authority === "admin" ? "管理员" : state.inspector}`);
         };
       };
-      $("btnHelp").onclick = () => openModal({
-        title: "CustomUI V1 在线模拟帮助",
-        bodyHtml: `
-          <ul style="padding-left:18px;line-height:1.85;">
-            <li><strong>完全对齐 9 大页面</strong>：实时检测、检测记录、缸报告、运行统计、设置中心、疵点设置、布料张力、PLC 调试、高级设置。</li>
-            <li><strong>RealTimeStatus 4 按钮</strong>：选单/开单、开始⇄停止、暂停、继续，与 6 项指标卡片（方向/长度/张力/速度/幅宽/摆臂）完全对齐。</li>
-            <li><strong>三栏疵点编辑 &amp; 框选新增</strong>：点击布面框、分布图圆点、列表行或标题栏图标即可体验 <code>DefectEditDialog</code> 与 <code>DefectAddDialog</code>。</li>
-            <li><strong>快捷键</strong>：<code>Space</code> 启动/暂停 · <code>D</code> 模拟发现疵点 · <code>L</code> 切换布局 0/1/2。</li>
-          </ul>
-        `,
-        footHtml: `<button class="btn primary" id="hClose">确定</button>`,
-      }) || ($("hClose").onclick = closeModal);
+      $("btnHelp").onclick = () => {
+        const spxPreset = state.theme === "white" ? "light" : "dark";
+        const helpUrl = `./v1-help.html?lang=${state.lang === "zh" ? "zh" : "en"}&spxPreset=${spxPreset}`;
+        openModal({
+          title: "系统帮助文档与功能配置 (newhelp.html)",
+          cls: "full",
+          bodyHtml: `<iframe class="modal-iframe" id="helpIframe" src="${helpUrl}" title="帮助文档"></iframe>`,
+          footHtml: `
+            <span style="margin-right:auto;font-size:12px;color:var(--muted);">已对接当前数据库 ${state.advancedParams.length} 条系统参数，页面内修改将实时同步到高级设置</span>
+            <a class="btn" href="${helpUrl}" target="_blank" rel="noopener" style="text-decoration:none;">在新标签页打开</a>
+            <button class="btn primary" id="hClose">关闭</button>
+          `,
+        });
+        $("hClose").onclick = closeModal;
+      };
       $("btnAbout").onclick = () => openModal({
         title: "关于 BullmerFabricScanner (CustomUI V1)", cls: "narrow",
         bodyHtml: `<div><strong>Bullmer 验布机软件 · CustomUI V1 在线测试</strong></div><div style="color:var(--muted);font-size:12.5px;">按 <code>FabricInspectionNew/CustomUI</code> 源码与 <code>MainUI_StyleDesign.md</code> 1:1 对齐的静态学习与演示版本。</div>`,
@@ -4525,6 +4532,76 @@
         $("mdClose").onclick = closeModal;
       };
       window.__mdToast = (m) => toast("手动调试：" + m);
+
+      // PLCTestHead::showDebugPage() -> 打开调试面板 CEF 弹窗 (debug.html?hideNavbar=1)
+      $("btnPlcDebug").onclick = () => {
+        const dbgTheme = state.theme === "white" ? "light" : (state.theme === "gray" ? "gray" : "dark");
+        const dbgLang = state.lang === "zh" ? "zh" : "en";
+        const dbgUrl = `./v1-debug.html?hideNavbar=1&lang=${dbgLang}&theme=${dbgTheme}`;
+        openModal({
+          title: "调试面板 (PLCTestHead · debug.html)",
+          cls: "full",
+          bodyHtml: `<iframe class="modal-iframe" id="debugIframe" src="${dbgUrl}" title="调试面板"></iframe>`,
+          footHtml: `
+            <span style="margin-right:auto;font-size:12px;color:var(--muted);">完整集成 9 大调试分组 + 变量与日志 6 页签，实时对接当前数据库参数与 PLC 寄存器</span>
+            <a class="btn" href="${dbgUrl}" target="_blank" rel="noopener" style="text-decoration:none;">在新标签页打开</a>
+            <button class="btn primary" id="dbgClose">关闭</button>
+          `,
+        });
+        $("dbgClose").onclick = closeModal;
+      };
+
+      // Live bridge for embedded v1-help.html & v1-debug.html iframes
+      window.__V1_BRIDGE__ = {
+        getAdvancedParams: () => state.advancedParams,
+        setAdvancedParam: (key, val, remark) => {
+          const k = String(key || "");
+          const v = String(val == null ? "" : val);
+          let p = state.advancedParams.find((x) => x.key === k);
+          if (p) {
+            p.val = v;
+            if (remark) p.remark = String(remark);
+          } else {
+            state.advancedParams.push({ key: k, val: v, remark: String(remark || "") });
+          }
+          if (k === "Layout" || k === "MainLayout") applyLayout(Number(v));
+          if (k === "LengthUnit") {
+            state.unit = v === "1" ? "yd" : "m";
+            if ($("spUnitSelect")) $("spUnitSelect").value = state.unit;
+            applyLangAndUnit();
+          }
+          if (k === "CurrentLanguage") {
+            state.lang = v.toLowerCase().startsWith("zh") ? "zh" : "en";
+            if ($("spLangSelect")) $("spLangSelect").value = state.lang;
+            applyLangAndUnit();
+          }
+          if (k === "UI_ENABLE_TECHNICIAN") renderDefectSettingsTable();
+          if (k === "SelectedCloth" && state.dsRowsByCloth[String(Number(v))]) {
+            state.activeClothId = Number(v);
+            syncActiveDefectTypes();
+            renderDefectSettingsTable();
+          }
+          renderAdvancedTable();
+          return true;
+        },
+        getRuntimeSnapshot: () => ({
+          currentY: Math.round(state.lengthM * 1000),
+          machine_state: state.machineState === "running" ? 1 : 0,
+          IsStop: state.machineState === "running" ? 0 : 1,
+          speed: state.machineState === "running" ? Number(state.speedMs || 0.4) : 0,
+          clothWidth: Number(state.widthCm || 184.5),
+          tension: Number(state.tensionN || 32.0),
+          brightness: 72,
+          exposure: 150,
+          theme: state.theme === "white" ? "White" : (state.theme === "gray" ? "Gray" : "Black"),
+          CheckID: state.sheet.CheckID || "CHK-20261230-001",
+          ClothID: state.activeClothId,
+          TotalDefects: state.defects.length,
+          PLCConnected: true,
+          AlarmCode: state.alarms.length ? 1 : 0,
+        }),
+        getPlcSysTabs: () => state.plcSysTabs,
+      };
 
       // AdvancedSetup handlers (event delegation + debounced search over 849 DB rows)
       let advSearchTimer = null;
