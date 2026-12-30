@@ -405,8 +405,27 @@
             WeightMode: pm.WeightMode || "1",
           });
         }
-        if (p === "/api/v0/debug/setup/camera_type") return jsonResp({ success: true, cameraType: Number(pm.CameraDeviceType || 82) });
-        if (p === "/api/v0/debug/setup/projecttype") return jsonResp({ success: true, projectType: Number(pm.MachineProject || 0) });
+        if (p === "/api/v0/debug/setup/camera_type") {
+          return jsonResp([
+            { type: 0, description: "Dahua 线阵" },
+            { type: 1, description: "DALSA 线阵" },
+            { type: 4, description: "海康 8K 线阵" },
+            { type: 42, description: "HkCamera2 海康二代" },
+            { type: 8, description: "IKapCamera 艾科主力" },
+            { type: 81, description: "IKapCamera2 双面/多路" },
+            { type: 82, description: "IKapCamera2 彩色线阵" },
+            { type: 888, description: "IKapCamera2Sp 分时频闪" },
+          ]);
+        }
+        if (p === "/api/v0/debug/setup/projecttype") {
+          return jsonResp([
+            { type: 0, description: "单线验布机 (V1)" },
+            { type: 22, description: "恒田双线 (Dual2)" },
+            { type: 23, description: "加装模式 (V1Online)" },
+            { type: 3, description: "面阵拼接 (AreaV2)" },
+            { type: 33, description: "面阵不拼图" },
+          ]);
+        }
         if (p === "/api/v0/debug/setup/setparams") {
           u.searchParams.forEach(function (v, k) { setParam(k, v, ""); });
           return jsonResp({ success: true, message: "机型参数已保存（模拟）" });
@@ -481,8 +500,8 @@
           } catch (_) {}
           return jsonResp({ success: true, message: "报警配置已保存（内存模拟）" });
         }
-        if (p === "/api/v0/plc/alarm") return jsonResp({ success: true, alarm: snap.AlarmCode || 0, code: snap.AlarmCode || 0, alarms: [] });
-        if (p === "/api/v0/plc/alarm/list") return jsonResp({ success: true, active: [], list: [], count: 0 });
+        if (p === "/api/v0/plc/alarm") return jsonResp({});
+        if (p === "/api/v0/plc/alarm/list") return jsonResp([]);
         if (p === "/api/v0/plc/reg") {
           const addr = Number(u.searchParams.get("addr") || u.searchParams.get("address") || 0);
           const regs = buildPlcRegs();
