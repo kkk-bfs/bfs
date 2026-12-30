@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - 机型配置</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: var(--dbg-bg, #E4E7EB);
+            color: var(--dbg-text, #1F2328);
+            font-family: var(--font);
+            font-size: var(--fs-md, 14px);
+        }
+        .mc-wrap {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 24px 28px;
+        }
+        .mc-wrap.is-loading .mc-card,
+        .mc-wrap.is-loading .mc-fold {
+            opacity: 0.35;
+            pointer-events: none;
+        }
+        .mc-wrap .mc-card,
+        .mc-wrap .mc-fold {
+            transition: opacity 0.14s ease;
+        }
+
+        /* Minimal flat sticky top bar (opaque canvas background prevents bleed-through) */
+        .mc-topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px 12px;
+            padding: 14px 0 12px;
+            margin-bottom: 16px;
+            background: var(--dbg-bg, #0B0E12) !important;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.08));
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .mc-topbar-left, .mc-topbar-right {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .mc-title {
+            margin: 0;
+            font-size: var(--fs-xl, 18px);
+            font-weight: 700;
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+
+        .mc-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            background: var(--dbg-panel, #F4F5F7);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            color: var(--dbg-text, #1F2328);
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .mc-chip.ok {
+            background: var(--dbg-ok-bg, #E5F6EA);
+            border-color: var(--dbg-ok-border, #8FCB9B);
+            color: var(--dbg-ok, #0F7B4C);
+        }
+        .mc-chip.warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #9A6700);
+        }
+        .mc-chip.err {
+            background: var(--dbg-err-bg, #FDECEC);
+            border-color: var(--dbg-err-border, #F0B4B4);
+            color: var(--dbg-err, #B42318);
+        }
+        a.mc-chip:hover {
+            border-color: var(--dbg-accent, #4B5563);
+            background: var(--dbg-hover, #D8DCE0);
+            color: var(--dbg-text-strong, #000);
+        }
+
+        /* Compact conditional alerts */
+        .mc-banner {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px 12px;
+            padding: 8px 12px;
+            border-radius: var(--ctl-radius, 6px);
+            margin-bottom: 10px;
+            font-size: var(--fs-md, 14px);
+        }
+        .mc-banner[hidden], [hidden] { display: none !important; }
+        .mc-banner.warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border: 1px solid var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #7A5B00);
+        }
+        .mc-banner.err {
+            background: var(--dbg-err-bg, #FDECEC);
+            border: 1px solid var(--dbg-err-border, #F0B4B4);
+            color: var(--dbg-err, #8A1C13);
+        }
+        .mc-banner.ok {
+            background: var(--dbg-ok-bg, #E5F6EA);
+            border: 1px solid var(--dbg-ok-border, #8FCB9B);
+            color: var(--dbg-ok, #146C2E);
+        }
+
+        /* Borderless hairline sections */
+        .mc-card {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.08));
+            border-radius: 0;
+            margin-bottom: 18px;
+            overflow: visible;
+        }
+        .mc-card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px 12px;
+            padding: 4px 0 8px;
+            background: transparent;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+        }
+        .mc-card-title {
+            margin: 0;
+            font-size: var(--fs-lg, 15px);
+            font-weight: 700;
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+        .mc-card-note {
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-muted, #96A0B5);
+        }
+        .mc-card-body {
+            padding: 12px 0 16px;
+        }
+
+        .mc-label {
+            display: block;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-muted, #4B5563);
+            margin-bottom: 4px;
+        }
+        .form-control, .form-select {
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-border, #C5CAD0);
+            font-size: var(--fs-md, 14px);
+            min-height: var(--ctl-h, 36px);
+            border-radius: var(--ctl-radius, 6px);
+        }
+        .mc-card .form-control-sm,
+        .mc-card .form-select-sm,
+        .mc-fold .form-control-sm,
+        .mc-fold .form-select-sm,
+        body.debug-legacy .mc-card .form-control-sm,
+        body.debug-legacy .mc-card .form-select-sm,
+        body.debug-legacy .mc-fold .form-control-sm,
+        body.debug-legacy .mc-fold .form-select-sm {
+            min-height: var(--ctl-h, 36px);
+            height: var(--ctl-h, 36px);
+            font-size: var(--fs-md, 14px);
+            padding: 5px 10px;
+        }
+        .mc-card .form-select-sm,
+        .mc-fold .form-select-sm,
+        body.debug-legacy .mc-card .form-select-sm,
+        body.debug-legacy .mc-fold .form-select-sm {
+            padding-right: 2rem;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-accent, #4B5563);
+            box-shadow: 0 0 0 0.15rem rgba(75, 85, 99, 0.18);
+        }
+        .form-select.is-invalid-cfg {
+            border-color: var(--dbg-err, #B42318);
+            background-color: var(--dbg-err-bg, #FDECEC);
+        }
+
+        /* Minimalist 2-column peripheral hairline rows (no box-in-box) */
+        .mc-peri-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0 32px;
+        }
+        @media (max-width: 820px) {
+            .mc-peri-grid { grid-template-columns: 1fr; }
+        }
+        .mc-peri-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 9px 2px;
+            border-radius: 0;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            min-height: 44px;
+        }
+        .mc-peri-item.is-enabled {
+            background: transparent;
+            border-bottom-color: var(--dbg-border, rgba(201, 208, 220, 0.14));
+        }
+        .mc-peri-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .mc-peri-name {
+            font-weight: 500;
+            font-size: var(--fs-md, 14px);
+            color: var(--dbg-muted, #96A0B5);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            cursor: pointer;
+            margin: 0;
+        }
+        .mc-peri-item.is-enabled .mc-peri-name {
+            color: var(--dbg-text-strong, #F0F4FA);
+            font-weight: 600;
+        }
+        .mc-peri-right {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .mc-peri-select,
+        .mc-card .mc-peri-select.form-select-sm,
+        body.debug-legacy .mc-card .mc-peri-select.form-select-sm {
+            width: auto;
+            min-width: 132px;
+            max-width: 185px;
+            min-height: var(--ctl-h-sm, 32px);
+            height: var(--ctl-h-sm, 32px);
+            padding: 3px 2rem 3px 10px;
+            font-size: var(--fs-sm, 13px);
+        }
+        .mc-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--dbg-border, #9CA3AF);
+            flex: 0 0 8px;
+        }
+        .mc-dot.on {
+            background: var(--dbg-ok, #3DDC97);
+        }
+        .mc-dot.warn {
+            background: var(--dbg-warn, #E0B84A);
+        }
+        .mc-peri-link {
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-accent, #6B9AFF);
+            text-decoration: none;
+            padding: 2px 6px;
+            border-radius: var(--ctl-radius-sm, 4px);
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+        .mc-peri-link:hover {
+            background: var(--dbg-hover, #E5E7EB);
+            border-color: var(--dbg-border, #C5CAD0);
+            color: var(--dbg-text-strong, #000);
+        }
+        .form-switch .form-check-input {
+            width: var(--ctl-switch-w, 42px);
+            height: var(--ctl-switch-h, 22px);
+            margin-top: 0;
+            cursor: pointer;
+        }
+        .form-switch .form-check-input:checked {
+            background-color: var(--dbg-accent, #6B9AFF);
+            border-color: var(--dbg-accent, #6B9AFF);
+        }
+
+        /* Minimalist collapsible advanced drawer */
+        details.mc-fold {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            overflow: visible;
+        }
+        details.mc-fold > summary {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 0;
+            background: transparent;
+            font-weight: 600;
+            font-size: var(--fs-md, 14px);
+            cursor: pointer;
+            user-select: none;
+            color: var(--dbg-muted, #96A0B5);
+            list-style: none;
+        }
+        details.mc-fold > summary::-webkit-details-marker { display: none; }
+        .mc-fold-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+        .mc-fold-caret {
+            display: inline-block;
+            font-size: 12px;
+            line-height: 1;
+            transition: transform 0.14s ease;
+        }
+        details.mc-fold[open] > summary .mc-fold-caret {
+            transform: rotate(90deg);
+        }
+        .mc-fold-hint {
+            flex: 0 0 auto;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-subtle, #6E7A92);
+            white-space: nowrap;
+        }
+        details.mc-fold:not([open]) .mc-fold-hint-open { display: none; }
+        details.mc-fold[open] .mc-fold-hint-closed { display: none; }
+        details.mc-fold[open] > summary {
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.08));
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+        .mc-fold-body {
+            padding: 14px 0 8px;
+        }
+        .mc-adv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+            gap: 10px 14px;
+        }
+        .mc-subdivider {
+            font-size: var(--fs-sm, 13px);
+            font-weight: 700;
+            color: var(--dbg-muted, #96A0B5);
+            margin: 14px 0 8px;
+            padding-top: 10px;
+            border-top: 1px solid var(--dbg-border-soft, #E4E7EB);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .btn-primary {
+            background-color: var(--dbg-accent, #4B5563);
+            border-color: var(--dbg-accent, #4B5563);
+            color: var(--dbg-accent-contrast, #F5F5F5);
+            font-weight: 600;
+        }
+        .btn-primary:hover {
+            background-color: var(--dbg-accent-hover, #374151);
+            border-color: var(--dbg-accent-hover, #374151);
+        }
+        .btn-primary.is-dirty {
+            box-shadow: 0 0 0 2px var(--dbg-warn-border, #E6D08A);
+        }
+        .mc-msg {
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+        }
+        .mc-msg.ok { color: var(--dbg-ok, #0F7B4C); }
+        .mc-msg.warn { color: var(--dbg-warn, #9A6700); }
+        .mc-msg.err { color: var(--dbg-err, #B42318); }
+    </style>
+</head>
+<body>
+    <div id="debug-navbar"></div>
+
+    <div class="mc-wrap is-loading" id="mcRoot">
+        <!-- Sticky Single-Line Top Bar -->
+        <header class="mc-topbar">
+            <div class="mc-topbar-left">
+                <h1 class="mc-title">机型配置</h1>
+                <span class="mc-chip" id="curRuntimeChip">读取中…</span>
+                <span class="mc-chip" id="curModeChip">—</span>
+                <span class="mc-msg" id="globalSaveMsg"></span>
+            </div>
+            <div class="mc-topbar-right">
+                <a class="mc-chip" id="linkFieldWizard" href="/views/debugfieldtutorial" hidden>现场向导 →</a>
+                <a class="mc-chip" href="/views/debugmachine">机器信息 →</a>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnApplyRecommended">填入推荐值</button>
+                <button type="button" class="btn btn-primary btn-sm px-3" id="btnSaveAll">保存并应用</button>
+            </div>
+        </header>
+
+        <!-- Conditional Alerts (Hidden when normal) -->
+        <div class="mc-banner err" id="compatBanner" hidden>
+            <span id="compatBannerText"></span>
+            <button type="button" class="btn btn-sm btn-primary" id="btnFixRecommended">填入推荐值</button>
+        </div>
+        <div class="mc-banner warn" id="simModeBanner" hidden>
+            <span id="simModeBannerText"></span>
+        </div>
+        <div class="mc-banner ok" id="restartBanner" hidden>
+            <span id="restartBannerText"></span>
+        </div>
+
+        <!-- 1. Core Machine & Hardware -->
+        <section class="mc-card">
+            <div class="mc-card-head">
+                <h2 class="mc-card-title">1. 基础机型与硬件</h2>
+                <span class="mc-card-note" id="profInlineBrief">修改机型或相机后需重启主程序生效</span>
+            </div>
+            <div class="mc-card-body">
+                <div class="row g-2">
+                    <div class="col-lg-5 col-sm-6">
+                        <label class="mc-label" for="machineType">验布机机型</label>
+                        <select id="machineType" class="form-select form-select-sm"></select>
+                    </div>
+                    <div class="col-lg-4 col-sm-6">
+                        <label class="mc-label" for="cameraType">相机型号（按机型自动过滤）</label>
+                        <select id="cameraType" class="form-select form-select-sm"></select>
+                    </div>
+                    <div class="col-lg-3 col-sm-6">
+                        <label class="mc-label" for="isTestMode">运行模式</label>
+                        <select id="isTestMode" class="form-select form-select-sm">
+                            <option value="0">0 — 生产模式（真实硬件）</option>
+                            <option value="2">2 — 半模拟（仅模拟相机）</option>
+                            <option value="1">1 — 全模拟（无硬件自测）</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-5 col-sm-6">
+                        <label class="mc-label" for="machineSerial">机器编号 / 序列号</label>
+                        <input type="text" id="machineSerial" class="form-control form-control-sm" autocomplete="off" placeholder="如 AI02-FDT-2200-001">
+                    </div>
+                    <div class="col-lg-3 col-sm-6">
+                        <label class="mc-label" for="motorDriveType">电控驱动</label>
+                        <select id="motorDriveType" class="form-select form-select-sm">
+                            <option value="2">2 — 伺服电机（主流）</option>
+                            <option value="1">1 — 变频器驱动</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-4 col-sm-12">
+                        <label class="mc-label" for="mainLayout">主程序界面</label>
+                        <select id="mainLayout" class="form-select form-select-sm">
+                            <option value="0">0 — 标准单线界面 (Qt)</option>
+                            <option value="1">1 — 灵图兼容布局 (Qt)</option>
+                            <option value="2">2 — 双线/双面界面 (Qt)</option>
+                            <option value="3">3 — 新版 Web 界面 (CEF)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Supported Peripherals -->
+        <section class="mc-card" id="periCard">
+            <div class="mc-card-head">
+                <h2 class="mc-card-title">2. 选配外设启停</h2>
+                <span class="mc-card-note" id="slotModeBadge">仅显示当前机型支持的外设，未接线的设备请关闭</span>
+            </div>
+            <div class="mc-card-body">
+                <div class="mc-peri-grid" id="slotGrid"></div>
+            </div>
+        </section>
+
+        <!-- 3. Single Collapsed Advanced Drawer -->
+        <details class="mc-fold">
+            <summary>
+                <span class="mc-fold-left">
+                    <span class="mc-fold-caret" aria-hidden="true">▸</span>
+                    <span id="advSummaryTitle">进阶参数（AI 算法版本 / 自动调光 / 编码器采样 / ERP — 默认无需修改）</span>
+                </span>
+                <span class="mc-fold-hint">
+                    <span class="mc-fold-hint-closed">点击展开</span>
+                    <span class="mc-fold-hint-open">点击收起</span>
+                </span>
+            </summary>
+            <div class="mc-fold-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="small fw-bold" id="step2Title" style="color: var(--dbg-muted);">本机型加载参数</span>
+                    <a class="mc-peri-link" href="/views/debugmachineinit">查看完整初始化细节 →</a>
+                </div>
+                <div class="mc-adv-grid" id="machineSpecificGrid"></div>
+
+                <div class="mc-subdivider">
+                    <span>工厂 ERP 与系统底层参数</span>
+                </div>
+                <div class="mc-adv-grid" id="extraGrid"></div>
+            </div>
+        </details>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        initDebugNavbar('debugmachineconfig');
+
+        const origin = window.location.origin;
+        const API_CAMERA = '/api/v0/debug/setup/camera_type';
+        const API_INIT_SNAP = '/api/v0/debug/machine/initconfig';
+        const API_SYS_SETTINGS = '/api/v0/settings/syssettings';
+        const API_SET_CORE = '/api/v0/debug/setup/setparams';
+        const API_ADV_SET = '/api/v0/settings/advanced/set';
+        const API_RELOAD = '/api/v0/settings/reload';
+        const API_SLOTS = '/api/v0/debug/device_slots';
+        const API_SLOT_SET = '/api/v0/debug/device_slots/set';
+        const API_MACHINE_INFO = '/api/v0/machine/info';
+
+        const CAMERA_CATALOG = {
+            0: { type: 0, label: '不加载相机（无相机模式）' },
+            1: { type: 1, label: 'DALSA 线阵相机' },
+            4: { type: 4, label: '海康 8K 线阵 (HKCAM)' },
+            41: { type: 41, label: '海康面阵 (HKCAMArea)' },
+            42: { type: 42, label: '海康二代线阵 (HkCamera2)' },
+            7: { type: 7, label: '度申线阵 (DVPCamera)' },
+            8: { type: 8, label: '艾科一代线阵 (IKapCamera)' },
+            9: { type: 9, label: '艾科二代异步 (IKap2Async)' },
+            81: { type: 81, label: '艾科二代 / 面阵拼接 (IKapCamera2 / AreaV2)' },
+            811: { type: 811, label: '艾科二代异步线阵 (811)' },
+            82: { type: 82, label: '艾科二代四路拼接 (IKap2Crop)' },
+            88: { type: 88, label: '虚拟分时/四路测试相机' },
+            888: { type: 888, label: '艾科二代分时频闪 (IKap2Sp)' }
+        };
+
+        const MACHINE_GROUPS = [
+            { label: '主力常用机型', types: [0, 1, 12, 26, 24, 33] },
+            { label: '产线加装与调试台', types: [23, 11, 25, 34] },
+            { label: '历史兼容机型', types: [22] }
+        ];
+
+        const IKAP_SDK_MODE_PARAM = {
+            key: 'IKapSdkMode',
+            label: 'IKap SDK 版本（重启生效）',
+            type: 'select',
+            def: 'auto',
+            options: [
+                ['auto', 'auto — 优先本机安装 (1.13.6)'],
+                ['system', 'system — 本机 IKapLibrary'],
+                ['1_13_6', '1_13_6 — 内置 1.13.6'],
+                ['1_8_3', '1_8_3 — 内置 1.8.3'],
+                ['1_11_3', '1_11_3 — 内置 1.11.3'],
+                ['custom', 'custom — 自定义 IKapSdkDir']
+            ]
+        };
+        const IKAP_SDK_DIR_PARAM = {
+            key: 'IKapSdkDir',
+            label: 'IKap SDK 目录（custom/system）',
+            type: 'text',
+            def: '',
+            placeholder: 'C:\\Program Files\\I-TEK OptoElectronics\\IKapLibrary'
+        };
+
+        // Advanced machine-specific loading parameters (LightDeviceType removed since it lives in Peripherals)
+        const MACHINE_PARAM_SCHEMAS = {
+            0: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'inference_Method_Version', label: 'AI 检测引擎版本', type: 'select', def: '2', options: [['2', '2 — YOLOv8.1 单模型 (推荐)'], ['3', '3 — YOLOv8.1 多模型串联'], ['1', '1 — YOLOv8'], ['0', '0 — YOLOv6']] },
+                { key: 'AutoAdjustBrightnessTask', label: '自动调光方案', type: 'select', def: '1', options: [['1', '1 — PI 平滑调光 (推荐)'], ['2', '2 — 二分快速调光'], ['0', '0 — 关闭自动调光']] },
+                { key: 'PLCEncoderFastReadEnabled', label: '503 高速编码器采样', type: 'select', def: '0', options: [['0', '0 — 关闭 (标准 502)'], ['1', '1 — 开启 503 高速采样']] },
+                { key: 'LabellingFlowVersion', label: '停机贴标流程版本', type: 'select', def: '0', options: [['0', '0 — 标准流程 (TryLabelling)'], ['2', '2 — V2 贴标流程']] },
+                { key: 'CameraAsyncMode', label: '艾科相机采集模式', type: 'select', def: '0', options: [['0', '0 — 同步采集 (默认)'], ['1', '1 — 异步采集 (Async)']] },
+                { key: 'IsEnabledPinhole', label: '独立针孔检测线程', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] },
+                { key: 'LargeHoleMergeEnable', label: '大破洞跨帧合并', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] }
+            ],
+            1: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'Camera.CameraVersion', label: '分时采集模块版本', type: 'select', def: '1', options: [['1', '1 — V1 标准分时裁剪'], ['2', '2 — V2 新版流水线']] },
+                { key: 'CameraSplitMode', label: '正背光分割模式', type: 'select', def: '0', options: [['0', '0 — 对半分割 (halfsplit)'], ['1', '1 — 奇偶行交错 (evenodd)']] },
+                { key: 'CameraSplitOrder', label: '分时奇偶场序', type: 'select', def: '0', options: [['0', '0 — 偶场在前'], ['1', '1 — 奇场在前']] },
+                { key: 'CameraSignalEvent', label: '分时出图路由', type: 'select', def: '2', options: [['2', '2 — 正光+背光双路 (推荐)'], ['0', '0 — 仅第一路'], ['1', '1 — 仅第二路']] },
+                { key: 'IsAutoAdjustBrightnessMode', label: '正背光自动调光', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] },
+                { key: 'PLCEncoderFastReadEnabled', label: '503 高速编码器采样', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] },
+                { key: 'inference_Method_Version', label: '正光 AI 版本', type: 'select', def: '2', options: [['2', '2 — YOLOv8.1 (推荐)'], ['1', '1 — YOLOv8'], ['0', '0 — YOLOv6']] },
+                { key: 'inference_Method_Version2', label: '背光 AI 版本', type: 'select', def: '2', options: [['2', '2 — YOLOv8.1 (推荐)'], ['1', '1 — YOLOv8'], ['0', '0 — YOLOv6']] }
+            ],
+            12: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'bfsmV1Cam4_Detect2Threads', label: '并行 AI 检测线程数', type: 'number', def: '2', min: 1, max: 8 },
+                { key: 'IKapCamera2Crop.ThreadPoolSize', label: '四路拼接线程池大小', type: 'number', def: '8', min: 1, max: 16 },
+                { key: 'bfsmV1SpVersion', label: '检测管线架构', type: 'select', def: '0', options: [['0', '0 — Detect2 多线程 (推荐)'], ['1', '1 — Detect_V1Sp']] },
+                { key: 'inference_Method_Version', label: 'AI 算法版本', type: 'select', def: '2', options: [['2', '2 — YOLOv8.1 (推荐)'], ['1', '1 — YOLOv8'], ['0', '0 — YOLOv6']] }
+            ],
+            26: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'DualCameraOffset', label: '正反面相机间距 (mm)', type: 'number', def: '300', min: -5000, max: 5000 },
+                { key: 'IsDisableDetection0', label: '第一路（正面）检出', type: 'select', def: '0', options: [['0', '0 — 正常开启'], ['1', '1 — 暂停检出']] },
+                { key: 'IsDisableDetection1', label: '第二路（反面）检出', type: 'select', def: '0', options: [['0', '0 — 正常开启'], ['1', '1 — 暂停检出']] },
+                { key: 'Common.CrossImageMergeEnabled', label: '跨图与双面疵点聚合', type: 'select', def: '1', options: [['1', '1 — 开启 (推荐)'], ['0', '0 — 关闭']] },
+                { key: 'Common.PostprocessWorkerCount', label: '后处理并发线程数', type: 'number', def: '4', min: 1, max: 12 },
+                { key: 'PLCEncoderFastReadEnabled', label: '503 高速编码器采样', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] }
+            ],
+            23: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'IsEnableV1OnlineModeHasClothSensor', label: '加装有无布传感器联动', type: 'select', def: '1', options: [['1', '1 — 启用'], ['0', '0 — 关闭']] },
+                { key: 'bfsmV1Online.detectorNum', label: '并行检测器数量', type: 'number', def: '2', min: 1, max: 4 },
+                { key: 'AutoAdjustBrightnessTask', label: '自动调光方案', type: 'select', def: '1', options: [['1', '1 — PI 调光'], ['2', '2 — 二分调光'], ['0', '0 — 关闭']] }
+            ],
+            11: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'CameraSplitMode', label: '分时分割模式', type: 'select', def: '0', options: [['0', '0 — 对半分割'], ['1', '1 — 奇偶行分割']] },
+                { key: 'CameraSplitOrder', label: '分时奇偶场序', type: 'select', def: '0', options: [['0', '0 — 偶场在前'], ['1', '1 — 奇场在前']] },
+                { key: 'CameraSignalEvent', label: '分时出图路由', type: 'select', def: '2', options: [['2', '2 — 正背光双路 (推荐)'], ['0', '0 — 仅第一路'], ['1', '1 — 仅第二路']] },
+                { key: 'IsEnableV1OnlineModeHasClothSensor', label: '加装有无布传感器联动', type: 'select', def: '1', options: [['1', '1 — 启用'], ['0', '0 — 关闭']] },
+                { key: 'IsAutoAdjustBrightnessMode', label: '正背光自动调光', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] }
+            ],
+            25: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'IsUseNoPool', label: '无内存池异步架构', type: 'select', def: '1', options: [['1', '1 — Async 异步 (推荐)'], ['0', '0 — 传统同步']] },
+                { key: 'DetectGroupCount', label: '三路检测并发组数', type: 'number', def: '3', min: 1, max: 8 },
+                { key: 'CameraSplitMode', label: '底部分时分割模式', type: 'select', def: '0', options: [['0', '0 — 对半分割'], ['1', '1 — 奇偶行分割']] },
+                { key: 'CameraSignalEvent', label: '底部分时信号路由', type: 'select', def: '1', options: [['1', '1 — 默认双线 (1)'], ['2', '2 — 两路都发 (2)'], ['0', '0 — 第一路 (0)']] }
+            ],
+            33: [
+                IKAP_SDK_MODE_PARAM,
+                IKAP_SDK_DIR_PARAM,
+                { key: 'IKapCamera2Area.CaptureMode', label: '面阵采集触发模式', type: 'select', def: '0', options: [['0', '0 — 定时采集 (默认 200ms)'], ['1', '1 — PLC 触发信号回调采集']] },
+                { key: 'IKapCamera2Area.TimerIntervalMs', label: '面阵定时采集周期 (ms)', type: 'number', def: '200', min: 10, max: 60000 },
+                { key: 'IKapCamera2Area.mergeEnabled', label: '多路面阵横向拼接', type: 'select', def: '1', options: [['1', '1 — 拼接成一张图 (推荐)'], ['0', '0 — 逐路发布']] },
+                { key: 'IKapCamera2Area.ThreadPoolSize', label: '面阵拼接处理线程数', type: 'number', def: '4', min: 1, max: 32 },
+                { key: 'inference_Method_Version', label: 'AI 检测引擎版本', type: 'select', def: '2', options: [['2', '2 — YOLOv8.1 单模型 (推荐)'], ['3', '3 — YOLOv8.1 多模型串联'], ['1', '1 — YOLOv8'], ['0', '0 — YOLOv6']] },
+                { key: 'AutoAdjustBrightnessTask', label: '自动调光方案', type: 'select', def: '1', options: [['1', '1 — PI 平滑调光 (推荐)'], ['2', '2 — 二分快速调光'], ['0', '0 — 关闭自动调光']] },
+                { key: 'LabellingFlowVersion', label: '停机贴标流程版本', type: 'select', def: '0', options: [['0', '0 — 标准流程 (TryLabelling)'], ['2', '2 — V2 贴标流程']] },
+                { key: 'PLCEncoderFastReadEnabled', label: '503 高速编码器采样', type: 'select', def: '0', options: [['0', '0 — 关闭 (标准 502)'], ['1', '1 — 开启 503 高速采样']] },
+                { key: 'LargeHoleMergeEnable', label: '大破洞跨帧合并', type: 'select', def: '0', options: [['0', '0 — 关闭'], ['1', '1 — 开启']] }
+            ],
+            34: [
+                { key: 'PLCRegisterCount', label: 'PLC 周期读取寄存器数', type: 'number', def: '120', min: 1, max: 120 }
+            ]
+        };
+        MACHINE_PARAM_SCHEMAS[24] = MACHINE_PARAM_SCHEMAS[0];
+
+        const SLOT_META = {
+            light: {
+                title: '顶光串口光源',
+                tip: '控制照明灯条开关与亮度（先开灯后开相机）',
+                enableKey: 'IsEnableLight',
+                typeKey: 'LightDeviceType',
+                debugHref: '/views/debuglight',
+                debugLabel: '调试'
+            },
+            lightband: {
+                title: '独立指示灯带',
+                tip: '横向位置灯珠提示疵点坐标（与不停机贴标互斥）',
+                enableKey: 'IsEnableLightBand',
+                typeKey: 'LightBandDeviceType',
+                debugHref: '/views/debuglightband',
+                debugHref2: '/views/debuglightband2',
+                debugLabel: '调试'
+            },
+            nonstop: {
+                title: '不停机贴标与读码',
+                tip: '走布自动贴标并联动基恩士 SR-X 读码校验（开启后自动关闭独立灯带）',
+                enableKey: 'IsEnabledTicketWithNotStop',
+                debugHref: '/views/debugnonstop',
+                debugLabel: '贴标',
+                extraHref: '/views/debugnonstop_keyence',
+                extraLabel: '读码'
+            },
+            esc: {
+                title: 'ESC 热敏打印机',
+                tip: 'USB 热敏标签机打印疵点标签',
+                enableKey: 'IsEnableESCPrinter',
+                debugHref: '/views/debugprinter',
+                debugLabel: '调试'
+            },
+            touchpad: {
+                title: '现场操作触摸板',
+                tip: '串口触摸板快速标记 ROI 与辅助操作',
+                enableKey: 'IsEnableTouchPad',
+                debugHref: '/views/debugtouchpad',
+                debugLabel: '调试'
+            },
+            colorreaderls: {
+                title: '林上色差仪 (USB)',
+                tip: 'USB 有线林上色差仪手动采色',
+                enableKey: 'IsEnableColorReaderLS',
+                debugHref: '/views/debugcolorreaderls',
+                debugLabel: '调试'
+            },
+            colorreaderble: {
+                title: '林上色差仪 (蓝牙)',
+                tip: '无线蓝牙林上测色仪采色',
+                enableKey: 'IsEnableColorReaderBle',
+                debugHref: '/views/debugcolorreaderble',
+                debugLabel: '调试'
+            },
+            colorreader: {
+                title: 'DataColor 测色仪',
+                tip: '外接 DataColor 台式分光测色仪',
+                enableKey: 'IsEnableColorReader',
+                debugHref: '/views/debugcolorreader',
+                debugLabel: '调试'
+            }
+        };
+
+        const EXTRA_DEFS = [
+            { key: 'ERP_FACTORY_FOLDER', label: '客户 ERP 脚本目录 (如 sumeida / zz)', input: 'text' },
+            { key: 'ReportFormat', label: '报告模板格式 (3=标准版, 2=旧版)', input: 'number' },
+            { key: 'MachineId', label: '机台数字编号 (MachineId)', input: 'number' },
+            { key: 'CameraBufferCount', label: '相机环形缓冲帧数', input: 'number' },
+            { key: 'CompressionModel', label: '图像压缩模式', input: 'number' },
+            { key: 'CompressionRatio', label: '图像压缩倍率', input: 'number' },
+            { key: 'IsMergeImage', label: '双相机合并图像 (0/1)', input: 'number' },
+            { key: 'PythonHome', label: '自定义 Python 目录 (留空默认)', input: 'text' }
+        ];
+
+        let state = {
+            bootMachineProject: null,
+            bootCameraType: null,
+            bootTestMode: null,
+            runtimeFsmName: '',
+            runtimeStateName: '',
+            runtimeDeviceCount: 0,
+            snap: {},
+            sys: {},
+            hotSlots: [],
+            baselineJson: '',
+            baselineAdv: {}
+        };
+
+        function getProfile(mp) {
+            return (typeof window.getDebugMachineProfile === 'function') ? window.getDebugMachineProfile(mp) : null;
+        }
+
+        function mergedSettings() {
+            return Object.assign({}, state.sys || {}, state.snap || {});
+        }
+
+        function setSaveStatus(text, tone) {
+            const el = document.getElementById('globalSaveMsg');
+            el.textContent = text || '';
+            el.className = 'mc-msg' + (tone ? (' ' + tone) : '');
+        }
+
+        function captureCurrentFormSnapshot() {
+            const obj = {
+                core: {
+                    mp: document.getElementById('machineType').value,
+                    cam: document.getElementById('cameraType').value,
+                    tm: document.getElementById('isTestMode').value,
+                    sn: document.getElementById('machineSerial').value.trim(),
+                    md: document.getElementById('motorDriveType').value,
+                    ly: document.getElementById('mainLayout').value
+                },
+                slots: {},
+                adv: {}
+            };
+            document.querySelectorAll('#slotGrid [data-slot-en]').forEach((el) => {
+                const k = el.getAttribute('data-slot-en');
+                const tp = document.getElementById('slot_tp_' + k);
+                obj.slots[k] = (el.checked ? '1' : '0') + ':' + (tp ? tp.value : '');
+            });
+            document.querySelectorAll('#machineSpecificGrid [data-mp-key]').forEach((el) => {
+                obj.adv[el.getAttribute('data-mp-key')] = el.value;
+            });
+            document.querySelectorAll('#extraGrid [data-extra-key]').forEach((el) => {
+                obj.adv[el.getAttribute('data-extra-key')] = el.value;
+            });
+            return obj;
+        }
+
+        function refreshDirtyIndicator() {
+            if (!state.baselineJson) return;
+            const nowJson = JSON.stringify(captureCurrentFormSnapshot());
+            const dirty = nowJson !== state.baselineJson;
+            document.getElementById('btnSaveAll').classList.toggle('is-dirty', dirty);
+            const msgEl = document.getElementById('globalSaveMsg');
+            if (dirty) {
+                setSaveStatus('● 有未保存修改', 'warn');
+            } else if (msgEl.textContent === '● 有未保存修改') {
+                setSaveStatus('', '');
+            }
+        }
+
+        function notifyParentCapabilitiesChanged() {
+            try {
+                if (window.parent && window.parent !== window && typeof window.parent.refreshDebugMachineCapabilities === 'function') {
+                    window.parent.refreshDebugMachineCapabilities();
+                }
+            } catch (e) { /* ignore */ }
+            if (typeof window.refreshNavbarMachineFilter === 'function') {
+                window.refreshNavbarMachineFilter();
+            }
+        }
+
+        async function saveAdvSetting(key, val, remark) {
+            const params = new URLSearchParams({
+                key: String(key),
+                val: String(val == null ? '' : val),
+                source: 'debugmachineconfig'
+            });
+            if (remark) params.set('remark', remark);
+            const r = await fetch(origin + API_ADV_SET + '?' + params.toString(), { method: 'GET' });
+            return r.ok;
+        }
+
+        async function reloadBackendSettings() {
+            try { await fetch(origin + API_RELOAD, { method: 'GET' }); } catch (e) { /* ignore */ }
+        }
+
+        function buildMachineSelect(apiMachines) {
+            const apiDescMap = {};
+            (apiMachines || []).forEach((m) => { apiDescMap[Number(m.type)] = m.description; });
+            const sel = document.getElementById('machineType');
+            sel.innerHTML = '';
+            const added = new Set();
+
+            MACHINE_GROUPS.forEach((grp) => {
+                const og = document.createElement('optgroup');
+                og.label = grp.label;
+                grp.types.forEach((t) => {
+                    const prof = getProfile(t);
+                    const opt = document.createElement('option');
+                    opt.value = String(t);
+                    opt.textContent = prof
+                        ? `${t} — ${prof.nameZh} (${prof.fsm})`
+                        : `${t} — ${apiDescMap[t] || '机型 ' + t}`;
+                    og.appendChild(opt);
+                    added.add(t);
+                });
+                sel.appendChild(og);
+            });
+
+            (apiMachines || []).forEach((m) => {
+                const t = Number(m.type);
+                if (added.has(t) || t === 99) return;
+                const opt = document.createElement('option');
+                opt.value = String(t);
+                opt.textContent = `${t} — ${m.description}`;
+                sel.appendChild(opt);
+                added.add(t);
+            });
+        }
+
+        function populateCameraSelectForMachine(mp, currentCamType, autoSelectRecommended) {
+            const prof = getProfile(mp);
+            const sel = document.getElementById('cameraType');
+            sel.innerHTML = '';
+            sel.classList.remove('is-invalid-cfg');
+
+            const allowed = prof ? prof.cameras : Object.keys(CAMERA_CATALOG).map(Number);
+            const curNum = Number(currentCamType);
+            const isCurValid = allowed.indexOf(curNum) >= 0;
+
+            if (!isCurValid && Number.isFinite(curNum) && !autoSelectRecommended) {
+                const badOpt = document.createElement('option');
+                badOpt.value = String(curNum);
+                const badName = CAMERA_CATALOG[curNum] ? CAMERA_CATALOG[curNum].label : ('未知相机 ' + curNum);
+                badOpt.textContent = `⚠ ${curNum} — ${badName} (当前机型不支持)`;
+                sel.appendChild(badOpt);
+                sel.classList.add('is-invalid-cfg');
+            }
+
+            allowed.forEach((camId) => {
+                const meta = CAMERA_CATALOG[camId] || { type: camId, label: '相机 ' + camId };
+                const isRec = prof && Number(prof.recommendedCamera) === Number(camId);
+                const opt = document.createElement('option');
+                opt.value = String(camId);
+                opt.textContent = `${camId} — ${meta.label}${isRec ? ' [推荐]' : ''}`;
+                sel.appendChild(opt);
+            });
+
+            if (autoSelectRecommended || !Number.isFinite(curNum)) {
+                const target = (!isCurValid && prof) ? prof.recommendedCamera : curNum;
+                if (sel.querySelector(`option[value="${target}"]`)) sel.value = String(target);
+            } else if (sel.querySelector(`option[value="${curNum}"]`)) {
+                sel.value = String(curNum);
+            }
+        }
+
+        function updateHeaderAndAlerts(mp) {
+            const prof = getProfile(mp);
+            const sv = mergedSettings();
+            const cam = Number(document.getElementById('cameraType').value);
+            const tm = Number(document.getElementById('isTestMode').value);
+
+            const briefEl = document.getElementById('profInlineBrief');
+            briefEl.textContent = prof
+                ? `${prof.summaryZh}（修改机型/相机需重启生效）`
+                : '修改机型或相机后需重启主程序生效';
+
+            const wizLink = document.getElementById('linkFieldWizard');
+            if (prof && prof.wizardPage === 'debugfieldtutorial_v1sp') {
+                wizLink.hidden = false;
+                wizLink.href = '/views/debugfieldtutorial_v1sp';
+                wizLink.textContent = '现场向导 (V1Sp) →';
+            } else if (prof && prof.wizardPage === 'debugfieldtutorial') {
+                wizLink.hidden = false;
+                wizLink.href = '/views/debugfieldtutorial';
+                wizLink.textContent = '现场向导 (V1) →';
+            } else {
+                wizLink.hidden = true;
+            }
+
+            const runtimeChip = document.getElementById('curRuntimeChip');
+            if (state.runtimeFsmName) {
+                runtimeChip.textContent = `${state.runtimeFsmName} · ${state.runtimeStateName === 'running' ? '运行中' : '已就绪'}`;
+                runtimeChip.className = 'mc-chip ok';
+            } else {
+                runtimeChip.textContent = prof ? prof.fsm : ('机型 ' + mp);
+                runtimeChip.className = 'mc-chip';
+            }
+
+            const modeChip = document.getElementById('curModeChip');
+            const savedTm = Number(sv.IsTestMode != null ? sv.IsTestMode : 0);
+            if (savedTm === 0) {
+                modeChip.textContent = '生产模式';
+                modeChip.className = 'mc-chip ok';
+            } else if (savedTm === 2) {
+                modeChip.textContent = '半模拟模式';
+                modeChip.className = 'mc-chip warn';
+            } else {
+                modeChip.textContent = '全模拟模式';
+                modeChip.className = 'mc-chip warn';
+            }
+
+            const compatBanner = document.getElementById('compatBanner');
+            const compatText = document.getElementById('compatBannerText');
+            const issues = [];
+            if (prof && prof.cameras.indexOf(cam) < 0) {
+                const recMeta = CAMERA_CATALOG[prof.recommendedCamera];
+                issues.push(`相机 (${cam}) 不受 ${prof.nameZh} 支持，建议改选「${prof.recommendedCamera} — ${recMeta ? recMeta.label : ''}」。`);
+            }
+            if (prof && state.runtimeFsmName && prof.fsm !== state.runtimeFsmName &&
+                !(prof.fsm === 'bfsmV1' && state.runtimeFsmName === 'bfsmV1Pro') &&
+                !(prof.fsm === 'bfsmV1Sp' && state.runtimeFsmName === 'bfsmV1SpPro')) {
+                issues.push(`所选机型 (${prof.fsm}) 与当前后台运行实例 (${state.runtimeFsmName}) 不同，保存后需重启主程序切换。`);
+            }
+            if (issues.length) {
+                compatText.textContent = '⚠ ' + issues.join(' ');
+                compatBanner.hidden = false;
+            } else {
+                compatBanner.hidden = true;
+            }
+
+            const simBanner = document.getElementById('simModeBanner');
+            const simText = document.getElementById('simModeBannerText');
+            if (tm > 0) {
+                simText.textContent = `提示：当前为「${tm === 2 ? '半模拟模式（不连接真实相机）' : '全模拟模式（无硬件演示）'}」，现场正式交机请切回「0 — 生产模式」。`;
+                simBanner.hidden = false;
+            } else {
+                simBanner.hidden = true;
+            }
+
+            const restartBanner = document.getElementById('restartBanner');
+            const restartText = document.getElementById('restartBannerText');
+            const savedMp = Number(sv.MachineProject);
+            const savedCam = Number(sv.CameraDeviceType);
+            if (state.bootMachineProject !== null &&
+                (savedMp !== state.bootMachineProject || savedCam !== state.bootCameraType || savedTm !== state.bootTestMode)) {
+                restartText.textContent = '✓ 核心机型/相机配置已写入数据库，左侧调试栏已同步更新；请重启验布主程序完成底层硬件重载。';
+                restartBanner.hidden = false;
+            } else {
+                restartBanner.hidden = true;
+            }
+        }
+
+        function renderPeripheralsGrid(mp) {
+            const prof = getProfile(mp);
+            const grid = document.getElementById('slotGrid');
+            const badge = document.getElementById('slotModeBadge');
+            const periCard = document.getElementById('periCard');
+            const sv = mergedSettings();
+            grid.innerHTML = '';
+
+            const canUseHotSlots = state.hotSlots.length > 0 && (mp === 0 || mp === 24);
+            const rows = [];
+
+            if (canUseHotSlots) {
+                badge.textContent = '支持在线热挂载 · 点击右上角「保存并应用」免重启立即生效';
+                const slotMap = {};
+                state.hotSlots.forEach((s) => { slotMap[s.slot] = s; });
+                const order = ['light', 'lightband', 'nonstop', 'esc', 'touchpad', 'colorreaderls', 'colorreaderble', 'colorreader'];
+                order.forEach((key) => {
+                    const s = slotMap[key];
+                    if (!s) return;
+                    if (mp === 24 && key === 'nonstop' && !s.enabled) return;
+                    const effEnabled = (key === 'lightband') ? (!!s.enabled && Number(s.type) > 0) : !!s.enabled;
+                    rows.push({
+                        key,
+                        hot: true,
+                        enabled: effEnabled,
+                        loaded: !!s.loaded,
+                        type: s.type,
+                        typeOptions: s.typeOptions || []
+                    });
+                });
+            } else {
+                badge.textContent = '仅列出本机型支持的外设 · 保存后左侧调试菜单立即联动';
+                const sup = prof ? prof.supports : {};
+                if (sup.serialLight) {
+                    rows.push({
+                        key: 'light', hot: false,
+                        enabled: sv.IsEnableLight === undefined ? true : (String(sv.IsEnableLight) === '1' || sv.IsEnableLight === true),
+                        loaded: false,
+                        type: Number(sv.LightDeviceType || 2),
+                        typeOptions: [{ type: 2, description: '沃德普光源' }, { type: 4, description: '海康光源' }]
+                    });
+                }
+                if (sup.lightband1 || sup.lightband2) {
+                    const bType = Number(sv.LightBandDeviceType || 0);
+                    const opts = [{ type: 0, description: '未启用' }, { type: 1, description: '创联灯带1' }];
+                    if (sup.lightband2) opts.push({ type: 2, description: 'STM32灯带2' });
+                    rows.push({
+                        key: 'lightband', hot: false,
+                        enabled: bType > 0,
+                        loaded: false,
+                        type: bType,
+                        typeOptions: opts
+                    });
+                }
+                if (sup.nonstop) {
+                    rows.push({ key: 'nonstop', hot: false, enabled: String(sv.IsEnabledTicketWithNotStop || '0') === '1', loaded: false, typeOptions: [] });
+                }
+                if (sup.escPrinter) {
+                    rows.push({ key: 'esc', hot: false, enabled: String(sv.IsEnableESCPrinter || '0') === '1', loaded: false, typeOptions: [] });
+                }
+                if (sup.touchpad) {
+                    rows.push({ key: 'touchpad', hot: false, enabled: sv.IsEnableTouchPad === undefined ? false : String(sv.IsEnableTouchPad) === '1', loaded: false, typeOptions: [] });
+                }
+                if (sup.colorReaderLs) {
+                    rows.push({ key: 'colorreaderls', hot: false, enabled: String(sv.IsEnableColorReaderLS || '0') === '1', loaded: false, typeOptions: [] });
+                }
+                if (sup.colorReaderBle) {
+                    rows.push({ key: 'colorreaderble', hot: false, enabled: String(sv.IsEnableColorReaderBle || '0') === '1', loaded: false, typeOptions: [] });
+                }
+                if (sup.colorReader) {
+                    rows.push({ key: 'colorreader', hot: false, enabled: String(sv.IsEnableColorReader || '0') === '1', loaded: false, typeOptions: [] });
+                }
+            }
+
+            if (!rows.length) {
+                periCard.hidden = true;
+                return;
+            }
+            periCard.hidden = false;
+
+            rows.forEach((r) => {
+                const meta = SLOT_META[r.key] || { title: r.key, tip: '' };
+                const cell = document.createElement('div');
+                cell.className = 'mc-peri-item' + (r.enabled ? ' is-enabled' : '');
+                cell.title = meta.tip || '';
+
+                let selectHtml = '';
+                if (r.typeOptions && r.typeOptions.length > 0) {
+                    selectHtml = `<select class="form-select form-select-sm mc-peri-select" id="slot_tp_${r.key}">
+                        ${r.typeOptions.map((o) => `<option value="${o.type}" ${Number(o.type) === Number(r.type) ? 'selected' : ''}>${o.description}</option>`).join('')}
+                    </select>`;
+                }
+
+                const dotCls = r.hot
+                    ? (r.loaded ? 'on' : (r.enabled ? 'warn' : ''))
+                    : (r.enabled ? 'on' : '');
+                const dotTitle = r.hot
+                    ? (r.loaded ? '运行时已挂载' : (r.enabled ? '已开启但当前未挂载（请检查驱动选择或连接）' : '未启用 / 未挂载'))
+                    : (r.enabled ? '配置已启用' : '配置未启用');
+                let debugHref = meta.debugHref || '';
+                if (r.key === 'lightband' && Number(r.type) === 2 && meta.debugHref2) {
+                    debugHref = meta.debugHref2;
+                }
+                const linksHtml = [
+                    debugHref ? `<a class="mc-peri-link" href="${debugHref}">${meta.debugLabel || '调试'} →</a>` : '',
+                    meta.extraHref ? `<a class="mc-peri-link" href="${meta.extraHref}">${meta.extraLabel} →</a>` : ''
+                ].join('');
+
+                cell.innerHTML = `
+                    <div class="mc-peri-left">
+                        <div class="form-check form-switch m-0">
+                            <input class="form-check-input" type="checkbox" role="switch" id="slot_en_${r.key}" data-slot-en="${r.key}" data-slot-hot="${r.hot ? '1' : '0'}" ${r.enabled ? 'checked' : ''}>
+                        </div>
+                        <label class="mc-peri-name" for="slot_en_${r.key}">${meta.title}</label>
+                        <span class="mc-dot ${dotCls}" title="${dotTitle}" aria-label="${dotTitle}"></span>
+                    </div>
+                    <div class="mc-peri-right">
+                        ${selectHtml}
+                        ${linksHtml}
+                    </div>
+                `;
+                grid.appendChild(cell);
+            });
+
+            // Sync visual card highlight, lightband <-> type 0, and nonstop <-> lightband mutex
+            const nsEl = document.getElementById('slot_en_nonstop');
+            const lbEl = document.getElementById('slot_en_lightband');
+            const lbTp = document.getElementById('slot_tp_lightband');
+
+            function syncCardStates() {
+                grid.querySelectorAll('[data-slot-en]').forEach((inp) => {
+                    const box = inp.closest('.mc-peri-item');
+                    if (box) box.classList.toggle('is-enabled', inp.checked);
+                });
+            }
+
+            if (nsEl && lbEl) {
+                const applyMutex = () => {
+                    if (nsEl.checked) {
+                        lbEl.checked = false;
+                        lbEl.disabled = true;
+                        if (lbTp) { lbTp.value = '0'; lbTp.disabled = true; }
+                    } else {
+                        lbEl.disabled = false;
+                        if (lbTp) lbTp.disabled = false;
+                    }
+                    syncCardStates();
+                };
+                nsEl.addEventListener('change', applyMutex);
+                applyMutex();
+            }
+
+            if (lbEl && lbTp) {
+                lbEl.addEventListener('change', () => {
+                    if (lbEl.checked && Number(lbTp.value) === 0) lbTp.value = '1';
+                    if (!lbEl.checked) lbTp.value = '0';
+                    syncCardStates();
+                });
+                lbTp.addEventListener('change', () => {
+                    if (!lbEl.disabled) lbEl.checked = Number(lbTp.value) !== 0;
+                    syncCardStates();
+                });
+            }
+
+            grid.addEventListener('change', syncCardStates);
+        }
+
+        function renderAdvancedDrawer(mp) {
+            const prof = getProfile(mp);
+            const schema = MACHINE_PARAM_SCHEMAS[mp] || [
+                { key: 'inference_Method_Version', label: 'AI 算法版本', type: 'select', def: '0', options: [['0', '0 — YOLOv6'], ['1', '1 — YOLOv8'], ['2', '2 — YOLOv8.1']] }
+            ];
+            const sv = mergedSettings();
+            document.getElementById('step2Title').textContent = prof
+                ? `${prof.badgeZh} (${prof.fsm}) 进阶加载参数`
+                : '本机型进阶加载参数';
+
+            const grid = document.getElementById('machineSpecificGrid');
+            grid.innerHTML = '';
+            schema.forEach((item) => {
+                const rawVal = (sv[item.key] !== undefined && sv[item.key] !== null && sv[item.key] !== '')
+                    ? String(sv[item.key])
+                    : String(item.def);
+                const normVal = (rawVal === 'true') ? '1' : ((rawVal === 'false') ? '0' : rawVal);
+                const div = document.createElement('div');
+                let ctrlHtml = '';
+                if (item.type === 'select') {
+                    const opts = item.options.map(([v, text]) =>
+                        `<option value="${v}" ${String(v) === normVal ? 'selected' : ''}>${text}</option>`
+                    ).join('');
+                    ctrlHtml = `<select class="form-select form-select-sm" data-mp-key="${item.key}">${opts}</select>`;
+                } else if (item.type === 'text') {
+                    const escVal = normVal.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+                    const phAttr = item.placeholder ? `placeholder="${item.placeholder.replace(/"/g, '&quot;')}"` : '';
+                    ctrlHtml = `<input type="text" class="form-control form-control-sm" data-mp-key="${item.key}" value="${escVal}" ${phAttr}>`;
+                } else {
+                    const minAttr = item.min !== undefined ? `min="${item.min}"` : '';
+                    const maxAttr = item.max !== undefined ? `max="${item.max}"` : '';
+                    ctrlHtml = `<input type="number" class="form-control form-control-sm" data-mp-key="${item.key}" value="${normVal}" ${minAttr} ${maxAttr}>`;
+                }
+                div.innerHTML = `<label class="mc-label">${item.label}</label>${ctrlHtml}`;
+                grid.appendChild(div);
+            });
+        }
+
+        function buildExtraGrid() {
+            const grid = document.getElementById('extraGrid');
+            grid.innerHTML = '';
+            EXTRA_DEFS.forEach((def) => {
+                const div = document.createElement('div');
+                div.innerHTML = `
+                    <label class="mc-label" for="ex_${def.key}">${def.label}</label>
+                    <input class="form-control form-control-sm" id="ex_${def.key}" data-extra-key="${def.key}" type="${def.input === 'number' ? 'number' : 'text'}">
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        async function loadAllData(isInitial) {
+            try {
+            const [snapRes, sysRes, slotsRes, infoRes] = await Promise.all([
+                fetch(origin + API_INIT_SNAP).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+                fetch(origin + API_SYS_SETTINGS).then((r) => r.ok ? r.json() : {}).catch(() => ({})),
+                fetch(origin + API_SLOTS).then((r) => r.ok ? r.json() : { success: false, slots: [] }).catch(() => ({ success: false, slots: [] })),
+                fetch(origin + API_MACHINE_INFO).then((r) => r.ok ? r.json() : null).catch(() => null)
+            ]);
+
+            state.snap = snapRes || {};
+            state.sys = (typeof window.normalizeDebugSysSettings === 'function')
+                ? (window.normalizeDebugSysSettings(sysRes) || {})
+                : (sysRes || {});
+            state.hotSlots = (slotsRes && slotsRes.success && Array.isArray(slotsRes.slots)) ? slotsRes.slots : [];
+
+            if (infoRes && infoRes.machine) {
+                state.runtimeFsmName = infoRes.machine.name || '';
+                state.runtimeStateName = infoRes.machine.stateName || '';
+                state.runtimeDeviceCount = Number(infoRes.machine.deviceCount || 0);
+            }
+
+            const sv = mergedSettings();
+            const mp = Number(sv.MachineProject != null ? sv.MachineProject : 0);
+            const cam = Number(sv.CameraDeviceType != null ? sv.CameraDeviceType : 8);
+            const tm = Number(sv.IsTestMode != null ? sv.IsTestMode : 0);
+
+            if (isInitial) {
+                state.bootMachineProject = mp;
+                state.bootCameraType = cam;
+                state.bootTestMode = tm;
+            }
+
+            const ms = document.getElementById('machineType');
+            if (ms.querySelector(`option[value="${mp}"]`)) ms.value = String(mp);
+
+            populateCameraSelectForMachine(mp, cam, false);
+
+            const tmSel = document.getElementById('isTestMode');
+            if (tmSel.querySelector(`option[value="${tm}"]`)) tmSel.value = String(tm);
+
+            document.getElementById('machineSerial').value = sv.MachineSerialNumber != null ? String(sv.MachineSerialNumber) : '';
+
+            const motorVal = sv.MotorDriveMachineType != null ? sv.MotorDriveMachineType : (sv.MachineType != null ? sv.MachineType : 2);
+            const motorSel = document.getElementById('motorDriveType');
+            if (motorSel.querySelector(`option[value="${motorVal}"]`)) motorSel.value = String(motorVal);
+
+            const layoutVal = sv.Layout != null ? sv.Layout : 0;
+            const layoutSel = document.getElementById('mainLayout');
+            if (layoutSel.querySelector(`option[value="${layoutVal}"]`)) layoutSel.value = String(layoutVal);
+
+            EXTRA_DEFS.forEach((def) => {
+                const inp = document.getElementById('ex_' + def.key);
+                if (!inp) return;
+                const v = sv[def.key];
+                inp.value = (v !== undefined && v !== null) ? String(v) : '';
+            });
+
+            renderPeripheralsGrid(mp);
+            renderAdvancedDrawer(mp);
+            updateHeaderAndAlerts(mp);
+
+            const snap = captureCurrentFormSnapshot();
+            state.baselineAdv = Object.assign({}, snap.adv);
+            state.baselineJson = JSON.stringify(snap);
+            document.getElementById('btnSaveAll').classList.remove('is-dirty');
+            } finally {
+                document.getElementById('mcRoot').classList.remove('is-loading');
+            }
+        }
+
+        function applyRecommendedForSelectedMachine() {
+            const mp = Number(document.getElementById('machineType').value);
+            const prof = getProfile(mp);
+            if (!prof) return;
+            populateCameraSelectForMachine(mp, prof.recommendedCamera, true);
+            document.getElementById('mainLayout').value = String(prof.recommendedLayout != null ? prof.recommendedLayout : 0);
+            if (!document.getElementById('machineSerial').value.trim()) {
+                document.getElementById('machineSerial').value = 'AI02-FDT-2200-001';
+            }
+            const schema = MACHINE_PARAM_SCHEMAS[mp] || [];
+            schema.forEach((item) => {
+                const el = document.querySelector(`[data-mp-key="${item.key}"]`);
+                if (el) el.value = String(item.def);
+            });
+            updateHeaderAndAlerts(mp);
+            refreshDirtyIndicator();
+            setSaveStatus(`已填入「${prof.badgeZh}」推荐值，请点击「保存并应用」`, 'warn');
+        }
+
+        async function saveAllChanges() {
+            const btn = document.getElementById('btnSaveAll');
+            const machineType = document.getElementById('machineType').value;
+            const mpNum = Number(machineType);
+            const cameraType = document.getElementById('cameraType').value;
+            const machineSerialNumber = document.getElementById('machineSerial').value.trim();
+            const testMode = document.getElementById('isTestMode').value;
+            const motorDrive = document.getElementById('motorDriveType').value;
+            const layout = document.getElementById('mainLayout').value;
+
+            if (!machineSerialNumber) {
+                setSaveStatus('请填写机器编号 / 序列号', 'err');
+                document.getElementById('machineSerial').focus();
+                return;
+            }
+            const prof = getProfile(mpNum);
+            if (prof && prof.cameras.indexOf(Number(cameraType)) < 0) {
+                setSaveStatus(`相机 (${cameraType}) 不受 ${prof.badgeZh} 支持，请改选推荐相机`, 'err');
+                document.getElementById('cameraType').focus();
+                return;
+            }
+
+            btn.disabled = true;
+            setSaveStatus('正在保存…', '');
+            try {
+                // 1. Save core machine & hardware parameters
+                const coreParams = new URLSearchParams({
+                    machine_type: machineType,
+                    camera_type: cameraType,
+                    machine_serial_number: machineSerialNumber
+                });
+                const coreRes = await fetch(origin + API_SET_CORE + '?' + coreParams.toString(), { method: 'POST' });
+                const coreJson = await coreRes.json();
+                if (!coreJson.success) {
+                    setSaveStatus(coreJson.message || '核心参数保存失败', 'err');
+                    return;
+                }
+                await Promise.all([
+                    saveAdvSetting('IsTestMode', testMode, '测试模式 0生产 1全模拟 2半模拟'),
+                    saveAdvSetting('MachineType', motorDrive, 'PLC驱动类型 1变频 2伺服'),
+                    saveAdvSetting('Layout', layout, '主界面布局 0单线 1灵图 2双线 3Web')
+                ]);
+
+                // 2. Save peripheral slots (only changed hot-slots are remounted; unmounts run before mounts)
+                const canUseHotSlots = state.hotSlots.length > 0 && (mpNum === 0 || mpNum === 24);
+                if (canUseHotSlots) {
+                    const origMap = {};
+                    state.hotSlots.forEach((s) => { origMap[s.slot] = s; });
+                    const tasks = [];
+
+                    document.querySelectorAll('#slotGrid [data-slot-en]').forEach((el) => {
+                        const key = el.getAttribute('data-slot-en');
+                        const en = el.checked ? 1 : 0;
+                        const tpEl = document.getElementById('slot_tp_' + key);
+                        const tpVal = tpEl ? tpEl.value : null;
+
+                        if (key === 'nonstop') {
+                            ['nonstop', 'keyence'].forEach((sub) => {
+                                const orig = origMap[sub];
+                                if (orig && Boolean(orig.enabled) !== Boolean(en)) {
+                                    tasks.push({ slot: sub, enabled: en, type: null });
+                                }
+                            });
+                            return;
+                        }
+                        const orig = origMap[key];
+                        if (!orig) return;
+                        const enChanged = Boolean(orig.enabled) !== Boolean(en);
+                        const tpChanged = tpVal !== null && Number(orig.type) !== Number(tpVal);
+                        if (enChanged || tpChanged) {
+                            tasks.push({ slot: key, enabled: en, type: tpVal });
+                        }
+                    });
+
+                    // Unmount disabled slots before mounting newly enabled slots (prevents lightband/nonstop mutex race)
+                    tasks.sort((a, b) => a.enabled - b.enabled);
+                    for (const t of tasks) {
+                        const p = new URLSearchParams({ slot: t.slot, enabled: String(t.enabled) });
+                        if (t.type !== null) p.set('type', String(t.type));
+                        await fetch(origin + API_SLOT_SET + '?' + p.toString(), { method: 'POST' });
+                    }
+                } else {
+                    const sv = mergedSettings();
+                    const slotPromises = [];
+                    document.querySelectorAll('#slotGrid [data-slot-en]').forEach((el) => {
+                        const key = el.getAttribute('data-slot-en');
+                        const meta = SLOT_META[key];
+                        if (!meta) return;
+                        const tpEl = document.getElementById('slot_tp_' + key);
+                        if (key === 'light') {
+                            slotPromises.push(saveAdvSetting('IsEnableLight', el.checked ? '1' : '0'));
+                            if (tpEl) slotPromises.push(saveAdvSetting('LightDeviceType', tpEl.value));
+                        } else if (key === 'lightband') {
+                            const v = el.checked ? ((tpEl && Number(tpEl.value) > 0) ? tpEl.value : '1') : '0';
+                            slotPromises.push(saveAdvSetting('IsEnableLightBand', Number(v) > 0 ? '1' : '0'));
+                            slotPromises.push(saveAdvSetting('LightBandDeviceType', v));
+                        } else if (meta.enableKey) {
+                            const cur = String(sv[meta.enableKey] || '0') === '1';
+                            if (cur !== el.checked) {
+                                slotPromises.push(saveAdvSetting(meta.enableKey, el.checked ? '1' : '0'));
+                            }
+                        }
+                    });
+                    await Promise.all(slotPromises);
+                }
+
+                // 3. Save any modified advanced / ERP parameters
+                const advPromises = [];
+                document.querySelectorAll('#machineSpecificGrid [data-mp-key]').forEach((el) => {
+                    const k = el.getAttribute('data-mp-key');
+                    if (state.baselineAdv[k] !== el.value) {
+                        advPromises.push(saveAdvSetting(k, el.value));
+                    }
+                });
+                document.querySelectorAll('#extraGrid [data-extra-key]').forEach((el) => {
+                    const k = el.getAttribute('data-extra-key');
+                    if (state.baselineAdv[k] !== el.value) {
+                        advPromises.push(saveAdvSetting(k, el.value));
+                    }
+                });
+                if (advPromises.length) await Promise.all(advPromises);
+
+                await reloadBackendSettings();
+                await loadAllData(false);
+                notifyParentCapabilitiesChanged();
+                setSaveStatus('✓ 已保存并同步调试菜单', 'ok');
+            } catch (e) {
+                setSaveStatus('保存失败: ' + String(e), 'err');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // Event bindings
+        document.getElementById('machineType').addEventListener('change', () => {
+            const mp = Number(document.getElementById('machineType').value);
+            const curCam = Number(document.getElementById('cameraType').value);
+            populateCameraSelectForMachine(mp, curCam, true);
+            const prof = getProfile(mp);
+            if (prof && prof.recommendedLayout !== undefined) {
+                document.getElementById('mainLayout').value = String(prof.recommendedLayout);
+            }
+            renderPeripheralsGrid(mp);
+            renderAdvancedDrawer(mp);
+            updateHeaderAndAlerts(mp);
+            refreshDirtyIndicator();
+        });
+
+        document.getElementById('cameraType').addEventListener('change', () => {
+            const mp = Number(document.getElementById('machineType').value);
+            const prof = getProfile(mp);
+            const cam = Number(document.getElementById('cameraType').value);
+            document.getElementById('cameraType').classList.toggle('is-invalid-cfg', !!(prof && prof.cameras.indexOf(cam) < 0));
+            updateHeaderAndAlerts(mp);
+            refreshDirtyIndicator();
+        });
+
+        document.getElementById('isTestMode').addEventListener('change', () => {
+            updateHeaderAndAlerts(Number(document.getElementById('machineType').value));
+            refreshDirtyIndicator();
+        });
+
+        document.getElementById('mcRoot').addEventListener('input', refreshDirtyIndicator);
+        document.getElementById('mcRoot').addEventListener('change', refreshDirtyIndicator);
+
+        document.getElementById('btnApplyRecommended').addEventListener('click', applyRecommendedForSelectedMachine);
+        document.getElementById('btnFixRecommended').addEventListener('click', applyRecommendedForSelectedMachine);
+        document.getElementById('btnSaveAll').addEventListener('click', saveAllChanges);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            buildExtraGrid();
+            let apiMachines = [];
+            try {
+                const r = await fetch(origin + '/api/v0/debug/setup/projecttype');
+                if (r.ok) apiMachines = await r.json();
+            } catch (e) { /* ignore */ }
+            try {
+                const rc = await fetch(origin + API_CAMERA);
+                if (rc.ok) {
+                    const cams = await rc.json();
+                    (cams || []).forEach((c) => {
+                        const t = Number(c.type);
+                        if (!CAMERA_CATALOG[t] && String(c.description || '').indexOf('不支持') < 0) {
+                            CAMERA_CATALOG[t] = { type: t, label: c.description };
+                        }
+                    });
+                }
+            } catch (e) { /* ignore */ }
+            buildMachineSelect(apiMachines);
+            await loadAllData(true);
+        });
+    })();
+    </script>
+</body>
+</html>

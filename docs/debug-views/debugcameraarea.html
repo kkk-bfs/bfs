@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>面阵相机调试 · 拼接与采集模式</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .area-preview-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            font-size: 12px;
+            color: var(--dbg-muted, #4b5563);
+            margin-bottom: 8px;
+        }
+        .area-preview-meta .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--dbg-panel, #f4f5f7);
+            border: 1px solid var(--dbg-border, #c5cad0);
+            font-family: var(--font-mono);
+        }
+        .area-preview-box {
+            background: var(--dbg-panel, #f4f5f7);
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            padding: 8px;
+        }
+        .area-preview-box .ds-preview-dark {
+            min-height: 360px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .area-preview-box .ds-preview-dark img {
+            max-width: 100%;
+            max-height: 62vh;
+            object-fit: contain;
+            cursor: zoom-in;
+        }
+        .area-placeholder {
+            color: #d5d8dc;
+            font-size: 12px;
+        }
+        .area-json-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 100%;
+            min-height: 260px;
+        }
+        .area-json-ta {
+            flex: 1 1 auto;
+            min-height: 260px;
+            width: 100%;
+            box-sizing: border-box;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.45;
+            padding: 8px 10px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            background: var(--dbg-panel, #f4f5f7);
+            color: var(--dbg-text, #1f2328);
+            resize: vertical;
+        }
+        .area-fullscreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.88);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            cursor: zoom-out;
+        }
+        .area-fullscreen.active { display: flex; }
+        .area-fullscreen img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 4px;
+        }
+        .area-subcam-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+        .area-subcam-stitched {
+            margin-bottom: 12px;
+            padding: 8px 10px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            background: var(--dbg-panel, #f4f5f7);
+        }
+        .area-subcam-stitched-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+            font-size: 12px;
+        }
+        .area-subcam-stitched-box {
+            min-height: 150px;
+            max-height: 240px;
+            background: #14171c;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            padding: 4px;
+        }
+        .area-subcam-stitched-box img {
+            max-width: 100%;
+            max-height: 232px;
+            object-fit: contain;
+            cursor: zoom-in;
+        }
+        .area-subcam-toolbar select {
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            background: var(--dbg-panel, #f4f5f7);
+            color: var(--dbg-text, #1f2328);
+            font-size: 12px;
+        }
+        .area-subcam-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 10px;
+        }
+        .area-subcam-card {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            background: var(--dbg-panel, #f4f5f7);
+        }
+        .area-subcam-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .area-subcam-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--dbg-text, #1f2328);
+        }
+        .area-subcam-order {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 4px;
+            background: var(--dbg-accent, #2563eb);
+            color: #fff;
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+        .area-subcam-imgbox {
+            position: relative;
+            height: 200px;
+            background: #14171c;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .area-subcam-imgbox img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: zoom-in;
+        }
+        .area-subcam-size {
+            position: absolute;
+            right: 6px;
+            bottom: 6px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            background: rgba(0, 0, 0, 0.65);
+            color: #e5e7eb;
+            font-family: var(--font-mono);
+            font-size: 11px;
+        }
+        .area-subcam-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px 10px;
+            font-size: 12px;
+        }
+        .area-subcam-field {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .area-subcam-field label {
+            color: var(--dbg-muted, #4b5563);
+            white-space: nowrap;
+        }
+        .area-subcam-field input[type="number"] {
+            width: 82px;
+            height: 26px;
+            padding: 2px 6px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            background: var(--dbg-surface, #fff);
+            color: var(--dbg-text, #1f2328);
+            font-family: var(--font-mono);
+            font-size: 12px;
+        }
+        .area-subcam-rotate-row {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .area-subcam-rotate-btns {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .area-subcam-rotate-btns button {
+            padding: 1px 6px;
+            font-size: 11px;
+            height: 24px;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">面阵相机 · 拼接与采集</h1>
+                        <span class="ds-conn-state" id="dsConnState">未操作</span>
+                    </div>
+                    <div class="ds-tree" id="camTree" role="tree">
+                        <div class="ds-tree-empty">正在加载面阵相机列表…</div>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" id="btnOpenCamera">打开</button>
+                        <button type="button" class="ds-btn danger compact" id="btnCloseCamera">关闭</button>
+                        <button type="button" class="ds-btn compact" id="btnRefreshList">刷新</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">机型：bfsmAreaV1 (MachineProject=33)</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>面阵参数</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="capture">采集模式</button>
+                            <button type="button" data-ds-group="exposure">曝光设置</button>
+                            <button type="button" data-ds-group="stitch">拼接管线</button>
+                            <button type="button" data-ds-group="sim">模拟相机</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody id="kvBody">
+                                    <tr data-ds-kv="capture" data-dbkey="IKapCamera2Area.CaptureMode" data-desc="面阵采集触发模式。0=定时采集（默认200ms 拼接返回）；1=PLC 触发信号回调采集（onPlcTriggerSignal）。">
+                                        <td class="k">采集模式</td>
+                                        <td>
+                                            <select id="pCaptureMode">
+                                                <option value="0">0 定时采集</option>
+                                                <option value="1">1 PLC 触发回调</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="capture" data-dbkey="IKapCamera2Area.TimerIntervalMs" data-desc="定时采集周期，单位 ms，默认 200，最小 10。">
+                                        <td class="k">定时周期 (ms)</td>
+                                        <td><input type="number" id="pTimerIntervalMs" min="10" max="60000" step="10" value="200"></td>
+                                    </tr>
+                                    <tr data-ds-kv="capture" data-dbkey="IKapCamera2Area.TimerRequireRunning" data-desc="定时采集模式是否要求 machine_state==1 才采图。0=开流即按周期拼接返回（默认）；1=仅运行态采集。">
+                                        <td class="k">定时需运行态</td>
+                                        <td>
+                                            <select id="pTimerRequireRunning">
+                                                <option value="0">0 否（开流即采）</option>
+                                                <option value="1">1 是（仅运行态）</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="capture" data-dbkey="IKapCamera2Area.PlcTriggerUseHardware" data-desc="PLC 触发模式硬件源。0=PLC 回调软触发（TriggerSoftware）；1=硬件外触发线直入 SDK 回调。">
+                                        <td class="k">PLC 硬触发</td>
+                                        <td>
+                                            <select id="pPlcTriggerUseHardware">
+                                                <option value="0">0 回调软触发</option>
+                                                <option value="1">1 硬件外触发</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+                                    <tr data-ds-kv="exposure" data-dbkey="" data-desc="当前选中面阵相机从实时接口回读的曝光值（us，只读）。" hidden>
+                                        <td class="k">当前曝光回读</td>
+                                        <td><span class="ro" id="stAreaExposure">—</span></td>
+                                    </tr>
+                                    <tr data-ds-kv="exposure" data-dbkey="ExposureTime" data-desc="向选中面阵相机下发曝光时间（us），同时同步写入系统参数 ExposureTime 与 ExposureTime_相机名。" hidden>
+                                        <td class="k">曝光时间 (us)</td>
+                                        <td><input type="number" id="pAreaExposureInput" min="1" max="1000000" step="10" placeholder="us"></td>
+                                    </tr>
+                                    <tr data-ds-kv="exposure" data-dbkey="ExposureTime" data-desc="拖动滑条快速调节曝光（10～50000 us，松开后下发；更大值请在上方输入框输入后点「下发」）。" hidden>
+                                        <td class="k">快调滑条</td>
+                                        <td>
+                                            <div class="ds-kvctl" style="display:flex;align-items:center;gap:6px;">
+                                                <input type="range" id="pAreaExposureRange" min="10" max="50000" step="10" value="1000" style="flex:1;accent-color:var(--dbg-accent);cursor:pointer;">
+                                                <button type="button" class="ds-btn primary compact" id="btnSetAreaExposure">下发</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    <tr data-ds-kv="stitch" data-dbkey="IKapCamera2Area.mergeEnabled" data-desc="多路面阵是否横向拼接成一张图发布到 Line0。1=拼接（默认）；0=逐路发布 Line0_camN。" hidden>
+                                        <td class="k">横向拼接</td>
+                                        <td>
+                                            <select id="pMergeEnabled">
+                                                <option value="1">1 拼接成一张图</option>
+                                                <option value="0">0 逐路发布</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="stitch" data-dbkey="IKapCamera2Area.ThreadPoolSize" data-desc="面阵 CameraPipeline 处理线程池线程数（publish worker 固定为 1）。修改后重新打开相机生效。" hidden>
+                                        <td class="k">处理线程数</td>
+                                        <td><input type="number" id="pThreadPoolSize" min="1" max="32" step="1" value="4"></td>
+                                    </tr>
+                                    <tr data-ds-kv="stitch" data-dbkey="IKapCamera2Area.gapTimeoutMs" data-desc="多路面阵组帧/发布缺帧超时时间（ms，默认 5000）。缺一路超过该时长将丢弃残缺组并告警。" hidden>
+                                        <td class="k">缺帧超时 (ms)</td>
+                                        <td><input type="number" id="pGapTimeoutMs" min="100" max="60000" step="100" value="5000"></td>
+                                    </tr>
+                                    <tr data-ds-kv="stitch" data-dbkey="IKapSdkMode" data-desc="IKap SDK 运行时版本选择（需重启生效）：auto 优先本机 Program Files\\I-TEK OptoElectronics\\IKapLibrary（如 1.13.6），找不到再回退内置 1_8_3 / 1_13_6 / 1_11_3。" hidden>
+                                        <td class="k">IKap SDK 版本</td>
+                                        <td>
+                                            <select id="pIKapSdkMode">
+                                                <option value="auto">auto（优先本机 1.13.6）</option>
+                                                <option value="system">system（本机 IKapLibrary）</option>
+                                                <option value="1_13_6">1_13_6（内置 1.13.6）</option>
+                                                <option value="1_8_3">1_8_3（内置 1.8.3）</option>
+                                                <option value="1_11_3">1_11_3（内置 1.11.3）</option>
+                                                <option value="custom">custom（自定义目录）</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="stitch" data-dbkey="IKapSdkDir" data-desc="自定义 IKapLibrary 根目录或 Dll\\C\\x64 路径（IKapSdkMode=custom 或 system 覆盖时使用，需重启生效）。" hidden>
+                                        <td class="k">IKap SDK 目录</td>
+                                        <td><input type="text" id="pIKapSdkDir" placeholder="C:\Program Files\I-TEK OptoElectronics\IKapLibrary"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="sim" data-dbkey="SimCameraArea.ImageDir" data-desc="SimCameraAreaV2 模拟图根目录（按相机 user_name 划分子目录）；留空则自动查找 configs/SimCameraAreaImages 或生成合成图。" hidden>
+                                        <td class="k">模拟图目录</td>
+                                        <td><input type="text" id="pSimImageDir" placeholder="留空自动查找/合成"></td>
+                                    </tr>
+                                    <tr data-ds-kv="sim" data-dbkey="SimCameraArea.SyntheticWidth" data-desc="缺失本地模拟图时，单路合成面阵图宽度（像素，默认 1024）。" hidden>
+                                        <td class="k">合成图宽 (px)</td>
+                                        <td><input type="number" id="pSimSynthW" min="64" max="8192" step="64" value="1024"></td>
+                                    </tr>
+                                    <tr data-ds-kv="sim" data-dbkey="SimCameraArea.SyntheticHeight" data-desc="缺失本地模拟图时，单路合成面阵图高度（像素，默认 512）。" hidden>
+                                        <td class="k">合成图高 (px)</td>
+                                        <td><input type="number" id="pSimSynthH" min="64" max="8192" step="64" value="512"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn ok compact" id="btnModeTimer200">切 200ms 定时</button>
+                    <button type="button" class="ds-btn compact" id="btnModePlc">切 PLC 触发</button>
+                    <button type="button" class="ds-btn primary compact" id="btnTriggerOnce">单次触发采图</button>
+                    <button type="button" class="ds-btn compact" id="btnGetCurrentImage">获取当前拼接图</button>
+                    <button type="button" class="ds-btn compact" id="btnTogglePoll">自动轮询预览：关</button>
+                    <button type="button" class="ds-btn compact" id="btnAreaLight" title="PLC VW148 (0x4A / addr 74)，整字 short 写入 0=关 / 1=开">面阵光源：--</button>
+                    <button type="button" class="ds-btn compact" id="btnRefreshSettings">刷新设置</button>
+                    <a class="ds-btn compact" href="/views/stress_monitor_area" target="_blank">面阵监控</a>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="preview">拼接预览</button>
+                        <button type="button" data-ds-tab="subcams">单相机调节</button>
+                        <button type="button" data-ds-tab="json">ikapcamera2area.json</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="preview">
+                        <div class="area-preview-meta">
+                            <span class="pill" id="metaCamera">相机：--</span>
+                            <span class="pill" id="metaMode">模式：--</span>
+                            <span class="pill" id="metaLight">面阵光源：--</span>
+                            <span class="pill" id="metaSize">尺寸：--</span>
+                            <span class="pill" id="metaTime">更新时间：--</span>
+                        </div>
+                        <div class="area-preview-box">
+                            <div class="ds-preview-dark" id="stitchedImageContainer">
+                                <span class="area-placeholder">点击「获取当前拼接图」或开启「自动轮询预览」查看最新面阵拼接图像</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="subcams" hidden>
+                        <div class="area-subcam-toolbar">
+                            <label for="subMergeDir">拼接方向：</label>
+                            <select id="subMergeDir">
+                                <option value="0">0 — 从左到右</option>
+                                <option value="1">1 — 从右到左</option>
+                            </select>
+                            <button type="button" class="ds-btn compact" id="btnRefreshSubImages">刷新拼接与各相机图</button>
+                            <button type="button" class="ds-btn compact" id="btnSubLoadDefault">查询默认配置</button>
+                            <button type="button" class="ds-btn primary compact" id="btnSaveSubConfig">保存配置到 JSON 并生效</button>
+                            <span style="color:var(--dbg-muted,#6b7280);">修改任一参数立即生效（回调中心等宽高旋转，正值=顺时针°）</span>
+                        </div>
+                        <div class="area-subcam-stitched">
+                            <div class="area-subcam-stitched-head">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <strong style="color:var(--dbg-text,#1f2328);">当前拼接效果</strong>
+                                    <span class="pill" id="subMetaSize" style="padding:1px 6px;border-radius:4px;border:1px solid var(--dbg-border,#c5cad0);font-family:var(--font-mono);">尺寸：--</span>
+                                    <span class="pill" id="subMetaTime" style="padding:1px 6px;border-radius:4px;border:1px solid var(--dbg-border,#c5cad0);font-family:var(--font-mono);">更新时间：--</span>
+                                </div>
+                                <button type="button" class="ds-btn compact" id="btnRefreshSubStitched">仅刷新拼接图</button>
+                            </div>
+                            <div class="area-subcam-stitched-box" id="subStitchedImageContainer">
+                                <span class="area-placeholder">打开相机并采图后，此处实时显示多路拼接效果（点击可全屏放大）</span>
+                            </div>
+                        </div>
+                        <div class="area-subcam-grid" id="subCamGrid">
+                            <div class="area-placeholder" style="color:var(--dbg-muted,#6b7280);">正在加载相机组配置…</div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="json" hidden>
+                        <div class="area-json-wrap">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <button type="button" class="ds-btn compact" id="btnLoadJson">加载 JSON</button>
+                                <button type="button" class="ds-btn compact" id="btnDefaultJson">查询默认配置</button>
+                                <button type="button" class="ds-btn primary compact" id="btnSaveJson">保存 JSON 并刷新</button>
+                            </div>
+                            <textarea class="area-json-ta" id="settingsContent" spellcheck="false" placeholder="点击「加载 JSON」读取 configs/ikapcamera2area.json"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>面阵机型（bfsmAreaV1 / MachineProject=33）数据流</h3>
+                                <ul>
+                                    <li><strong>采集与拼接</strong>：生产模式使用 <code class="ds-code">IKapCamera2AreaV2</code>，模拟模式（<code class="ds-code">IsTestMode=1/2</code>）使用 <code class="ds-code">SimCameraAreaV2</code>，共用 <code class="ds-code">CameraPipeline</code> 与 <code class="ds-code">configs/ikapcamera2area.json</code>。</li>
+                                    <li><strong>200ms 定时采集模式</strong>（默认，<code class="ds-code">CaptureMode=0</code>）：开流后每 <code class="ds-code">200ms</code> 触发一次多路面阵采集，完成翻转、左右裁剪与横向拼接后发布到 <code class="ds-code">imageDispatcher("Line0")</code> 并更新预览缓冲。</li>
+                                    <li><strong>PLC 触发回调模式</strong>（<code class="ds-code">CaptureMode=1</code>）：由外部 PLC 触发信号调用 <code class="ds-code">onPlcTriggerSignal(y)</code>（或点击本页「单次触发采图」走 <code class="ds-code">/api/v0/devices/camera/execcmd</code>）驱动单次采集与拼接。</li>
+                                    <li><strong>下游检测</strong>：<code class="ds-code">task_edge_detect(subscribeTopic="Line0")</code> → <code class="ds-code">task_display</code>（预览）+ <code class="ds-code">detectimagesEdge</code> → <code class="ds-code">task_detector0</code> → <code class="ds-code">TryLabelling / NonStop</code> → <code class="ds-code">task_realdefect_save</code>。</li>
+                                    <li><strong>面阵光源控制（VW148）</strong>：PLC 寄存器 <code class="ds-code">0x4A</code>（十进制 <code class="ds-code">74</code>，Modbus <code class="ds-code">400075</code>，<code class="ds-code">VW148</code>）整字 <code class="ds-code">short</code> 写入 <code class="ds-code">1</code>=开、<code class="ds-code">0</code>=关；验布机 <code class="ds-code">open()/start()</code> 自动开灯，<code class="ds-code">close()</code> 延时 1.5s 关灯，也可点击上方「面阵光源」按钮手动切换。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </section>
+        </div>
+    </div>
+
+    <div class="area-fullscreen" id="fullscreenOverlay">
+        <img id="fullscreenImage" alt="全屏预览">
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        (function () {
+            var API_BASE = '/api/v0/devices/camera';
+            var API_RT_LIST = '/api/v0/realtime/camera/list';
+            var API_EXPOSURE = '/api/v0/realtime/camera/exposure';
+            var API_PLC_REGS = '/api/v0/plc/regs';
+            var API_PLC_REG_SET = '/api/v0/plc/reg/set';
+            var AREA_LIGHT_ADDR = 74; // VW148 / 0x4A / Modbus 400075 (short: 0=关, 1=开)
+            var app = document.getElementById('dsApp');
+            var shell = null;
+            var cameraList = [];
+            var cameraInfoByName = {};
+            var currentCamera = '';
+            var pollTimer = null;
+            var areaLightOn = null;
+            var areaLightHoldUntilMs = 0;
+            var lastObjectUrl = null;
+            var subObjectUrls = {};
+            var activeGroup = 'capture';
+            var rawSettingsObj = null;
+            var activeGroupKey = '0';
+            var subMergeDirection = 0;
+            var subCamEntries = [];
+
+            async function apiFetch(url, options, logOpts) {
+                var method = (options && options.method) ? String(options.method).toUpperCase() : 'GET';
+                var silent = !!(logOpts && logOpts.silent);
+                var reqBody = (options && typeof options.body === 'string') ? options.body : '';
+                var t0 = performance.now();
+                try {
+                    if (reqBody) {
+                        console.info('[AreaDebug API] ->', method, url, reqBody.length > 300 ? (reqBody.slice(0, 300) + '...') : reqBody);
+                    } else if (!silent) {
+                        console.info('[AreaDebug API] ->', method, url);
+                    }
+                    var resp = await fetch(url, options);
+                    var dt = Math.round(performance.now() - t0);
+                    var ct = resp.headers.get('content-type') || '';
+                    var summary = '[API] ' + method + ' ' + url + ' -> ' + resp.status + ' (' + dt + 'ms' + (ct ? ', ' + ct.split(';')[0] : '') + ')';
+                    if (!resp.ok) {
+                        console.warn('[AreaDebug API]', summary);
+                        if (shell) shell.log(summary, 'err');
+                    } else {
+                        if (!silent) {
+                            console.info('[AreaDebug API]', summary);
+                            if (shell) shell.log(summary, 'info');
+                        } else {
+                            console.debug('[AreaDebug API]', summary);
+                        }
+                    }
+                    return resp;
+                } catch (err) {
+                    var dtErr = Math.round(performance.now() - t0);
+                    var errMsg = '[API] ' + method + ' ' + url + ' -> ERROR (' + dtErr + 'ms): ' + (err && err.message ? err.message : String(err));
+                    console.error('[AreaDebug API]', errMsg);
+                    if (shell) shell.log(errMsg, 'err');
+                    throw err;
+                }
+            }
+
+            var PARAM_MAP = [
+                { id: 'pCaptureMode', key: 'IKapCamera2Area.CaptureMode', def: '0', remark: '面阵采集模式 0:定时采集(默认200ms) 1:PLC触发信号回调采集' },
+                { id: 'pTimerIntervalMs', key: 'IKapCamera2Area.TimerIntervalMs', def: '200', remark: '面阵定时采集间隔，单位ms，默认200' },
+                { id: 'pTimerRequireRunning', key: 'IKapCamera2Area.TimerRequireRunning', def: '0', remark: '面阵定时采集是否要求运行态 0:否 1:是' },
+                { id: 'pPlcTriggerUseHardware', key: 'IKapCamera2Area.PlcTriggerUseHardware', def: '0', remark: '面阵PLC触发模式是否走硬件外触发 0:PLC回调软触发 1:硬件外触发' },
+                { id: 'pMergeEnabled', key: 'IKapCamera2Area.mergeEnabled', def: '1', remark: '面阵相机是否横向拼接成一张图 0:否 1:是' },
+                { id: 'pThreadPoolSize', key: 'IKapCamera2Area.ThreadPoolSize', def: '4', remark: '面阵处理线程池线程数，publish worker 固定为1' },
+                { id: 'pGapTimeoutMs', key: 'IKapCamera2Area.gapTimeoutMs', def: '5000', remark: '面阵组帧/发布缺帧超时时间，单位ms，默认5000' },
+                { id: 'pIKapSdkMode', key: 'IKapSdkMode', def: 'auto', remark: 'IKap SDK 版本选择: auto(优先本机安装) | system | 1_13_6 | 1_8_3 | 1_11_3 | custom' },
+                { id: 'pIKapSdkDir', key: 'IKapSdkDir', def: '', remark: '自定义 IKapLibrary 根目录或 Dll/C/x64 路径' },
+                { id: 'pSimImageDir', key: 'SimCameraArea.ImageDir', def: '', remark: '面阵模拟相机图片根目录（子目录按相机 user_name 划分）' },
+                { id: 'pSimSynthW', key: 'SimCameraArea.SyntheticWidth', def: '1024', remark: '面阵模拟合成图单路宽度(px)' },
+                { id: 'pSimSynthH', key: 'SimCameraArea.SyntheticHeight', def: '512', remark: '面阵模拟合成图单路高度(px)' }
+            ];
+
+            function updateMeta() {
+                var modeVal = document.getElementById('pCaptureMode').value;
+                var intervalVal = document.getElementById('pTimerIntervalMs').value || '200';
+                var mergeVal = document.getElementById('pMergeEnabled').value;
+                document.getElementById('metaCamera').textContent = '相机：' + (currentCamera || '--');
+                document.getElementById('metaMode').textContent =
+                    '模式：' + (modeVal === '1' ? 'PLC触发回调' : ('定时 ' + intervalVal + 'ms')) +
+                    ' · ' + (mergeVal === '0' ? '逐路' : '横向拼接');
+            }
+
+            function renderCamTree() {
+                var tree = document.getElementById('camTree');
+                if (!cameraList.length) {
+                    tree.innerHTML = '<div class="ds-tree-empty">当前机型未发现相机设备（请确认 MachineProject=33）</div>';
+                    return;
+                }
+                tree.innerHTML = cameraList.map(function (name) {
+                    var info = cameraInfoByName[name] || {};
+                    var typeLabel = info.type || 'Camera';
+                    var active = name === currentCamera ? ' on' : '';
+                    return '<div class="ds-tree-item' + active + '" data-cam-name="' + name.replace(/"/g, '&quot;') + '">' +
+                        '<span class="ds-tree-name">' + name + '</span>' +
+                        '<span class="ds-tree-meta">' + typeLabel + '</span>' +
+                        '</div>';
+                }).join('');
+            }
+
+            async function loadCameraList() {
+                var listResp = await apiFetch(API_BASE + '/list', { credentials: 'same-origin' });
+                var listData = await listResp.json();
+                cameraList = Array.isArray(listData) ? listData : (Array.isArray(listData && listData.cameras) ? listData.cameras : []);
+                var infoResp = await apiFetch(API_BASE + '/info', { credentials: 'same-origin' }).catch(function () { return null; });
+                cameraInfoByName = {};
+                if (infoResp && infoResp.ok) {
+                    var infoData = await infoResp.json().catch(function () { return []; });
+                    var infos = Array.isArray(infoData) ? infoData : (Array.isArray(infoData && infoData.cameras) ? infoData.cameras : []);
+                    infos.forEach(function (it) {
+                        if (it && it.name) cameraInfoByName[it.name] = it;
+                    });
+                }
+                if (!currentCamera || cameraList.indexOf(currentCamera) < 0) {
+                    currentCamera = cameraList[0] || '';
+                }
+                renderCamTree();
+                updateMeta();
+                shell.setUpdated();
+                shell.log('已加载 ' + cameraList.length + ' 路相机', cameraList.length ? 'ok' : 'info');
+                if (currentCamera) {
+                    await loadJsonSettings().catch(function () {});
+                    await refreshExposureReadback().catch(function () {});
+                }
+            }
+
+            async function refreshExposureReadback() {
+                if (!currentCamera) return;
+                var resp = await apiFetch(API_RT_LIST, { credentials: 'same-origin' }, { silent: true });
+                if (!resp.ok) return;
+                var data = await resp.json().catch(function () { return null; });
+                var list = Array.isArray(data) ? data : (Array.isArray(data && data.cameras) ? data.cameras : []);
+                var hit = list.find(function (c) { return c && c.name === currentCamera; });
+                var expVal = hit && hit.exposure != null ? parseInt(hit.exposure, 10) : NaN;
+                if (!isNaN(expVal) && expVal > 0) {
+                    document.getElementById('stAreaExposure').textContent = expVal + ' us';
+                    document.getElementById('pAreaExposureInput').value = String(expVal);
+                    document.getElementById('pAreaExposureRange').value = String(Math.max(10, Math.min(50000, expVal)));
+                } else {
+                    var cfg = await DebugShell.getAdv('ExposureTime_' + currentCamera).catch(function () { return null; });
+                    var fallback = cfg && cfg.KeyValue != null ? parseInt(cfg.KeyValue, 10) : NaN;
+                    if (!isNaN(fallback) && fallback > 0) {
+                        document.getElementById('stAreaExposure').textContent = fallback + ' us（库值）';
+                        document.getElementById('pAreaExposureInput').value = String(fallback);
+                        document.getElementById('pAreaExposureRange').value = String(Math.max(10, Math.min(50000, fallback)));
+                    } else {
+                        document.getElementById('stAreaExposure').textContent = '—';
+                    }
+                }
+            }
+
+            async function setAreaExposure() {
+                if (!currentCamera) throw new Error('请先选择相机');
+                var us = parseInt(document.getElementById('pAreaExposureInput').value, 10);
+                if (!us || us <= 0) throw new Error('曝光时间需大于 0 us');
+                var q = new URLSearchParams({ camera_name: currentCamera, exposure: String(us) });
+                var resp = await apiFetch(API_EXPOSURE + '?' + q.toString(), { credentials: 'same-origin' });
+                if (!resp.ok) throw new Error(await resp.text());
+                var body = await resp.json().catch(function () { return null; });
+                if (body && body.success === false) {
+                    shell.log('驱动未接受曝光，键值仍写入 ExposureTime_' + currentCamera + '=' + us + '（当前读回 ' + (body.exposure != null ? body.exposure : '—') + '）', 'err');
+                    DebugShell.toast('驱动未接受曝光，键值已写入');
+                    return;
+                }
+                shell.log('已下发面阵曝光 ' + us + ' us（同步写入 ExposureTime_' + currentCamera + '）', 'ok');
+                DebugShell.toast('已下发曝光 ' + us + ' us');
+                await refreshExposureReadback();
+            }
+
+            async function loadAreaParams() {
+                await Promise.all(PARAM_MAP.map(async function (p) {
+                    var data = await DebugShell.getAdv(p.key).catch(function () { return null; });
+                    var val = data && data.KeyValue != null ? String(data.KeyValue).trim() : p.def;
+                    var el = document.getElementById(p.id);
+                    if (el) el.value = val;
+                }));
+                updateMeta();
+                shell.log('面阵参数已加载', 'ok');
+            }
+
+            async function saveAreaParams() {
+                for (var i = 0; i < PARAM_MAP.length; i++) {
+                    var p = PARAM_MAP[i];
+                    var el = document.getElementById(p.id);
+                    if (!el) continue;
+                    var val = String(el.value).trim();
+                    var res = await DebugShell.setAdv(p.key, val, p.remark);
+                    if (res && res.success === false) {
+                        throw new Error('保存参数失败: ' + p.key);
+                    }
+                }
+                await DebugShell.reloadSettings();
+                var modeVal = document.getElementById('pCaptureMode').value;
+                if (currentCamera) {
+                    await execCameraCmd(modeVal === '1' ? 'mode:plc' : 'mode:timer').catch(function () {});
+                }
+                updateMeta();
+                shell.log('面阵参数已保存并下发模式（线程池/模拟图目录修改需重开相机生效）', 'ok');
+                DebugShell.toast('面阵参数已保存');
+            }
+
+            async function execCameraCmd(cmd) {
+                var resp = await apiFetch(API_BASE + '/execcmd', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ camera_name: currentCamera, cmd: cmd })
+                });
+                var data = await resp.json();
+                console.info('[AreaDebug API] execcmd result:', cmd, data);
+                if (!resp.ok || data.success === false) {
+                    throw new Error((data && (data.error || data.message)) || ('execcmd ' + cmd + ' 失败'));
+                }
+                return data;
+            }
+
+            function updateAreaLightUi(isOn) {
+                areaLightOn = isOn;
+                var btn = document.getElementById('btnAreaLight');
+                var meta = document.getElementById('metaLight');
+                if (isOn === null || isOn === undefined) {
+                    if (btn) {
+                        btn.textContent = '面阵光源：--';
+                        btn.classList.remove('ok');
+                    }
+                    if (meta) meta.textContent = '面阵光源：--';
+                    return;
+                }
+                if (btn) {
+                    btn.textContent = isOn ? '面阵光源：开' : '面阵光源：关';
+                    btn.classList.toggle('ok', !!isOn);
+                }
+                if (meta) {
+                    meta.textContent = isOn ? '面阵光源：开 (VW148=1)' : '面阵光源：关 (VW148=0)';
+                }
+            }
+
+            async function refreshAreaLightState(silent) {
+                var resp = await apiFetch(API_PLC_REGS, { credentials: 'same-origin', cache: 'no-store' }, { silent: !!silent });
+                if (!resp.ok) {
+                    if (!silent) throw new Error('读取 PLC VW148 状态失败');
+                    return;
+                }
+                var regs = await resp.json().catch(function () { return null; });
+                if (!regs || regs[String(AREA_LIGHT_ADDR)] === undefined) return;
+                var isOn = Number(regs[String(AREA_LIGHT_ADDR)]) !== 0;
+                if (areaLightHoldUntilMs > 0) {
+                    if (isOn === !!areaLightOn || Date.now() >= areaLightHoldUntilMs) {
+                        areaLightHoldUntilMs = 0;
+                    } else {
+                        return;
+                    }
+                }
+                updateAreaLightUi(isOn);
+            }
+
+            async function setAreaLightSwitch(on) {
+                var val = on ? 1 : 0;
+                areaLightHoldUntilMs = Date.now() + 1500;
+                updateAreaLightUi(!!on);
+                var resp = await apiFetch(API_PLC_REG_SET + '?addr=' + AREA_LIGHT_ADDR + '&value=' + val + '&type=short', {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                });
+                var data = await resp.json().catch(function () { return null; });
+                if (!resp.ok || !data || (data.success !== 1 && data.success !== true)) {
+                    areaLightHoldUntilMs = 0;
+                    await refreshAreaLightState(true).catch(function () {});
+                    throw new Error('写入面阵光源开关 VW148(0x4A)=' + val + ' 失败');
+                }
+                var msg = on ? '面阵光源已开启 (VW148=1)' : '面阵光源已关闭 (VW148=0)';
+                shell.log(msg, 'ok');
+                DebugShell.toast(msg);
+            }
+
+            async function openCamera() {
+                var resp = await apiFetch(API_BASE + '/open', { method: 'POST', credentials: 'same-origin' });
+                var data = await resp.json();
+                if (!data || data.success !== true) throw new Error('打开相机失败');
+                document.getElementById('dsConnDot').className = 'ds-dot ok';
+                document.getElementById('dsConnState').textContent = '已打开';
+                shell.log('已打开面阵相机', 'ok');
+                DebugShell.toast('已打开相机');
+            }
+
+            async function closeCamera() {
+                var resp = await apiFetch(API_BASE + '/close', { method: 'POST', credentials: 'same-origin' });
+                var data = await resp.json();
+                if (!data || data.success !== true) throw new Error('关闭相机失败');
+                document.getElementById('dsConnDot').className = 'ds-dot';
+                document.getElementById('dsConnState').textContent = '已关闭';
+                shell.log('已关闭面阵相机', 'ok');
+                DebugShell.toast('已关闭相机');
+            }
+
+            async function getCurrentImage(silent) {
+                if (!currentCamera) throw new Error('请先选择相机');
+                var resp = await apiFetch(API_BASE + '/getcurrentimage?camera_name=' + encodeURIComponent(currentCamera) + '&_t=' + Date.now(), {
+                    credentials: 'same-origin'
+                }, { silent: !!silent });
+                if (!resp.ok) throw new Error('获取当前拼接图失败（请先打开相机或触发采图）');
+                var blob = await resp.blob();
+                var url = URL.createObjectURL(blob);
+                var box = document.getElementById('stitchedImageContainer');
+                box.innerHTML = '';
+                var img = document.createElement('img');
+                img.onload = function () {
+                    var sizeText = '尺寸：' + img.naturalWidth + ' × ' + img.naturalHeight;
+                    var timeText = '更新时间：' + new Date().toLocaleTimeString();
+                    document.getElementById('metaSize').textContent = sizeText;
+                    document.getElementById('metaTime').textContent = timeText;
+                    var subSizeEl = document.getElementById('subMetaSize');
+                    var subTimeEl = document.getElementById('subMetaTime');
+                    if (subSizeEl) subSizeEl.textContent = sizeText;
+                    if (subTimeEl) subTimeEl.textContent = timeText;
+                };
+                img.src = url;
+                img.addEventListener('click', function () {
+                    document.getElementById('fullscreenImage').src = url;
+                    document.getElementById('fullscreenOverlay').classList.add('active');
+                });
+                box.appendChild(img);
+
+                // 同步更新「单相机调节」页上方的拼接效果预览框
+                var subBox = document.getElementById('subStitchedImageContainer');
+                if (subBox) {
+                    subBox.innerHTML = '';
+                    var subImg = document.createElement('img');
+                    subImg.src = url;
+                    subImg.alt = '当前拼接效果';
+                    subImg.addEventListener('click', function () {
+                        document.getElementById('fullscreenImage').src = url;
+                        document.getElementById('fullscreenOverlay').classList.add('active');
+                    });
+                    subBox.appendChild(subImg);
+                }
+
+                if (lastObjectUrl) URL.revokeObjectURL(lastObjectUrl);
+                lastObjectUrl = url;
+                if (!silent) {
+                    var subPanel = document.querySelector('[data-ds-panel="subcams"]');
+                    if (!subPanel || subPanel.hidden) {
+                        shell.showTab('preview');
+                    }
+                    shell.setUpdated();
+                    shell.log('已刷新当前面阵拼接图', 'ok');
+                }
+            }
+
+            function detectGroupKey(obj) {
+                if (!obj || typeof obj !== 'object') return '0';
+                var m = String(currentCamera || '').match(/_(\d+)$/);
+                if (m && Array.isArray(obj[m[1]])) return m[1];
+                var keys = Object.keys(obj);
+                for (var i = 0; i < keys.length; i++) {
+                    if (Array.isArray(obj[keys[i]])) return keys[i];
+                }
+                return m ? m[1] : '0';
+            }
+
+            function parseSettingsIntoSubCams(data) {
+                rawSettingsObj = (data && typeof data === 'object') ? JSON.parse(JSON.stringify(data)) : { '0': [{ merge_direction: 0 }] };
+                activeGroupKey = detectGroupKey(rawSettingsObj);
+                var arr = Array.isArray(rawSettingsObj[activeGroupKey]) ? rawSettingsObj[activeGroupKey] : [];
+                subMergeDirection = 0;
+                subCamEntries = [];
+                arr.forEach(function (item) {
+                    if (!item || typeof item !== 'object') return;
+                    if (Object.prototype.hasOwnProperty.call(item, 'merge_direction')) {
+                        subMergeDirection = parseInt(item.merge_direction, 10) || 0;
+                    } else if (Object.prototype.hasOwnProperty.call(item, 'user_name')) {
+                        var copy = JSON.parse(JSON.stringify(item));
+                        copy.flipx = (copy.flipx === true || parseInt(copy.flipx, 10) === 1) ? 1 : 0;
+                        copy.flipy = (copy.flipy === true || parseInt(copy.flipy, 10) === 1) ? 1 : 0;
+                        copy.left_crop = parseInt(copy.left_crop, 10) || 0;
+                        copy.right_crop = parseInt(copy.right_crop, 10) || 0;
+                        copy.yoffset = parseInt(copy.yoffset, 10) || 0;
+                        copy.rotate_angle = Number(copy.rotate_angle || 0);
+                        if (!isFinite(copy.rotate_angle)) copy.rotate_angle = 0;
+                        subCamEntries.push(copy);
+                    }
+                });
+                var selDir = document.getElementById('subMergeDir');
+                if (selDir) selDir.value = String(subMergeDirection);
+                renderSubCamGrid();
+            }
+
+            function buildSettingsFromSubCams() {
+                var out = (rawSettingsObj && typeof rawSettingsObj === 'object') ? JSON.parse(JSON.stringify(rawSettingsObj)) : {};
+                var arr = [{ merge_direction: parseInt(subMergeDirection, 10) || 0 }];
+                subCamEntries.forEach(function (entry) {
+                    var item = JSON.parse(JSON.stringify(entry));
+                    item.flipx = entry.flipx ? 1 : 0;
+                    item.flipy = entry.flipy ? 1 : 0;
+                    item.left_crop = Math.max(0, parseInt(entry.left_crop, 10) || 0);
+                    item.right_crop = Math.max(0, parseInt(entry.right_crop, 10) || 0);
+                    item.yoffset = Math.max(0, parseInt(entry.yoffset, 10) || 0);
+                    var ang = Number(entry.rotate_angle || 0);
+                    item.rotate_angle = isFinite(ang) ? Math.round(ang * 100) / 100 : 0;
+                    arr.push(item);
+                });
+                out[activeGroupKey || '0'] = arr;
+                rawSettingsObj = out;
+                document.getElementById('settingsContent').value = JSON.stringify(out, null, 2);
+                return out;
+            }
+
+            function escapeHtml(str) {
+                return String(str == null ? '' : str)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+
+            function renderSubCamGrid() {
+                var grid = document.getElementById('subCamGrid');
+                if (!grid) return;
+                if (!subCamEntries.length) {
+                    grid.innerHTML = '<div style="color:var(--dbg-muted,#6b7280);font-size:12px;">当前 JSON 中没有相机项，请点击「查询默认配置」自动生成。</div>';
+                    return;
+                }
+                grid.innerHTML = subCamEntries.map(function (c, idx) {
+                    var uname = c.user_name || ('cam' + idx);
+                    var udn = c.user_defined_name ? (c.user_defined_name + ' · ') : '';
+                    var imgUrl = subObjectUrls[uname] || '';
+                    return '<div class="area-subcam-card" data-sub-idx="' + idx + '">' +
+                        '<div class="area-subcam-head">' +
+                            '<div class="area-subcam-title">' +
+                                '<span class="area-subcam-order">#' + (idx + 1) + '</span>' +
+                                '<span>' + escapeHtml(udn + uname) + '</span>' +
+                            '</div>' +
+                            '<div style="display:flex;gap:4px;">' +
+                                '<button type="button" class="ds-btn compact" data-sub-act="move-left" data-sub-idx="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>← 前移</button>' +
+                                '<button type="button" class="ds-btn compact" data-sub-act="move-right" data-sub-idx="' + idx + '"' + (idx === subCamEntries.length - 1 ? ' disabled' : '') + '>后移 →</button>' +
+                                '<button type="button" class="ds-btn compact" data-sub-act="refresh-img" data-sub-idx="' + idx + '">刷图</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="area-subcam-imgbox" data-sub-imgbox="' + idx + '">' +
+                            (imgUrl
+                                ? '<img src="' + imgUrl + '" data-sub-img="' + idx + '" alt="' + escapeHtml(uname) + '">'
+                                : '<span class="area-placeholder">点击「刷图」或「刷新各相机图像」</span>') +
+                            '<span class="area-subcam-size" data-sub-size="' + idx + '">--</span>' +
+                        '</div>' +
+                        '<div class="area-subcam-controls">' +
+                            '<div class="area-subcam-field">' +
+                                '<label><input type="checkbox" data-sub-field="flipx" data-sub-idx="' + idx + '"' + (c.flipx ? ' checked' : '') + '> 水平翻转 (flipx)</label>' +
+                            '</div>' +
+                            '<div class="area-subcam-field">' +
+                                '<label><input type="checkbox" data-sub-field="flipy" data-sub-idx="' + idx + '"' + (c.flipy ? ' checked' : '') + '> 垂直翻转 (flipy)</label>' +
+                            '</div>' +
+                            '<div class="area-subcam-field">' +
+                                '<label>左裁剪 (px)</label>' +
+                                '<input type="number" min="0" max="16384" step="1" data-sub-field="left_crop" data-sub-idx="' + idx + '" value="' + (parseInt(c.left_crop, 10) || 0) + '">' +
+                            '</div>' +
+                            '<div class="area-subcam-field">' +
+                                '<label>右裁剪 (px)</label>' +
+                                '<input type="number" min="0" max="16384" step="1" data-sub-field="right_crop" data-sub-idx="' + idx + '" value="' + (parseInt(c.right_crop, 10) || 0) + '">' +
+                            '</div>' +
+                            '<div class="area-subcam-rotate-row">' +
+                                '<div class="area-subcam-field">' +
+                                    '<label>旋转 (°)</label>' +
+                                    '<input type="number" min="-180" max="180" step="0.1" data-sub-field="rotate_angle" data-sub-idx="' + idx + '" value="' + Number(c.rotate_angle || 0) + '">' +
+                                '</div>' +
+                                '<div class="area-subcam-rotate-btns">' +
+                                    '<button type="button" class="ds-btn compact" data-sub-rot="-90" data-sub-idx="' + idx + '">-90°</button>' +
+                                    '<button type="button" class="ds-btn compact" data-sub-rot="0" data-sub-idx="' + idx + '">0°</button>' +
+                                    '<button type="button" class="ds-btn compact" data-sub-rot="90" data-sub-idx="' + idx + '">+90°</button>' +
+                                    '<button type="button" class="ds-btn compact" data-sub-rot="180" data-sub-idx="' + idx + '">180°</button>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            async function fetchSubCameraImage(idx, silent) {
+                if (!currentCamera || idx < 0 || idx >= subCamEntries.length) return;
+                var entry = subCamEntries[idx];
+                var uname = entry.user_name || '';
+                var urlPath = API_BASE + '/getcurrentimage?camera_name=' + encodeURIComponent(currentCamera) +
+                    '&sub_camera=' + encodeURIComponent(uname) + '&sub_index=' + idx + '&t=' + Date.now();
+                var resp = await apiFetch(urlPath, { credentials: 'same-origin' }, { silent: !!silent });
+                var ct = resp.headers.get('content-type') || '';
+                if (!resp.ok || ct.indexOf('image/') < 0) {
+                    if (!silent) shell.log('获取单相机图像失败 [' + uname + ']（请先打开相机采图）', 'err');
+                    return;
+                }
+                var blob = await resp.blob();
+                var objUrl = URL.createObjectURL(blob);
+                var oldUrl = subObjectUrls[uname];
+                subObjectUrls[uname] = objUrl;
+                var box = document.querySelector('[data-sub-imgbox="' + idx + '"]');
+                if (box) {
+                    var sizeEl = box.querySelector('[data-sub-size="' + idx + '"]');
+                    var img = box.querySelector('img');
+                    if (!img) {
+                        box.innerHTML = '';
+                        img = document.createElement('img');
+                        img.setAttribute('data-sub-img', String(idx));
+                        img.alt = uname;
+                        box.appendChild(img);
+                        sizeEl = document.createElement('span');
+                        sizeEl.className = 'area-subcam-size';
+                        sizeEl.setAttribute('data-sub-size', String(idx));
+                        box.appendChild(sizeEl);
+                    }
+                    img.onload = function () {
+                        if (sizeEl) sizeEl.textContent = img.naturalWidth + ' × ' + img.naturalHeight;
+                    };
+                    img.src = objUrl;
+                }
+                if (oldUrl) URL.revokeObjectURL(oldUrl);
+            }
+
+            async function refreshAllSubCameraImages(silent) {
+                if (!subCamEntries.length) return;
+                await Promise.all([
+                    getCurrentImage(true).catch(function () {}),
+                    Promise.all(subCamEntries.map(function (_, idx) {
+                        return fetchSubCameraImage(idx, silent).catch(function () {});
+                    }))
+                ]);
+                if (!silent) {
+                    shell.setUpdated();
+                    shell.log('已刷新拼接效果与 ' + subCamEntries.length + ' 路单相机图像', 'ok');
+                }
+            }
+
+            async function loadJsonSettings() {
+                if (!currentCamera) return;
+                var resp = await apiFetch(API_BASE + '/settings?camera_name=' + encodeURIComponent(currentCamera), { credentials: 'same-origin' });
+                if (!resp.ok) throw new Error('加载 ikapcamera2area.json 失败');
+                var data = await resp.json();
+                document.getElementById('settingsContent').value = JSON.stringify(data, null, 2);
+                parseSettingsIntoSubCams(data);
+                shell.log('已加载 configs/ikapcamera2area.json', 'ok');
+            }
+
+            async function loadDefaultJsonSettings(stayOnCurrentTab) {
+                if (!currentCamera) throw new Error('请先选择相机（当前机型未发现相机设备）');
+                var resp = await apiFetch(API_BASE + '/settings/default?camera_name=' + encodeURIComponent(currentCamera), { credentials: 'same-origin' });
+                if (!resp.ok) throw new Error('查询默认配置失败');
+                var data = await resp.json();
+                if (data && data.success === false) {
+                    throw new Error(data.error || data.message || '当前相机不支持查询默认配置');
+                }
+                document.getElementById('settingsContent').value = JSON.stringify(data, null, 2);
+                parseSettingsIntoSubCams(data);
+                if (!stayOnCurrentTab) shell.showTab('json');
+                shell.log('已填入默认面阵组配置（确认后点「保存 JSON 并刷新」）', 'ok');
+                DebugShell.toast('已填入默认配置');
+            }
+
+            async function saveJsonSettings(fromSubCams) {
+                if (!currentCamera) throw new Error('请先选择相机');
+                var parsed;
+                if (fromSubCams) {
+                    parsed = buildSettingsFromSubCams();
+                } else {
+                    try {
+                        parsed = JSON.parse(document.getElementById('settingsContent').value);
+                    } catch (e) {
+                        throw new Error('JSON 格式错误：' + e.message);
+                    }
+                    parseSettingsIntoSubCams(parsed);
+                }
+                var resp = await apiFetch(API_BASE + '/settings/set?camera_name=' + encodeURIComponent(currentCamera), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ settings: parsed })
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                shell.log('configs/ikapcamera2area.json 保存成功（拼接顺序/翻转/裁剪/旋转已立即生效）', 'ok');
+                DebugShell.toast('JSON 已保存并立即生效');
+                setTimeout(function () {
+                    getCurrentImage(true).catch(function () {});
+                    refreshAllSubCameraImages(true).catch(function () {});
+                }, 150);
+            }
+
+            function setPolling(enabled) {
+                var btn = document.getElementById('btnTogglePoll');
+                if (pollTimer) {
+                    clearInterval(pollTimer);
+                    pollTimer = null;
+                }
+                if (enabled) {
+                    pollTimer = setInterval(function () {
+                        var subPanel = document.querySelector('[data-ds-panel="subcams"]');
+                        if (subPanel && !subPanel.hidden) {
+                            refreshAllSubCameraImages(true).catch(function () {});
+                        } else {
+                            getCurrentImage(true).catch(function () {});
+                        }
+                        refreshAreaLightState(true).catch(function () {});
+                    }, 500);
+                    btn.textContent = '自动轮询预览：开';
+                    btn.classList.add('ok');
+                    shell.log('已开启 500ms 自动轮询预览', 'info');
+                } else {
+                    btn.textContent = '自动轮询预览：关';
+                    btn.classList.remove('ok');
+                    shell.log('已关闭自动轮询预览', 'info');
+                }
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                initDebugNavbar('debugcameraarea');
+
+                shell = DebugShell.init(app, {
+                    onGroupChange: function (gid) { activeGroup = gid; },
+                    onSaveParams: function () {
+                        if (activeGroup === 'exposure') return setAreaExposure();
+                        return saveAreaParams();
+                    }
+                });
+
+                document.getElementById('pAreaExposureRange').addEventListener('input', function () {
+                    document.getElementById('pAreaExposureInput').value = this.value;
+                });
+                document.getElementById('pAreaExposureRange').addEventListener('change', function () {
+                    document.getElementById('pAreaExposureInput').value = this.value;
+                    setAreaExposure().catch(function (e) { shell.log(e.message, 'err'); DebugShell.toast(e.message); });
+                });
+                document.getElementById('pAreaExposureInput').addEventListener('input', function () {
+                    var v = parseInt(this.value, 10);
+                    if (!isNaN(v)) document.getElementById('pAreaExposureRange').value = String(Math.max(10, Math.min(50000, v)));
+                });
+                document.getElementById('btnSetAreaExposure').addEventListener('click', function () {
+                    setAreaExposure().catch(function (e) { shell.log(e.message, 'err'); DebugShell.toast(e.message); });
+                });
+
+                document.getElementById('camTree').addEventListener('click', function (e) {
+                    var item = e.target.closest('[data-cam-name]');
+                    if (!item) return;
+                    currentCamera = item.getAttribute('data-cam-name') || '';
+                    renderCamTree();
+                    updateMeta();
+                    loadJsonSettings().catch(function () {});
+                    refreshExposureReadback().catch(function () {});
+                });
+
+                document.getElementById('btnOpenCamera').addEventListener('click', function () {
+                    openCamera()
+                        .then(function () { return refreshAreaLightState(true).catch(function () {}); })
+                        .catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnCloseCamera').addEventListener('click', function () {
+                    closeCamera()
+                        .then(function () { return refreshAreaLightState(true).catch(function () {}); })
+                        .catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnRefreshList').addEventListener('click', function () {
+                    Promise.all([loadCameraList(), loadAreaParams(), refreshAreaLightState(true).catch(function () {})])
+                        .catch(function (e) { shell.log(e.message, 'err'); });
+                });
+
+                document.getElementById('btnModeTimer200').addEventListener('click', function () {
+                    document.getElementById('pCaptureMode').value = '0';
+                    document.getElementById('pTimerIntervalMs').value = '200';
+                    saveAreaParams().catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnModePlc').addEventListener('click', function () {
+                    document.getElementById('pCaptureMode').value = '1';
+                    saveAreaParams().catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnTriggerOnce').addEventListener('click', function () {
+                    execCameraCmd('trigger').then(function (data) {
+                        if (data && data.result === false) {
+                            shell.log('触发未执行：相机尚未打开，请先点击左上角「打开」按钮', 'err');
+                            DebugShell.toast('请先点击「打开」开启相机');
+                            return;
+                        }
+                        shell.log('已发送单次触发命令，正在等待实机回帧并刷新图像…', 'ok');
+                        var subPanel = document.querySelector('[data-ds-panel="subcams"]');
+                        var onSubTab = subPanel && !subPanel.hidden;
+                        setTimeout(function () {
+                            if (onSubTab) {
+                                refreshAllSubCameraImages(false).catch(function (e) { shell.log(e.message, 'err'); });
+                                getCurrentImage(true).catch(function () {});
+                            } else {
+                                getCurrentImage(false).catch(function (e) { shell.log(e.message, 'err'); });
+                                refreshAllSubCameraImages(true).catch(function () {});
+                            }
+                        }, 500);
+                    }).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnGetCurrentImage').addEventListener('click', function () {
+                    getCurrentImage(false).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnTogglePoll').addEventListener('click', function () {
+                    setPolling(!pollTimer);
+                });
+                document.getElementById('btnAreaLight').addEventListener('click', function () {
+                    var targetOn = !areaLightOn;
+                    setAreaLightSwitch(targetOn).catch(function (e) {
+                        shell.log(e.message, 'err');
+                        DebugShell.toast(e.message);
+                    });
+                });
+                document.getElementById('btnRefreshSettings').addEventListener('click', function () {
+                    apiFetch(API_BASE + '/refreshsettings', { method: 'POST', credentials: 'same-origin' })
+                        .then(function () { return Promise.all([loadAreaParams(), loadJsonSettings(), refreshAreaLightState(true).catch(function () {})]); })
+                        .then(function () { DebugShell.toast('设置已刷新'); })
+                        .catch(function (e) { shell.log(e.message, 'err'); });
+                });
+
+                document.getElementById('btnLoadJson').addEventListener('click', function () {
+                    loadJsonSettings().catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnDefaultJson').addEventListener('click', function () {
+                    loadDefaultJsonSettings(false).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnSaveJson').addEventListener('click', function () {
+                    saveJsonSettings(false).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+
+                document.getElementById('subMergeDir').addEventListener('change', function () {
+                    subMergeDirection = parseInt(this.value, 10) || 0;
+                    buildSettingsFromSubCams();
+                    saveJsonSettings(true).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnRefreshSubImages').addEventListener('click', function () {
+                    refreshAllSubCameraImages(false).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnRefreshSubStitched').addEventListener('click', function () {
+                    getCurrentImage(false).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnSubLoadDefault').addEventListener('click', function () {
+                    loadDefaultJsonSettings(true).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+                document.getElementById('btnSaveSubConfig').addEventListener('click', function () {
+                    saveJsonSettings(true).catch(function (e) { shell.log(e.message, 'err'); });
+                });
+
+                var subGrid = document.getElementById('subCamGrid');
+                subGrid.addEventListener('click', function (e) {
+                    var img = e.target.closest('img[data-sub-img]');
+                    if (img && img.src) {
+                        document.getElementById('fullscreenImage').src = img.src;
+                        document.getElementById('fullscreenOverlay').classList.add('active');
+                        return;
+                    }
+                    var rotBtn = e.target.closest('[data-sub-rot]');
+                    if (rotBtn) {
+                        var rIdx = parseInt(rotBtn.getAttribute('data-sub-idx'), 10);
+                        var ang = Number(rotBtn.getAttribute('data-sub-rot'));
+                        if (subCamEntries[rIdx]) {
+                            subCamEntries[rIdx].rotate_angle = ang;
+                            var inp = subGrid.querySelector('input[data-sub-field="rotate_angle"][data-sub-idx="' + rIdx + '"]');
+                            if (inp) inp.value = String(ang);
+                            buildSettingsFromSubCams();
+                            saveJsonSettings(true).catch(function (err) { shell.log(err.message, 'err'); });
+                        }
+                        return;
+                    }
+                    var btn = e.target.closest('[data-sub-act]');
+                    if (!btn) return;
+                    var act = btn.getAttribute('data-sub-act');
+                    var idx = parseInt(btn.getAttribute('data-sub-idx'), 10);
+                    if (act === 'move-left' && idx > 0) {
+                        var tmpL = subCamEntries[idx - 1];
+                        subCamEntries[idx - 1] = subCamEntries[idx];
+                        subCamEntries[idx] = tmpL;
+                        buildSettingsFromSubCams();
+                        renderSubCamGrid();
+                        saveJsonSettings(true).catch(function (err) { shell.log(err.message, 'err'); });
+                    } else if (act === 'move-right' && idx >= 0 && idx < subCamEntries.length - 1) {
+                        var tmpR = subCamEntries[idx + 1];
+                        subCamEntries[idx + 1] = subCamEntries[idx];
+                        subCamEntries[idx] = tmpR;
+                        buildSettingsFromSubCams();
+                        renderSubCamGrid();
+                        saveJsonSettings(true).catch(function (err) { shell.log(err.message, 'err'); });
+                    } else if (act === 'refresh-img') {
+                        fetchSubCameraImage(idx, false).catch(function (err) { shell.log(err.message, 'err'); });
+                    }
+                });
+                subGrid.addEventListener('change', function (e) {
+                    var el = e.target.closest('[data-sub-field]');
+                    if (!el) return;
+                    var idx = parseInt(el.getAttribute('data-sub-idx'), 10);
+                    var field = el.getAttribute('data-sub-field');
+                    if (!subCamEntries[idx]) return;
+                    if (el.type === 'checkbox') {
+                        subCamEntries[idx][field] = el.checked ? 1 : 0;
+                    } else if (field === 'rotate_angle') {
+                        var v = Number(el.value);
+                        subCamEntries[idx][field] = isFinite(v) ? v : 0;
+                    } else {
+                        subCamEntries[idx][field] = Math.max(0, parseInt(el.value, 10) || 0);
+                    }
+                    buildSettingsFromSubCams();
+                    saveJsonSettings(true).catch(function (err) { shell.log(err.message, 'err'); });
+                });
+
+                document.querySelector('[data-ds-tab="subcams"]').addEventListener('click', function () {
+                    refreshAllSubCameraImages(true).catch(function () {});
+                });
+
+                document.getElementById('fullscreenOverlay').addEventListener('click', function () {
+                    this.classList.remove('active');
+                });
+
+                Promise.all([loadCameraList(), loadAreaParams(), refreshAreaLightState(true).catch(function () {})]).catch(function (e) {
+                    shell.log(e.message, 'err');
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

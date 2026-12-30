@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - PLC 报警</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: var(--dbg-bg, #E4E7EB);
+            color: var(--dbg-text, #1F2328);
+            font-size: var(--fs-md, 14px);
+        }
+
+        .alarm-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 20px !important;
+            margin: 0 !important;
+            overflow: hidden !important;
+            height: 100%;
+            min-height: 0;
+        }
+
+        .mono {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── 1. Compact Top Status Bar ── */
+        .alarm-topbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, #E4E7EB);
+            border-radius: 0;
+            padding: 6px 0;
+            flex-shrink: 0;
+        }
+
+        .alarm-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--dbg-text-strong, #000000);
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .kpi-inline {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            white-space: nowrap;
+        }
+
+        .kpi-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--dbg-panel, #FFFFFF);
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            color: var(--dbg-text, #1F2328);
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-pill.has-err {
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-err, #B42318);
+            font-weight: 600;
+        }
+
+        .kpi-pill.has-warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #9A6700);
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .kpi-num {
+            font-size: 14px;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .recent-inline {
+            flex: 1 1 220px;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--dbg-panel, #FFFFFF);
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            font-size: 12px;
+        }
+
+        .recent-inline.is-alert {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+        }
+
+        .recent-inline .recent-lbl {
+            color: var(--dbg-muted, #4B5563);
+            flex-shrink: 0;
+        }
+
+        .recent-inline .recent-txt {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--dbg-text, #1F2328);
+            font-weight: 500;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            white-space: nowrap;
+        }
+
+        .hex-chip {
+            padding: 2px 7px;
+            border-radius: 4px;
+            background: var(--dbg-panel, #E4E7EB);
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            color: var(--dbg-text, #1F2328);
+            font-size: 12px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ── 2. Compact Unified Toolbar ── */
+        .alarm-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 10px;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, #E4E7EB);
+            border-radius: 0;
+            padding: 6px 0 8px;
+            flex-shrink: 0;
+        }
+
+        .alarm-toolbar .form-control,
+        .alarm-toolbar .form-select {
+            height: 34px;
+            min-height: 34px;
+            padding: 0 10px;
+            font-size: 13px;
+            background-color: var(--dbg-input-bg, #FFFFFF) !important;
+            color: var(--dbg-text, #1F2328) !important;
+            border: 1px solid var(--dbg-border-soft, #C5CAD0) !important;
+        }
+
+        .alarm-toolbar .form-check-label {
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-text, #1F2328);
+            user-select: none;
+            cursor: pointer;
+        }
+
+        .alarm-toolbar .btn-sm {
+            height: 34px;
+            min-height: 34px;
+            padding: 0 10px;
+            font-size: 13px;
+            line-height: 1.3;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .tb-sep {
+            width: 1px;
+            height: 18px;
+            background: var(--dbg-border, #C5CAD0);
+            flex-shrink: 0;
+        }
+
+        .view-switch {
+            display: inline-flex;
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 4px;
+            overflow: hidden;
+            background: transparent;
+        }
+
+        .view-switch button {
+            border: 0;
+            background: transparent;
+            color: var(--dbg-muted, #4B5563);
+            font-size: var(--fs-sm, 13px);
+            height: 32px;
+            padding: 0 12px;
+            cursor: pointer;
+        }
+
+        .view-switch button.active {
+            background: var(--dbg-panel, #4B5563);
+            color: var(--dbg-text-strong, #FFFFFF);
+            font-weight: 600;
+            box-shadow: inset 0 -2px 0 var(--dbg-accent, #6B9AFF);
+        }
+
+        .tb-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-left: auto;
+        }
+
+        .config-dirty {
+            color: var(--dbg-warn, #9A6700);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-toast {
+            font-size: 12px;
+            padding: 1px 8px;
+            border-radius: 4px;
+            display: none;
+        }
+        .status-toast.is-ok {
+            display: inline-block;
+            background: var(--dbg-ok-bg, #EEF8F2);
+            color: var(--dbg-ok, #0F7B4C);
+            border: 1px solid var(--dbg-ok-border, #B9DFC8);
+        }
+        .status-toast.is-err {
+            display: inline-block;
+            background: var(--dbg-err-bg, #FDF2F2);
+            color: var(--dbg-err, #B42318);
+            border: 1px solid var(--dbg-err-border, #E8B4B8);
+        }
+
+        /* ── 3. Active Alarm Focus Strip ── */
+        .active-strip {
+            display: none;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 5px 10px;
+            background: var(--dbg-err-bg, #FDF2F2);
+            border: 1px solid var(--dbg-err-border, #E8B4B8);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .active-strip.is-visible {
+            display: flex;
+        }
+
+        .active-strip-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--dbg-err, #B42318);
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+
+        .active-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-text, #1F2328);
+            font-size: 12px;
+            cursor: pointer;
+            max-width: 100%;
+        }
+
+        .active-chip.is-warn {
+            border-color: var(--dbg-warn-border, #E6D08A);
+        }
+
+        .active-chip:hover {
+            background: var(--dbg-panel-alt, #EEF0F2);
+        }
+
+        .active-chip .chip-msg {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 280px;
+        }
+
+        /* ── 4. Main Content Area (Fills 1-Page Viewport) ── */
+        .alarm-main {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Overview Grid: 4 balanced category columns */
+        .alarm-grid {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 8px;
+            align-items: stretch;
+            overflow: auto;
+        }
+
+        .alarm-group {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 0;
+            overflow: hidden;
+        }
+
+        .alarm-group-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            background: var(--dbg-panel, #D5D8DC);
+            border-bottom: 1px solid var(--dbg-border-soft, #C5CAD0);
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-text-strong, #1F2328);
+            flex-shrink: 0;
+        }
+
+        .alarm-group-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--dbg-muted, #4B5563);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .alarm-group-count.has-active {
+            color: var(--dbg-err, #B42318);
+            font-weight: 700;
+        }
+
+        .alarm-group-list {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            background: transparent;
+        }
+
+        .alarm-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            min-height: 28px;
+            border-bottom: 1px solid var(--dbg-border-soft, #E4E7EB);
+            cursor: pointer;
+            transition: background-color 0.1s ease;
+        }
+
+        .alarm-item:last-child {
+            border-bottom: none;
+        }
+
+        .alarm-item:nth-child(even) {
+            background: transparent;
+        }
+
+        .alarm-item:hover {
+            background: var(--dbg-hover, #C5CAD0);
+        }
+
+        .alarm-item.is-active {
+            background: var(--dbg-err-bg, #FDF2F2) !important;
+            box-shadow: none;
+            border-bottom-color: var(--dbg-err-border, #E8B4B8);
+        }
+
+        .alarm-item.is-active.is-warn {
+            background: var(--dbg-warn-bg, #FFF6DE) !important;
+            box-shadow: none;
+            border-bottom-color: var(--dbg-warn-border, #E6D08A);
+        }
+
+        .alarm-item.is-mismatch:not(.is-active) {
+            box-shadow: none;
+            background: var(--dbg-warn-bg, rgba(255, 246, 222, 0.35));
+        }
+
+        .st-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid var(--dbg-subtle, #5C6570);
+            background: transparent;
+        }
+
+        .st-dot.on {
+            background: var(--dbg-err, #B42318);
+            border-color: var(--dbg-err, #B42318);
+        }
+
+        .st-dot.on-warn {
+            background: var(--dbg-warn, #9A6700);
+            border-color: var(--dbg-warn, #9A6700);
+        }
+
+        .item-key {
+            flex: 0 0 auto;
+            min-width: 44px;
+            max-width: 102px;
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .alarm-item.is-active .item-key {
+            color: var(--dbg-text-strong, #000000);
+            font-weight: 600;
+        }
+
+        .item-msg {
+            flex: 1 1 auto;
+            min-width: 0;
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-text, #1F2328);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .alarm-item.is-active .item-msg {
+            color: var(--dbg-err, #B42318);
+            font-weight: 600;
+        }
+
+        .alarm-item.is-active.is-warn .item-msg {
+            color: var(--dbg-warn, #9A6700);
+        }
+
+        .item-tag {
+            flex-shrink: 0;
+            font-size: 12px;
+            padding: 0 4px;
+            border-radius: 3px;
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            color: var(--dbg-muted, #4B5563);
+            background: var(--dbg-panel, #F4F5F7);
+        }
+
+        .item-sync {
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            min-width: 24px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .item-sync.is-mismatch {
+            color: var(--dbg-warn, #9A6700);
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border: 1px solid var(--dbg-warn-border, #E6D08A);
+            border-radius: 3px;
+            padding: 0 4px;
+            font-weight: 700;
+        }
+
+        .item-sync.is-on {
+            color: var(--dbg-err, #B42318);
+            font-weight: 700;
+        }
+
+        /* Table View (Detail Mode) */
+        .alarm-table-card {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .alarm-table-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .alarm-table {
+            width: 100%;
+            table-layout: fixed;
+            margin-bottom: 0;
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .alarm-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 7px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            background: var(--dbg-panel, #F4F5F7) !important;
+            color: var(--dbg-text-strong, #1F2328) !important;
+            border-bottom: 1px solid var(--dbg-border, #C5CAD0) !important;
+            white-space: nowrap;
+        }
+
+        .alarm-table td {
+            padding: 4px 8px;
+            vertical-align: middle;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        body.debug-legacy .alarm-table tbody tr.row-active > * {
+            background-color: var(--dbg-err-bg, #FDF2F2) !important;
+            color: var(--dbg-text, #1F2328) !important;
+        }
+
+        body.debug-legacy .alarm-table tbody tr.row-warn-active > * {
+            background-color: var(--dbg-warn-bg, #FFF6DE) !important;
+            color: var(--dbg-text, #1F2328) !important;
+        }
+
+        .type-tag {
+            display: inline-block;
+            font-size: 12px;
+            padding: 1px 6px;
+            border-radius: 3px;
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            background: var(--dbg-panel, #F4F5F7);
+            color: var(--dbg-muted, #4B5563);
+        }
+
+        .type-tag.is-err {
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-err, #B42318);
+            font-weight: 600;
+        }
+
+        .type-tag.is-warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #9A6700);
+            font-weight: 600;
+        }
+
+        .btn-row-ghost {
+            padding: 0 10px;
+            font-size: 12px;
+            line-height: 26px;
+            height: 28px;
+        }
+
+        /* ── 5. Bottom Software Alarm Auxiliary Bar + Drawer ── */
+        .aux-footer {
+            flex-shrink: 0;
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 0;
+            overflow: hidden;
+        }
+
+        .aux-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .aux-title {
+            font-weight: 700;
+            color: var(--dbg-muted, #4B5563);
+            white-space: nowrap;
+        }
+
+        .aux-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 1px 8px;
+            border-radius: 4px;
+            background: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            color: var(--dbg-text, #1F2328);
+            white-space: nowrap;
+        }
+
+        .aux-chip.is-bad {
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-err, #B42318);
+            font-weight: 600;
+        }
+
+        .aux-chip.is-warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #9A6700);
+            font-weight: 600;
+        }
+
+        .aux-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .config-path {
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            max-width: 340px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .aux-drawer {
+            border-top: 1px solid var(--dbg-border-soft, #C5CAD0);
+            padding: 8px 10px;
+            background: var(--dbg-panel, #FFFFFF);
+            max-height: 170px;
+            overflow-y: auto;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 6px;
+        }
+
+        .detail-item {
+            background: transparent;
+            border: 1px solid var(--dbg-border-soft, #E4E7EB);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .detail-item.is-bad {
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, #E8B4B8);
+        }
+
+        .detail-item .k {
+            color: var(--dbg-muted, #4B5563);
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .detail-item .v {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--dbg-text, #1F2328);
+            word-break: break-all;
+        }
+
+        /* Modal theme consistency */
+        .modal-content {
+            background-color: var(--dbg-panel, #F4F5F7);
+            color: var(--dbg-text, #1F2328);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+        }
+        .modal-header, .modal-footer { border-color: var(--dbg-border, #C5CAD0); }
+        .modal-runtime-box {
+            background: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 12px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div id="debug-navbar"></div>
+
+    <div class="container-fluid alarm-shell">
+        <!-- 1. Compact Status Header -->
+        <div class="alarm-topbar">
+            <h1 class="alarm-title">PLC 报警</h1>
+            <div class="kpi-inline">
+                <span class="kpi-pill" id="statActivePill" title="get_plc_alarm() 激活报警数 / 总项数">
+                    激活 <span class="kpi-num" id="statActive">0</span>/<span id="statTotal">0</span>
+                </span>
+                <span id="statCounts" title="realstatus 分类计数：PLC / 贴标 / 电机">PLC 0 · 贴标 0 · 电机 0</span>
+                <span class="kpi-pill has-warn" id="statMismatchPill" style="display:none" title="点击筛选信号与全局变量不一致项">
+                    同步异常 <span id="statMismatch">0</span>
+                </span>
+            </div>
+            <div class="recent-inline" id="recentBanner" title="状态栏轮播 (realstatus.alarminfo)">
+                <span class="recent-lbl">轮播</span>
+                <span class="recent-txt" id="recentAlarm">--</span>
+            </div>
+            <div class="topbar-right">
+                <span class="hex-chip mono" id="statHex" title="plc/status 报警位图">P:- L:- M:-</span>
+                <span>更新 <span id="lastUpdate">--</span></span>
+                <span>显示 <strong id="rowCount">0</strong>/<span id="totalCount">0</span></span>
+            </div>
+        </div>
+
+        <!-- 2. Unified Calm Toolbar -->
+        <div class="alarm-toolbar">
+            <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="筛选：键 / 全局变量 / 消息" style="width: 190px;">
+            <select id="filterType" class="form-select form-select-sm" style="width: 124px;">
+                <option value="">全部类型</option>
+                <option value="plc_alarm">PLC 报警</option>
+                <option value="plc_warn">PLC 警告</option>
+                <option value="motor_alarm">电机报警</option>
+                <option value="device_error">设备错误</option>
+                <option value="label_alarm">贴标报警</option>
+                <option value="custom_alarm">自定义</option>
+            </select>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="filterActiveOnly">
+                <label class="form-check-label" for="filterActiveOnly">仅激活</label>
+            </div>
+            <div class="form-check mb-0">
+                <input class="form-check-input" type="checkbox" id="filterMismatchOnly">
+                <label class="form-check-label" for="filterMismatchOnly">仅同步异常</label>
+            </div>
+
+            <div class="tb-sep"></div>
+
+            <div class="view-switch" role="group" aria-label="视图切换">
+                <button type="button" id="btnViewGrid" class="active">一页总览</button>
+                <button type="button" id="btnViewTable">明细表格</button>
+            </div>
+
+            <div class="tb-actions">
+                <span class="status-toast" id="statusToast"></span>
+                <span class="config-dirty" id="configDirtyHint" style="display:none">● 未保存</span>
+                <select id="refreshInterval" class="form-select form-select-sm" style="width: 78px;" title="自动刷新间隔">
+                    <option value="1000">1 秒</option>
+                    <option value="2000" selected>2 秒</option>
+                    <option value="5000">5 秒</option>
+                    <option value="0">暂停</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRefresh">刷新</button>
+                <div class="tb-sep"></div>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddAlarm">+ 新增</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSaveConfig">保存配置</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReloadConfig" title="从 configs/plc_alarm.json 重新读取并刷新内存映射">重载文件</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReloadRuntime" title="仅重新执行 load_plc_alarm()，不刷新页面配置缓存">重载映射</button>
+            </div>
+        </div>
+
+        <!-- 3. Active Alarms Focus Strip (Visible only when alarms are firing) -->
+        <div class="active-strip" id="activeStrip">
+            <span class="active-strip-title" id="activeStripTitle">当前激活 (0)</span>
+            <div class="d-flex flex-wrap gap-1 flex-grow-1" id="activeStripList"></div>
+        </div>
+
+        <!-- 4. Main Content Area -->
+        <div class="alarm-main">
+            <!-- Mode A: One-Page Grouped Overview -->
+            <div class="alarm-grid" id="overviewView"></div>
+
+            <!-- Mode B: Compact Detail Table -->
+            <div class="card alarm-table-card" id="tableView" style="display:none;">
+                <div class="alarm-table-wrap">
+                    <table class="table table-striped table-sm alarm-table">
+                        <thead>
+                            <tr>
+                                <th style="width:68px">状态</th>
+                                <th style="width:165px">键</th>
+                                <th style="width:88px">类型</th>
+                                <th style="width:220px">全局变量</th>
+                                <th style="width:86px">信号/变量</th>
+                                <th>消息</th>
+                                <th style="width:104px">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="alarmTableBody">
+                            <tr><td colspan="7" class="text-center text-muted">加载中...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Compact Bottom Software Auxiliary Status -->
+        <div class="aux-footer">
+            <div class="aux-bar">
+                <span class="aux-title" title="软件报警辅助全局变量">软件辅助</span>
+                <span id="auxSummaryList" class="d-flex flex-wrap align-items-center gap-2"></span>
+                <div class="aux-right">
+                    <span class="config-path mono" id="configPath" title=""></span>
+                    <button class="btn btn-sm btn-outline-secondary btn-row-ghost" type="button" id="btnToggleAux">展开明细 (15)</button>
+                </div>
+            </div>
+            <div class="collapse" id="detailCollapse">
+                <div class="aux-drawer">
+                    <div class="detail-grid" id="detailGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 编辑/查看单项 Modal -->
+    <div class="modal fade" id="alarmEditModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header py-2">
+                    <h6 class="modal-title fw-bold" id="alarmEditModalTitle">编辑报警项</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body py-3">
+                    <input type="hidden" id="editIndex" value="-1">
+                    <div class="modal-runtime-box" id="editRuntimeBox" style="display:none;"></div>
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">键 *</label>
+                            <input type="text" class="form-control form-control-sm mono" id="editKey" placeholder="V17_1">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">类型 *</label>
+                            <select class="form-select form-select-sm" id="editType">
+                                <option value="plc_alarm">PLC 报警</option>
+                                <option value="plc_warn">PLC 警告</option>
+                                <option value="label_alarm">贴标报警</option>
+                                <option value="motor_alarm">电机报警</option>
+                                <option value="device_error">设备错误</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">全局变量 <small class="text-muted">（空则默认 global.alarm.{key}）</small></label>
+                            <input type="text" class="form-control form-control-sm mono" id="editGlobalvar" placeholder="global.alarm.V17_1">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">中文消息 *</label>
+                            <input type="text" class="form-control form-control-sm" id="editMsgZh">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">英文消息 *</label>
+                            <input type="text" class="form-control form-control-sm" id="editMsgEn">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label mb-1">越南文消息</label>
+                            <input type="text" class="form-control form-control-sm" id="editMsgVi">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger me-auto" id="btnModalDelete" style="display:none;">删除此项</button>
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">关闭</button>
+                    <button type="button" class="btn btn-sm btn-primary" id="btnConfirmEdit">确定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function() { initDebugNavbarFromPath(); });</script>
+    <script>
+    (function() {
+        var allRows = [];
+        var globalVars = {};
+        var refreshTimer = null;
+        var toastTimer = null;
+        var configAlarms = [];
+        var configPath = '';
+        var configDirty = false;
+        var editModal = null;
+        var detailCollapse = null;
+        var viewMode = 'grid'; // 'grid' | 'table'
+        var lastListData = [];
+        var lastActiveMap = {};
+
+        try {
+            var savedMode = localStorage.getItem('debugalarms_view_mode');
+            if (savedMode === 'table' || savedMode === 'grid') viewMode = savedMode;
+        } catch (e) { /* ignore */ }
+
+        var TYPE_NAMES = {
+            plc_alarm: 'PLC 报警',
+            plc_warn: 'PLC 警告',
+            motor_alarm: '电机报警',
+            device_error: '设备错误',
+            custom_alarm: '自定义',
+            label_alarm: '贴标报警'
+        };
+
+        var DETAIL_KEYS = [
+            'global.disk.statusValid', 'global.disk.usedPercent',
+            'global.disk.alarmThreshold', 'global.disk.forceThreshold',
+            'global.disk.alarmAlarm', 'global.disk.forceAlarm',
+            'global.camera.initFailedAlarm', 'global.camera.openFailedAlarm',
+            'global.camera.notFoundAlarm',
+            'global.camera.triggerTimeoutAlarm',
+            'global.encoder.valueSetFailed', 'global.encoder.valueSetTarget',
+            'global.encoder.valueSetActual',
+            'global.db.locked', 'global.db.lockMessage'
+        ];
+
+        function $(id) { return document.getElementById(id); }
+
+        function escapeHtml(s) {
+            if (s == null) return '';
+            return String(s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function formatTime() {
+            var d = new Date();
+            return d.toLocaleTimeString('zh-CN', { hour12: false }) + '.' + String(d.getMilliseconds()).padStart(3, '0');
+        }
+
+        function truthy(v) {
+            return v === true || v === 1 || v === '1' || v === 'true';
+        }
+
+        function gvValue(key) {
+            if (!key || globalVars[key] === undefined) return null;
+            return truthy(globalVars[key]) ? 1 : 0;
+        }
+
+        function defaultGlobalvar(key) {
+            return key ? ('global.alarm.' + key) : '';
+        }
+
+        function showToast(msg, isErr) {
+            var el = $('statusToast');
+            if (!el) return;
+            if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+            el.textContent = msg;
+            el.className = 'status-toast ' + (isErr ? 'is-err' : 'is-ok');
+            toastTimer = setTimeout(function() {
+                el.className = 'status-toast';
+                el.textContent = '';
+            }, isErr ? 6000 : 3500);
+        }
+
+        function setConfigDirty(dirty) {
+            configDirty = dirty;
+            $('configDirtyHint').style.display = dirty ? 'inline' : 'none';
+            var saveBtn = $('btnSaveConfig');
+            saveBtn.className = dirty ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline-secondary';
+        }
+
+        function configIndexByKey(key) {
+            for (var i = 0; i < configAlarms.length; i++) {
+                if (configAlarms[i].key === key) return i;
+            }
+            return -1;
+        }
+
+        function configMsgForKey(key) {
+            var idx = configIndexByKey(key);
+            if (idx < 0) return '';
+            var cfg = configAlarms[idx];
+            return cfg.msg_zh || cfg.msg_en || '';
+        }
+
+        function isDeviceRuntimeRow(r) {
+            return r.type === 'device_error' && r.key.indexOf('devices.') === 0;
+        }
+
+        function canEditRow(r) {
+            return !isDeviceRuntimeRow(r);
+        }
+
+        function typeName(type) {
+            return TYPE_NAMES[type] || type || '-';
+        }
+
+        function syncCellHtml(r) {
+            var sig = truthy(r.signal) ? 1 : 0;
+            if (!r.hasGv) {
+                return '<span class="item-sync mono" title="未绑定或未上报全局变量">' + sig + '/-</span>';
+            }
+            if (!r.syncOk) {
+                return '<span class="item-sync is-mismatch mono" title="信号=' + sig + ' 与 全局变量=' + r.gv + ' 不一致">! ' + sig + '≠' + r.gv + '</span>';
+            }
+            if (r.active) {
+                return '<span class="item-sync is-on mono" title="信号=' + sig + ' / 变量=' + r.gv + '">' + sig + '/' + r.gv + '</span>';
+            }
+            return '<span class="item-sync mono" title="信号=' + sig + ' / 变量=' + r.gv + '">' + sig + '/' + r.gv + '</span>';
+        }
+
+        function setViewMode(mode) {
+            viewMode = mode === 'table' ? 'table' : 'grid';
+            try { localStorage.setItem('debugalarms_view_mode', viewMode); } catch (e) { /* ignore */ }
+            $('btnViewGrid').classList.toggle('active', viewMode === 'grid');
+            $('btnViewTable').classList.toggle('active', viewMode === 'table');
+            $('overviewView').style.display = viewMode === 'grid' ? 'grid' : 'none';
+            $('tableView').style.display = viewMode === 'table' ? 'flex' : 'none';
+            applyFilter();
+        }
+
+        function loadConfigFromServer() {
+            return fetch('/api/v0/plc/alarm/config')
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!data.success && !data.config) {
+                        throw new Error(data.error || data.message || 'load config failed');
+                    }
+                    configPath = data.path || '';
+                    var pathEl = $('configPath');
+                    var shortPath = configPath.replace(/^.*([/\\]configs[/\\][^/\\]+)$/, '...$1');
+                    pathEl.textContent = shortPath || configPath;
+                    pathEl.title = configPath;
+                    var cfg = data.config || {};
+                    configAlarms = (cfg.alarms || []).map(function(a) { return Object.assign({}, a); });
+                    setConfigDirty(false);
+                });
+        }
+
+        function openEditForRow(r) {
+            var idx = configIndexByKey(r.key);
+            var editable = canEditRow(r);
+            var rtBox = $('editRuntimeBox');
+            rtBox.style.display = 'flex';
+            var sig = truthy(r.signal) ? 1 : 0;
+            var gvStr = r.hasGv ? String(r.gv) : '-';
+            var syncStr = !r.hasGv ? '未绑定全局变量' : (r.syncOk ? '一致' : '不一致 (!)');
+            rtBox.innerHTML =
+                '<span>状态: <strong class="' + (r.active ? 'text-danger' : '') + '">' + (r.active ? 'ON (激活)' : 'OFF') + '</strong></span>' +
+                '<span>信号: <strong class="mono">' + sig + '</strong></span>' +
+                '<span>变量值: <strong class="mono">' + gvStr + '</strong></span>' +
+                '<span>同步: <strong class="' + (!r.syncOk ? 'text-warning' : '') + '">' + syncStr + '</strong></span>';
+
+            if (!editable) {
+                $('editIndex').value = '-1';
+                $('alarmEditModalTitle').textContent = '查看设备运行时报警（只读）';
+                $('editKey').value = r.key || '';
+                $('editKey').readOnly = true;
+                $('editType').value = 'device_error';
+                $('editType').disabled = true;
+                $('editGlobalvar').value = r.globalvar || '-';
+                $('editGlobalvar').readOnly = true;
+                $('editMsgZh').value = r.msg || '';
+                $('editMsgZh').readOnly = true;
+                $('editMsgEn').value = r.msg || '';
+                $('editMsgEn').readOnly = true;
+                $('editMsgVi').value = '';
+                $('editMsgVi').readOnly = true;
+                $('btnConfirmEdit').style.display = 'none';
+                $('btnModalDelete').style.display = 'none';
+                editModal.show();
+                return;
+            }
+
+            $('editType').disabled = false;
+            $('editGlobalvar').readOnly = false;
+            $('editMsgZh').readOnly = false;
+            $('editMsgEn').readOnly = false;
+            $('editMsgVi').readOnly = false;
+            $('btnConfirmEdit').style.display = 'inline-block';
+
+            if (idx >= 0) {
+                openEditModal(idx, rtBox.innerHTML);
+                return;
+            }
+            $('editIndex').value = '-1';
+            $('alarmEditModalTitle').textContent = '编辑自定义报警（保存后写入 plc_alarm.json）';
+            $('editKey').value = r.key || '';
+            $('editKey').readOnly = false;
+            $('editType').value = (r.type === 'custom_alarm' || !r.type) ? 'plc_alarm' : r.type;
+            $('editGlobalvar').value = r.globalvar || defaultGlobalvar(r.key);
+            $('editMsgZh').value = r.msg || '';
+            $('editMsgEn').value = r.msg || '';
+            $('editMsgVi').value = '';
+            $('btnModalDelete').style.display = 'none';
+            editModal.show();
+        }
+
+        function openEditModal(index, runtimeHtml) {
+            $('editIndex').value = String(index);
+            $('alarmEditModalTitle').textContent = index >= 0 ? '编辑报警项' : '新增报警项';
+            var rtBox = $('editRuntimeBox');
+            if (runtimeHtml) {
+                rtBox.innerHTML = runtimeHtml;
+                rtBox.style.display = 'flex';
+            } else {
+                rtBox.style.display = 'none';
+            }
+
+            $('editType').disabled = false;
+            $('editGlobalvar').readOnly = false;
+            $('editMsgZh').readOnly = false;
+            $('editMsgEn').readOnly = false;
+            $('editMsgVi').readOnly = false;
+            $('btnConfirmEdit').style.display = 'inline-block';
+
+            var item = index >= 0 ? configAlarms[index] : {
+                key: '', type: 'plc_alarm', globalvar: '', msg_zh: '', msg_en: '', msg_vi: ''
+            };
+            $('editKey').value = item.key || '';
+            $('editKey').readOnly = index >= 0;
+            $('editType').value = item.type || 'plc_alarm';
+            $('editGlobalvar').value = item.globalvar || '';
+            $('editMsgZh').value = item.msg_zh || '';
+            $('editMsgEn').value = item.msg_en || '';
+            $('editMsgVi').value = item.msg_vi || '';
+            $('btnModalDelete').style.display = index >= 0 ? 'inline-block' : 'none';
+            editModal.show();
+        }
+
+        function saveEditModal() {
+            var index = parseInt($('editIndex').value, 10);
+            var key = ($('editKey').value || '').trim();
+            if (!key) { showToast('key 不能为空', true); return; }
+            var msgZh = ($('editMsgZh').value || '').trim();
+            var msgEn = ($('editMsgEn').value || '').trim();
+            if (!msgZh || !msgEn) { showToast('中文消息 / 英文消息不能为空', true); return; }
+            var item = {
+                key: key,
+                type: ($('editType').value || 'plc_alarm').trim(),
+                globalvar: ($('editGlobalvar').value || '').trim() || defaultGlobalvar(key),
+                msg_zh: msgZh,
+                msg_en: msgEn,
+                msg_vi: ($('editMsgVi').value || '').trim() || msgEn
+            };
+            if (index >= 0) {
+                if (configAlarms.some(function(a, i) { return i !== index && a.key === key; })) {
+                    showToast('key 已存在: ' + key, true); return;
+                }
+                configAlarms[index] = Object.assign({}, configAlarms[index], item);
+            } else {
+                if (configAlarms.some(function(a) { return a.key === key; })) {
+                    showToast('key 已存在: ' + key, true); return;
+                }
+                configAlarms.push(item);
+            }
+            setConfigDirty(true);
+            rebuildAllRowsFromConfig();
+            applyFilter();
+            editModal.hide();
+            showToast('已更新本地配置，请点击“保存配置”写入文件', false);
+        }
+
+        function deleteConfigItem(index) {
+            if (index < 0 || index >= configAlarms.length) return;
+            if (!confirm('删除报警项 "' + configAlarms[index].key + '"？')) return;
+            var delKey = configAlarms[index].key;
+            configAlarms.splice(index, 1);
+            setConfigDirty(true);
+            rebuildAllRowsFromConfig();
+            applyFilter();
+            showToast('已删除 "' + delKey + '"，请点击“保存配置”生效', false);
+        }
+
+        function saveConfigToServer() {
+            var body = { alarms: configAlarms };
+            return fetch('/api/v0/plc/alarm/config/save', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            }).then(function(r) { return r.json().then(function(j) { return { ok: r.ok, j: j }; }); })
+              .then(function(res) {
+                if (!res.ok || !res.j.success) {
+                    throw new Error(res.j.error || res.j.message || '保存失败');
+                }
+                configAlarms = (body.alarms || []).map(function(a) { return Object.assign({}, a); });
+                setConfigDirty(false);
+                showToast('已保存 ' + (res.j.count || configAlarms.length) + ' 项并重载内存映射', false);
+                return loadConfigFromServer().then(fetchAll);
+              });
+        }
+
+        function reloadConfigFromDisk() {
+            if (configDirty && !confirm('有未保存修改，确定从磁盘重新加载？')) return;
+            loadConfigFromServer()
+                .then(function() {
+                    return fetch('/api/v0/plc/alarm/config/reload', { method: 'POST' })
+                        .then(function(r) { return r.json(); });
+                })
+                .then(function(data) {
+                    if (!data.success) throw new Error(data.error || 'reload failed');
+                    return fetchAll();
+                })
+                .then(function() {
+                    showToast('已从 plc_alarm.json 重载 ' + configAlarms.length + ' 项', false);
+                })
+                .catch(function(e) { showToast(e.message, true); });
+        }
+
+        function reloadRuntimeMapping() {
+            fetch('/api/v0/plc/alarm/config/reload', { method: 'POST' })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    if (!data.success) throw new Error(data.error || 'reload failed');
+                    showToast('内存映射已重载，共 ' + data.count + ' 项', false);
+                    fetchAll();
+                })
+                .catch(function(e) { showToast(e.message, true); });
+        }
+
+        function rebuildAllRowsFromConfig() {
+            buildRows(lastListData, lastActiveMap);
+        }
+
+        function renderAuxSummaryAndGrid() {
+            // 1. Render 15-item detail grid
+            var grid = $('detailGrid');
+            grid.innerHTML = '';
+            DETAIL_KEYS.forEach(function(k) {
+                var item = document.createElement('div');
+                var val = globalVars[k];
+                var isBad = (
+                    (k === 'global.disk.alarmAlarm' || k === 'global.disk.forceAlarm' ||
+                     k === 'global.camera.initFailedAlarm' || k === 'global.camera.openFailedAlarm' ||
+                     k === 'global.camera.notFoundAlarm' || k === 'global.camera.triggerTimeoutAlarm' ||
+                     k === 'global.encoder.valueSetFailed' || k === 'global.db.locked') &&
+                    truthy(val)
+                );
+                item.className = 'detail-item' + (isBad ? ' is-bad' : '');
+                item.innerHTML = '<div class="k" title="' + escapeHtml(k) + '">' + escapeHtml(k) + '</div>' +
+                    '<div class="v">' + escapeHtml(val === undefined ? '(未设置)' : val) + '</div>';
+                grid.appendChild(item);
+            });
+
+            // 2. Render compact 4-subsystem summary chips
+            var diskValid = globalVars['global.disk.statusValid'];
+            var diskUsed = globalVars['global.disk.usedPercent'];
+            var diskAlarm = truthy(globalVars['global.disk.alarmAlarm']);
+            var diskForce = truthy(globalVars['global.disk.forceAlarm']);
+            var diskText = diskUsed !== undefined ? (diskUsed + '%') : (diskValid === undefined ? '--' : '未知');
+            if (diskForce) diskText += ' 强制告警';
+            else if (diskAlarm) diskText += ' 告警';
+
+            var camFaults = [];
+            if (truthy(globalVars['global.camera.notFoundAlarm'])) camFaults.push('未找到');
+            if (truthy(globalVars['global.camera.initFailedAlarm'])) camFaults.push('初始化失败');
+            if (truthy(globalVars['global.camera.openFailedAlarm'])) camFaults.push('打开失败');
+            if (truthy(globalVars['global.camera.triggerTimeoutAlarm'])) camFaults.push('触发超时');
+            var camText = camFaults.length ? camFaults.join('/') : '正常';
+
+            var encFail = truthy(globalVars['global.encoder.valueSetFailed']);
+            var encTarget = globalVars['global.encoder.valueSetTarget'];
+            var encActual = globalVars['global.encoder.valueSetActual'];
+            var encText = encFail ? ('失败 ' + (encTarget !== undefined ? encTarget : '?') + '→' + (encActual !== undefined ? encActual : '?')) : '正常';
+
+            var dbLocked = truthy(globalVars['global.db.locked']);
+            var dbMsg = globalVars['global.db.lockMessage'];
+            var dbText = dbLocked ? ('锁定' + (dbMsg ? (': ' + dbMsg) : '')) : '正常';
+
+            var chips = [
+                { label: '磁盘', text: diskText, cls: diskForce ? 'is-bad' : (diskAlarm ? 'is-warn' : '') },
+                { label: '相机', text: camText, cls: camFaults.length ? 'is-bad' : '' },
+                { label: '编码器', text: encText, cls: encFail ? 'is-warn' : '' },
+                { label: '数据库', text: dbText, cls: dbLocked ? 'is-bad' : '' }
+            ];
+
+            var list = $('auxSummaryList');
+            list.innerHTML = chips.map(function(c) {
+                return '<span class="aux-chip ' + c.cls + '">' +
+                    '<span class="text-muted">' + escapeHtml(c.label) + ':</span>' +
+                    '<span>' + escapeHtml(c.text) + '</span></span>';
+            }).join('');
+        }
+
+        function renderActiveStrip() {
+            var activeRows = allRows.filter(function(r) { return r.active; });
+            var strip = $('activeStrip');
+            var list = $('activeStripList');
+            if (activeRows.length === 0) {
+                strip.classList.remove('is-visible');
+                list.innerHTML = '';
+                return;
+            }
+            strip.classList.add('is-visible');
+            $('activeStripTitle').textContent = '当前激活 (' + activeRows.length + ')';
+            list.innerHTML = '';
+            activeRows.forEach(function(r) {
+                var isWarn = r.type === 'plc_warn';
+                var chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'active-chip' + (isWarn ? ' is-warn' : '');
+                chip.title = r.key + ' | ' + typeName(r.type) + ' | ' + (r.globalvar || '-') + '\n' + (r.msg || '');
+                chip.innerHTML =
+                    '<span class="st-dot ' + (isWarn ? 'on-warn' : 'on') + '"></span>' +
+                    '<span class="mono fw-semibold">' + escapeHtml(r.key) + '</span>' +
+                    '<span class="chip-msg">' + escapeHtml(r.msg || '-') + '</span>' +
+                    '<span class="item-tag">' + escapeHtml(typeName(r.type)) + '</span>';
+                chip.addEventListener('click', function() { openEditForRow(r); });
+                list.appendChild(chip);
+            });
+        }
+
+        function renderOverviewGrid(filtered) {
+            var container = $('overviewView');
+            container.innerHTML = '';
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="text-center text-muted p-4 rounded" style="background:var(--dbg-surface);border:1px solid var(--dbg-border);">无匹配报警项</div>';
+                return;
+            }
+
+            var groups = [
+                { id: 'plc_alarm', title: 'PLC 报警', items: [] },
+                { id: 'label_alarm', title: '贴标报警', items: [] },
+                { id: 'motor_alarm', title: '电机报警', items: [] },
+                { id: 'other', title: '设备 · 警告 · 自定义', items: [] }
+            ];
+            var byId = {
+                plc_alarm: groups[0],
+                label_alarm: groups[1],
+                motor_alarm: groups[2]
+            };
+
+            filtered.forEach(function(r) {
+                var g = byId[r.type] || groups[3];
+                g.items.push(r);
+            });
+
+            groups.forEach(function(g) {
+                if (g.items.length === 0) return;
+                var activeCnt = g.items.filter(function(x) { return x.active; }).length;
+                var card = document.createElement('div');
+                card.className = 'alarm-group';
+
+                var head = document.createElement('div');
+                head.className = 'alarm-group-head';
+                head.innerHTML =
+                    '<span>' + escapeHtml(g.title) + '</span>' +
+                    '<span class="alarm-group-count ' + (activeCnt > 0 ? 'has-active' : '') + '">' +
+                    (activeCnt > 0 ? ('激活 ' + activeCnt + ' / ') : '') + g.items.length + '</span>';
+                card.appendChild(head);
+
+                var list = document.createElement('div');
+                list.className = 'alarm-group-list';
+
+                g.items.forEach(function(r) {
+                    var isWarn = r.type === 'plc_warn';
+                    var row = document.createElement('div');
+                    row.className = 'alarm-item' +
+                        (r.active ? (' is-active' + (isWarn ? ' is-warn' : '')) : '') +
+                        (!r.syncOk ? ' is-mismatch' : '');
+                    var sig = truthy(r.signal) ? 1 : 0;
+                    row.title =
+                        '键: ' + r.key + '\n' +
+                        '类型: ' + typeName(r.type) + '\n' +
+                        '全局变量: ' + (r.globalvar || '-') + '\n' +
+                        '信号/变量: ' + sig + ' / ' + (r.hasGv ? r.gv : '-') + '\n' +
+                        '消息: ' + (r.msg || '-') + '\n' +
+                        (canEditRow(r) ? '（点击编辑）' : '（只读运行时项，点击查看详情）');
+
+                    var dotCls = r.active ? (isWarn ? 'st-dot on-warn' : 'st-dot on') : 'st-dot';
+                    var extraTag = '';
+                    if (g.id === 'other' && r.type !== 'device_error') {
+                        var shortTag = r.type === 'plc_warn' ? '警告' : '自定义';
+                        extraTag = '<span class="item-tag">' + shortTag + '</span>';
+                    }
+
+                    row.innerHTML =
+                        '<span class="' + dotCls + '"></span>' +
+                        '<span class="item-key mono">' + escapeHtml(r.key) + '</span>' +
+                        '<span class="item-msg">' + escapeHtml(r.msg || '-') + '</span>' +
+                        extraTag +
+                        syncCellHtml(r);
+
+                    row.addEventListener('click', function() { openEditForRow(r); });
+                    list.appendChild(row);
+                });
+
+                card.appendChild(list);
+                container.appendChild(card);
+            });
+        }
+
+        function renderTableView(filtered) {
+            var tbody = $('alarmTableBody');
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">无匹配项</td></tr>';
+                return;
+            }
+
+            filtered.forEach(function(r) {
+                var isWarn = r.type === 'plc_warn';
+                var tr = document.createElement('tr');
+                if (r.active) {
+                    tr.className = isWarn ? 'row-warn-active' : 'row-active';
+                }
+
+                var statusHtml = r.active
+                    ? ('<span class="d-inline-flex align-items-center gap-1 fw-bold ' + (isWarn ? 'text-warning' : 'text-danger') + '">' +
+                       '<span class="st-dot ' + (isWarn ? 'on-warn' : 'on') + '"></span>ON</span>')
+                    : '<span class="d-inline-flex align-items-center gap-1 text-muted"><span class="st-dot"></span>OFF</span>';
+
+                var typeCls = 'type-tag' + (r.active ? (isWarn ? ' is-warn' : ' is-err') : '');
+                var typeHtml = '<span class="' + typeCls + '">' + escapeHtml(typeName(r.type)) + '</span>';
+
+                var actionHtml = '<button type="button" class="btn btn-sm btn-outline-secondary btn-row-ghost btn-row-edit">' +
+                    (canEditRow(r) ? '编辑' : '查看') + '</button>';
+                if (canEditRow(r) && r.configIdx >= 0) {
+                    actionHtml += ' <button type="button" class="btn btn-sm btn-outline-secondary btn-row-ghost btn-row-del">删除</button>';
+                }
+
+                tr.innerHTML =
+                    '<td>' + statusHtml + '</td>' +
+                    '<td class="mono" title="' + escapeHtml(r.key) + '">' + escapeHtml(r.key) + '</td>' +
+                    '<td>' + typeHtml + '</td>' +
+                    '<td class="mono text-muted" title="' + escapeHtml(r.globalvar || '-') + '">' + escapeHtml(r.globalvar || '-') + '</td>' +
+                    '<td>' + syncCellHtml(r) + '</td>' +
+                    '<td title="' + escapeHtml(r.msg || '') + '">' + escapeHtml(r.msg || '-') + '</td>' +
+                    '<td>' + actionHtml + '</td>';
+
+                tr.querySelector('.btn-row-edit').addEventListener('click', function() {
+                    openEditForRow(r);
+                });
+                var delBtn = tr.querySelector('.btn-row-del');
+                if (delBtn) {
+                    delBtn.addEventListener('click', function() {
+                        deleteConfigItem(configIndexByKey(r.key));
+                    });
+                }
+                tbody.appendChild(tr);
+            });
+        }
+
+        function applyFilter() {
+            var keyword = ($('filterKeyword').value || '').trim().toLowerCase();
+            var typeFilter = $('filterType').value;
+            var activeOnly = $('filterActiveOnly').checked;
+            var mismatchOnly = $('filterMismatchOnly').checked;
+
+            $('totalCount').textContent = allRows.length;
+
+            var filtered = allRows.filter(function(r) {
+                if (typeFilter && r.type !== typeFilter) return false;
+                if (activeOnly && !r.active) return false;
+                if (mismatchOnly && r.hasGv && r.syncOk) return false;
+                if (!keyword) return true;
+                var hay = (r.key + ' ' + r.globalvar + ' ' + r.msg + ' ' + r.type + ' ' + typeName(r.type)).toLowerCase();
+                return hay.indexOf(keyword) !== -1;
+            });
+
+            $('rowCount').textContent = filtered.length;
+
+            if (viewMode === 'table') {
+                renderTableView(filtered);
+            } else {
+                renderOverviewGrid(filtered);
+            }
+        }
+
+        function buildRows(listData, activeMap) {
+            allRows = (listData || []).map(function(item) {
+                var key = item.key || '';
+                var gvKey = item.globalvar || '';
+                var gv = gvValue(gvKey);
+                var hasGv = gvKey && globalVars[gvKey] !== undefined;
+                var signal = item.val;
+                var activeFromApi = activeMap[key] && activeMap[key].val;
+                var active = activeFromApi !== undefined ? !!activeFromApi : truthy(signal);
+                var isCustom = !!item.custom || item.type === 'custom_alarm';
+                return {
+                    key: key,
+                    type: item.type || '',
+                    globalvar: gvKey,
+                    signal: signal,
+                    gv: hasGv ? gv : null,
+                    hasGv: hasGv,
+                    syncOk: hasGv ? ((truthy(signal) ? 1 : 0) === gv) : true,
+                    active: active,
+                    msg: configMsgForKey(key) || item.msg || '',
+                    custom: isCustom,
+                    configIdx: configIndexByKey(key)
+                };
+            });
+
+            Object.keys(activeMap || {}).forEach(function(key) {
+                if (allRows.some(function(r) { return r.key === key; })) return;
+                var a = activeMap[key];
+                allRows.push({
+                    key: key,
+                    type: a.type || 'device_error',
+                    globalvar: a.globalvar || '',
+                    signal: a.val,
+                    gv: null,
+                    hasGv: false,
+                    syncOk: true,
+                    active: !!a.val,
+                    msg: a.msg || a.lasterror || '',
+                    custom: a.custom || a.type === 'custom_alarm',
+                    configIdx: configIndexByKey(key)
+                });
+            });
+
+            configAlarms.forEach(function(cfg) {
+                if (allRows.some(function(r) { return r.key === cfg.key; })) return;
+                var gvKey = cfg.globalvar || defaultGlobalvar(cfg.key);
+                var gv = gvValue(gvKey);
+                var hasGv = gvKey && globalVars[gvKey] !== undefined;
+                allRows.push({
+                    key: cfg.key,
+                    type: cfg.type || '',
+                    globalvar: gvKey,
+                    signal: false,
+                    gv: hasGv ? gv : null,
+                    hasGv: hasGv,
+                    syncOk: hasGv ? (gv === 0) : true,
+                    active: false,
+                    msg: cfg.msg_zh || cfg.msg_en || '',
+                    custom: false,
+                    configIdx: configIndexByKey(cfg.key)
+                });
+            });
+
+            allRows.sort(function(a, b) {
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                if (a.syncOk !== b.syncOk) return a.syncOk ? 1 : -1;
+                return a.key.localeCompare(b.key);
+            });
+        }
+
+        function fetchAll() {
+            return Promise.all([
+                fetch('/api/v0/plc/alarm/list').then(function(r) { return r.json(); }),
+                fetch('/api/v0/plc/alarm').then(function(r) { return r.json(); }),
+                fetch('/api/v0/debug/globalvars').then(function(r) { return r.json(); }),
+                fetch('/api/v0/realtime/realstatus').then(function(r) { return r.json(); }),
+                fetch('/api/v0/realtime/plc/status').then(function(r) { return r.json(); })
+            ]).then(function(results) {
+                var listData = results[0];
+                var activeObj = results[1] || {};
+                globalVars = results[2] || {};
+                var status = results[3] || {};
+                var plcStatus = results[4] || {};
+
+                var activeMap = {};
+                Object.keys(activeObj).forEach(function(k) { activeMap[k] = activeObj[k]; });
+
+                lastListData = listData || [];
+                lastActiveMap = activeMap;
+                buildRows(lastListData, lastActiveMap);
+                renderAuxSummaryAndGrid();
+                renderActiveStrip();
+
+                var activeCount = Object.keys(activeMap).length;
+                var mismatchCount = allRows.filter(function(r) { return r.hasGv && !r.syncOk; }).length;
+
+                $('statActive').textContent = activeCount;
+                $('statTotal').textContent = allRows.length;
+                $('statActivePill').classList.toggle('has-err', activeCount > 0);
+
+                $('statMismatch').textContent = mismatchCount;
+                $('statMismatchPill').style.display = mismatchCount > 0 ? 'inline-flex' : 'none';
+
+                $('statCounts').textContent =
+                    'PLC ' + (status.plc_alarm != null ? status.plc_alarm : '-') +
+                    ' · 贴标 ' + (status.label_alarm != null ? status.label_alarm : '-') +
+                    ' · 电机 ' + (status.motor_alarm != null ? status.motor_alarm : '-');
+
+                $('statHex').textContent =
+                    'P:' + (plcStatus.plcalarm || '-') +
+                    ' L:' + (plcStatus.labelalarm || '-') +
+                    ' M:' + (plcStatus.motoralarm || '-');
+
+                var recent = status.alarminfo || '';
+                $('recentAlarm').textContent = recent || '(无)';
+                $('recentBanner').title = recent || '(无)';
+                $('recentBanner').classList.toggle('is-alert', !!recent && recent !== '(无)');
+
+                $('lastUpdate').textContent = formatTime();
+                applyFilter();
+            }).catch(function(err) {
+                console.error(err);
+                showToast('加载失败: ' + err.message, true);
+            });
+        }
+
+        function startInterval() {
+            if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+            var ms = parseInt($('refreshInterval').value, 10);
+            if (ms > 0) refreshTimer = setInterval(fetchAll, ms);
+        }
+
+        $('btnRefresh').addEventListener('click', fetchAll);
+        $('filterKeyword').addEventListener('input', applyFilter);
+        $('filterType').addEventListener('change', applyFilter);
+        $('filterActiveOnly').addEventListener('change', applyFilter);
+        $('filterMismatchOnly').addEventListener('change', applyFilter);
+        $('refreshInterval').addEventListener('change', startInterval);
+
+        $('statMismatchPill').addEventListener('click', function() {
+            $('filterMismatchOnly').checked = !$('filterMismatchOnly').checked;
+            applyFilter();
+        });
+
+        $('btnViewGrid').addEventListener('click', function() { setViewMode('grid'); });
+        $('btnViewTable').addEventListener('click', function() { setViewMode('table'); });
+
+        $('btnAddAlarm').addEventListener('click', function() { openEditModal(-1); });
+        $('btnConfirmEdit').addEventListener('click', saveEditModal);
+        $('btnModalDelete').addEventListener('click', function() {
+            var idx = parseInt($('editIndex').value, 10);
+            if (idx >= 0) {
+                editModal.hide();
+                deleteConfigItem(idx);
+            }
+        });
+        $('btnSaveConfig').addEventListener('click', function() {
+            saveConfigToServer().catch(function(e) { showToast(e.message, true); });
+        });
+        $('btnReloadConfig').addEventListener('click', reloadConfigFromDisk);
+        $('btnReloadRuntime').addEventListener('click', reloadRuntimeMapping);
+        $('editKey').addEventListener('input', function() {
+            if (!$('editGlobalvar').value.trim()) {
+                $('editGlobalvar').placeholder = defaultGlobalvar($('editKey').value.trim());
+            }
+        });
+
+        detailCollapse = new bootstrap.Collapse($('detailCollapse'), { toggle: false });
+        $('btnToggleAux').addEventListener('click', function() {
+            var el = $('detailCollapse');
+            var shown = el.classList.contains('show');
+            if (shown) {
+                detailCollapse.hide();
+                $('btnToggleAux').textContent = '展开明细 (15)';
+            } else {
+                detailCollapse.show();
+                $('btnToggleAux').textContent = '收起明细 (15)';
+            }
+        });
+
+        editModal = new bootstrap.Modal($('alarmEditModal'));
+        setViewMode(viewMode);
+
+        loadConfigFromServer()
+            .then(fetchAll)
+            .catch(function(e) {
+                showToast('配置加载失败: ' + e.message, true);
+            });
+        startInterval();
+    })();
+    </script>
+</body>
+</html>

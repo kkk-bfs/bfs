@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>PLC 状态监控</title>
+        <script>
+        (function () {
+            try {
+                var q = new URLSearchParams(window.location.search);
+                var hide = q.get('hideNavbar');
+                if (hide === '1' || hide === 'true') document.documentElement.classList.add('plc-embed');
+                var aliases = { spx: 'dark', ops: 'dark', launch: 'dark', black: 'dark', high_contrast: 'dark', 'high-contrast': 'dark', hc: 'dark', contrast: 'dark', day: 'light', white: 'light', blue: 'light', grey: 'gray', green: 'gray' };
+                var valid = { dark: 1, light: 1, gray: 1 };
+                function norm(v) {
+                    v = (v || '').toLowerCase();
+                    if (aliases[v]) return aliases[v];
+                    return valid[v] ? v : '';
+                }
+                var raw = (q.get('theme') || q.get('spxPreset') || '').toLowerCase();
+                if (raw === 'spx') document.documentElement.classList.add('plc-theme-spx');
+                var next = norm(raw);
+                if (!next) {
+                    try {
+                        next = norm(localStorage.getItem('debug_theme'));
+                    } catch (e2) { /* ignore */ }
+                }
+                if (!next) next = 'dark';
+                var isDark = next === 'dark';
+                document.documentElement.setAttribute('data-debug-theme', next);
+                document.documentElement.setAttribute('data-spx-theme', isDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+            } catch (e) { /* ignore */ }
+        })();
+        </script>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/scada-gray.css" rel="stylesheet">
+        <link href="../css/debug-navbar.css" rel="stylesheet">
+        <style>
+        /* 跟随 scada-gray 的 data-debug-theme：gray / blue / dark / green */
+        :root {
+            color-scheme: light;
+            --plc-bg: var(--dbg-bg, #E4E7EB);
+            --plc-panel: var(--dbg-panel, #F4F5F7);
+            --plc-cell: var(--dbg-surface, #FFFFFF);
+            --plc-header: var(--dbg-header, #D5D8DC);
+            --plc-border: var(--dbg-border, #C5CAD0);
+            --plc-border-soft: var(--dbg-border-soft, #E4E7EB);
+            --plc-text: var(--dbg-text, #1F2328);
+            --plc-muted: var(--dbg-muted, #4B5563);
+            --plc-accent: var(--dbg-accent, #4B5563);
+            --plc-accent-hover: var(--dbg-accent-hover, #3F4752);
+            --plc-accent-text: var(--dbg-accent-contrast, #F5F5F5);
+            --plc-input: var(--dbg-input-bg, #FFFFFF);
+            --plc-ok: var(--dbg-ok, #0F7B4C);
+            --plc-ok-bg: var(--dbg-ok-bg, #EEF8F2);
+            --plc-err: var(--dbg-err, #B42318);
+            --plc-err-bg: var(--dbg-err-bg, #FDF2F2);
+            --plc-warn-bg: var(--dbg-warn-bg, #FFF6DE);
+            --plc-warn-border: var(--dbg-warn-border, #E6D08A);
+            --plc-led-off: var(--dbg-subtle, #5C6570);
+            --plc-addr-bg: var(--bfs-pill-bg, rgba(10, 132, 255, 0.14));
+        }
+        html[data-debug-theme="dark"] { color-scheme: dark; }
+        html, body {
+            height: 100%;
+            background-color: var(--plc-bg) !important;
+            color: var(--plc-text) !important;
+            font-family: var(--font);
+            font-size: var(--fs-md, 14px);
+        }
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        .plc-page {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            padding: 8px 18px 8px !important;
+        }
+        .plc-page-title {
+            flex-shrink: 0;
+            margin: 0 0 6px;
+            font-size: var(--fs-xl, 18px);
+            font-weight: 700;
+            line-height: 1.3;
+            letter-spacing: 0.01em;
+        }
+        html.plc-embed .plc-page-title { display: none; }
+        html.plc-embed #debug-navbar { display: none !important; }
+        html.plc-embed .plc-page { padding: 4px 6px 2px !important; }
+        /* 弹窗内：去掉顶部间隔/筛选/更新时间，把空间留给 IO/报警 */
+        html.plc-embed .toolbar-row.main-toolbar { display: none !important; }
+        html.plc-embed .alarm-panel-top { display: none !important; }
+        html.plc-embed .raw-bits { display: none !important; }
+
+        /* CustomUIV3 / SPX 嵌入：暗色主题，与 --dbg-* 统一 */
+        html.plc-theme-spx {
+            color-scheme: dark;
+            --plc-bg: var(--dbg-bg, #0B0E12);
+            --plc-panel: var(--dbg-panel, #10141B);
+            --plc-cell: rgba(255, 255, 255, 0.02);
+            --plc-header: var(--dbg-header, #171D26);
+            --plc-border: var(--dbg-border, rgba(201, 208, 220, 0.14));
+            --plc-text: var(--dbg-text, #C9D0DC);
+            --plc-muted: var(--dbg-muted, rgba(201, 208, 220, 0.62));
+            --plc-accent: var(--dbg-accent, #6B9AFF);
+            --plc-accent-hover: var(--dbg-accent-hover, #5588FF);
+            --plc-accent-text: var(--dbg-accent-contrast, #0B0E12);
+            --plc-input: var(--dbg-input-bg, #0D1117);
+            --plc-border-soft: var(--dbg-border-soft, rgba(201, 208, 220, 0.08));
+            --plc-ok: var(--dbg-ok, #3DDC97);
+            --plc-ok-bg: rgba(61, 220, 151, 0.16);
+            --plc-err: var(--dbg-err, #F26B6D);
+            --plc-err-bg: rgba(255, 77, 79, 0.16);
+            --plc-warn-bg: rgba(201, 162, 39, 0.18);
+            --plc-warn-border: rgba(201, 162, 39, 0.45);
+            --plc-led-off: rgba(201, 208, 220, 0.35);
+            --plc-addr-bg: rgba(201, 208, 220, 0.08);
+        }
+        html.plc-theme-spx .io-cell.active {
+            background: rgba(61, 220, 151, 0.14);
+            border-color: rgba(61, 220, 151, 0.55);
+        }
+        html.plc-theme-spx .io-cell.active .io-led {
+            background: var(--dbg-ok, #3DDC97);
+            border-color: var(--dbg-ok-border, var(--dbg-ok));
+            box-shadow: 0 0 6px rgba(61, 220, 151, 0.45);
+        }
+        html.plc-theme-spx .io-addr {
+            background: rgba(201, 208, 220, 0.08);
+            color: var(--plc-accent);
+        }
+        html.plc-theme-spx .io-led {
+            background: rgba(201, 208, 220, 0.16);
+            border-color: rgba(201, 208, 220, 0.28);
+        }
+        html.plc-theme-spx .alarm-cell.active {
+            background: rgba(255, 77, 79, 0.16);
+            border-color: rgba(255, 77, 79, 0.55);
+        }
+        html.plc-theme-spx .alarm-cell.active .io-led {
+            background: var(--dbg-err, #F26B6D);
+            border-color: var(--dbg-err-border, var(--dbg-err));
+            box-shadow: 0 0 6px rgba(255, 77, 79, 0.4);
+        }
+        html.plc-theme-spx .alarm-cell.active .io-desc,
+        html.plc-theme-spx .group-count.has-active,
+        html.plc-theme-spx .stat-card .value.text-danger,
+        html.plc-theme-spx .text-danger {
+            color: var(--dbg-err, #F26B6D) !important;
+        }
+        html.plc-theme-spx .recent-banner {
+            background: rgba(201, 162, 39, 0.16);
+            border-color: rgba(201, 162, 39, 0.45);
+            color: var(--dbg-text-strong, #F0F4FA);
+        }
+        html.plc-theme-spx .auto-refresh-active {
+            background-color: rgba(61, 220, 151, 0.9) !important;
+            border-color: #3ddc97 !important;
+            color: var(--dbg-accent-contrast, #0B0E12) !important;
+        }
+        html.plc-theme-spx .form-control:focus,
+        html.plc-theme-spx .form-select:focus,
+        html.plc-theme-spx .form-check-input:focus {
+            border-color: var(--plc-accent) !important;
+            box-shadow: 0 0 0 0.2rem var(--bfs-focus-ring, rgba(10, 132, 255, 0.25)) !important;
+        }
+        .plc-page > .toolbar-row,
+        .plc-page > .nav-tabs { flex-shrink: 0; }
+        .plc-page > .tab-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .toolbar-row {
+            background-color: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            padding: 6px 0 8px;
+            margin-bottom: 6px;
+        }
+        .toolbar-row .form-control,
+        .toolbar-row .form-select,
+        .toolbar-row .btn {
+            min-height: var(--ctl-h-sm, 32px);
+            font-size: var(--fs-sm, 13px);
+            border-radius: var(--ctl-radius, 6px);
+        }
+        .stat-card {
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            padding: 8px 4px 10px;
+            min-height: 0;
+        }
+        .stat-card .label { font-size: var(--fs-xs, 12px); color: var(--plc-muted); }
+        .stat-card .value { font-family: var(--font-mono); font-size: var(--fs-kpi, 18px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; color: var(--dbg-text-strong, var(--plc-text)); }
+        .stat-card .sub {
+            font-size: var(--fs-xs, 12px); color: var(--plc-muted); margin-top: 4px;
+            word-break: break-all; font-family: var(--font-mono);
+        }
+        .nav-tabs { border-color: var(--dbg-border-soft, var(--plc-border)); }
+        .nav-tabs .nav-link { color: var(--plc-muted); min-height: var(--ctl-h-lg, 40px); font-size: var(--fs-md, 14px); border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; }
+        .nav-tabs .nav-link:hover { color: var(--plc-text); border-color: transparent; background: transparent; }
+        .nav-tabs .nav-link.active {
+            background-color: transparent;
+            color: var(--dbg-text-strong, var(--plc-text));
+            border: 0;
+            border-bottom: 2px solid var(--plc-accent);
+        }
+        .tab-content-panel {
+            background-color: transparent;
+            border: 0;
+            border-radius: 0;
+            padding: 8px 0 0;
+        }
+        .tab-content > .tab-pane.tab-content-panel:not(.active) {
+            display: none !important;
+        }
+        .tab-content > .tab-pane.tab-content-panel.active {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        #io-panel.tab-content-panel,
+        #alarm-panel.tab-content-panel {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 6px 0 0;
+            --io-font-size: clamp(12px, 1.45vh, 16px);
+            --io-addr-size: clamp(12px, 1.25vh, 14px);
+            --io-row-min: 0px;
+            --alarm-row-min: 22px;
+            --io-led-size: clamp(8px, 1vh, 12px);
+            --io-cell-gap: 4px;
+            --io-cell-pad-x: 4px;
+            --io-board-header-size: clamp(12px, 1.35vh, 15px);
+        }
+        html.plc-embed #io-panel.tab-content-panel,
+        html.plc-embed #alarm-panel.tab-content-panel {
+            padding: 4px 6px;
+            --io-font-size: clamp(12px, 1.6vh, 15px);
+            --alarm-row-min: 28px;
+        }
+        #alarm-panel .alarm-panel-top {
+            flex-shrink: 0;
+        }
+        #alarm-panel .alarm-panel-top .row.g-3 {
+            margin-bottom: 0.5rem !important;
+        }
+        #alarm-panel .recent-banner {
+            padding: 6px 10px; margin-bottom: 8px;
+            font-size: var(--io-font-size);
+        }
+        #alarm-panel .toolbar-row {
+            padding: 8px 12px; margin-bottom: 8px;
+        }
+        .io-board {
+            display: flex; flex-direction: column; gap: 4px; align-items: stretch;
+            flex: 1 1 auto; min-height: 0;
+        }
+        .sub-tabs {
+            flex-shrink: 0;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            overflow-y: hidden;
+            margin-bottom: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            gap: 4px;
+        }
+        .sub-tabs::-webkit-scrollbar {
+            height: 4px;
+            width: 0;
+        }
+        .sub-tabs .nav-link {
+            white-space: nowrap;
+            min-height: 32px;
+            padding: 4px 12px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            background: transparent;
+            font-size: var(--io-board-header-size);
+        }
+        .sub-tabs .nav-link .tab-count {
+            margin-left: 6px;
+            font-weight: 600;
+            opacity: 0.85;
+            font-variant-numeric: tabular-nums;
+        }
+        .sub-tabs .nav-link .tab-count.has-active {
+            color: var(--plc-err);
+        }
+        html.plc-theme-spx .sub-tabs .nav-link .tab-count.has-active {
+            color: var(--dbg-err, #F26B6D) !important;
+        }
+        .sub-tab-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .sub-tab-content > .tab-pane {
+            display: none !important;
+            flex: 1 1 auto;
+            min-height: 0;
+            flex-direction: column;
+        }
+        .sub-tab-content > .tab-pane.active {
+            display: flex !important;
+        }
+        .io-plc-board {
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            overflow: hidden;
+            min-width: 0;
+            display: flex; flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+        }
+        .io-plc-board.plc1-board,
+        .io-plc-board.plc2-board { flex: 1 1 auto; min-height: 0; }
+        .io-board-header { display: none; }
+        .io-col-headers {
+            display: grid; gap: 1px; padding: 3px 3px 2px;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            flex-shrink: 0;
+            background: var(--plc-panel);
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+        }
+        .io-col-headers-plc1 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        .io-col-headers-plc2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .io-col-header {
+            text-align: center; font-size: var(--io-addr-size);
+            color: var(--plc-muted); font-weight: 600;
+            font-family: var(--font-mono);
+            padding: 2px 0;
+        }
+        .io-grid {
+            display: grid; gap: 2px; padding: 3px;
+            grid-auto-flow: column;
+            grid-template-rows: repeat(16, minmax(0, 1fr));
+            flex: 1 1 auto; min-height: 0;
+        }
+        .io-grid-plc1 { grid-auto-columns: minmax(0, 1fr); }
+        .io-grid-plc2 { grid-auto-columns: minmax(0, 1fr); }
+        .io-cell {
+            display: flex; flex-direction: row; align-items: center;
+            gap: var(--io-cell-gap); padding: 0 var(--io-cell-pad-x); border-radius: 3px;
+            background: var(--plc-cell); border: 1px solid var(--plc-border-soft);
+            min-height: 0; min-width: 0; overflow: hidden;
+            font-size: var(--io-font-size); line-height: 1.15;
+        }
+        .io-cell.active {
+            background: var(--plc-ok-bg);
+            border-color: var(--plc-ok);
+            box-shadow: none;
+        }
+        .io-cell.io-cell-empty { opacity: 0.35; }
+        .io-bit-cell.io-filtered-out { visibility: hidden; }
+        .io-led {
+            width: var(--io-led-size); height: var(--io-led-size);
+            border-radius: 1px; flex-shrink: 0;
+            background: var(--plc-border); border: 1px solid var(--plc-led-off);
+        }
+        .io-cell.active .io-led {
+            background: var(--plc-ok); border-color: var(--plc-ok);
+            box-shadow: 0 0 4px rgba(48, 209, 88, 0.55);
+        }
+        .io-addr {
+            font-family: var(--font-mono);
+            color: var(--plc-accent); white-space: nowrap; flex-shrink: 0;
+            font-size: var(--io-addr-size); font-weight: 600;
+            background: var(--plc-addr-bg);
+            border-radius: 2px; padding: 0 3px;
+        }
+        .io-desc {
+            color: var(--plc-text); overflow: hidden;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            white-space: normal;
+            text-overflow: ellipsis;
+            word-break: break-word;
+            min-width: 0; flex: 1 1 auto; font-size: var(--io-font-size);
+            line-height: 1.2;
+        }
+        /* 单 PLC 全宽 Tab：描述尽量完整显示 */
+        .io-plc-board .io-desc {
+            -webkit-line-clamp: 3;
+            line-clamp: 3;
+        }
+        .io-cell.io-cell-empty .io-desc { color: var(--plc-led-off); }
+        .io-desc.io-desc-fallback { color: var(--plc-muted); font-style: italic; }
+        .io-cell.active .io-desc { color: var(--plc-text); font-weight: 500; }
+        .io-groups { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+        .alarm-summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            padding: 4px 0 6px;
+            margin-bottom: 4px;
+        }
+        .alarm-summary-active {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .alarm-summary-active .label,
+        .alarm-summary-recent .label {
+            font-size: 12px;
+            color: var(--plc-muted);
+        }
+        .alarm-summary-active .value {
+            font-size: 1.35rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .alarm-summary-counts {
+            font-size: var(--io-font-size);
+            color: var(--plc-muted);
+            white-space: nowrap;
+        }
+        .alarm-summary-recent {
+            flex: 1 1 160px;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: var(--io-font-size);
+            color: var(--plc-text);
+        }
+        .alarm-summary .form-control-sm { width: 180px; flex: 0 1 180px; }
+        #alarm-panel .raw-bits { margin: 0 0 4px; }
+        .alarm-groups {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr);
+            grid-auto-rows: minmax(0, 1fr);
+            gap: 6px;
+            align-items: stretch;
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+        .alarm-groups .io-group {
+            flex: none;
+            min-width: 0;
+            min-height: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            width: auto;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            overflow: hidden;
+            background: transparent;
+        }
+        .alarm-groups .io-group-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .alarm-groups .io-group-header .tab-count { margin-left: auto; }
+        .alarm-list {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 4px;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+        }
+        .alarm-list .io-cell,
+        .alarm-cell {
+            flex-direction: row;
+            align-items: center;
+            justify-content: flex-start;
+            min-height: var(--alarm-row-min);
+            padding: 1px var(--io-cell-pad-x);
+        }
+        .alarm-list .io-desc {
+            display: block;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            word-break: normal;
+            -webkit-line-clamp: unset;
+            line-clamp: unset;
+        }
+        @media (max-width: 1200px) {
+            .alarm-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 760px) {
+            .alarm-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        .alarm-cell.active {
+            background: var(--plc-err-bg);
+            border-color: var(--plc-err);
+            box-shadow: none;
+        }
+        .alarm-cell.active .io-led {
+            background: var(--plc-err); border-color: var(--plc-err);
+            box-shadow: 0 0 6px rgba(255, 69, 58, 0.45);
+        }
+        .alarm-cell.active .io-desc { color: var(--plc-err); }
+        .group-count {
+            float: right; font-size: var(--io-font-size);
+            font-weight: normal; color: var(--plc-muted);
+        }
+        .group-count.has-active { color: var(--plc-err); font-weight: 600; }
+        .alarm-empty {
+            padding: 8px; text-align: center;
+            font-size: var(--io-font-size); color: var(--plc-muted);
+        }
+        .raw-bits {
+            font-family: var(--font-mono);
+            font-size: clamp(10px, 1.1vh, 12px);
+            color: var(--plc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            margin-top: 4px;
+            padding: 4px 0;
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft, var(--plc-border));
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+        .io-group {
+            flex: 1; min-width: 220px; background: transparent;
+            border: 0; border-top: 1px solid var(--dbg-border-soft, var(--plc-border)); border-radius: 0; overflow: hidden;
+        }
+        .alarm-groups .io-group {
+            min-width: 0;
+        }
+        .io-group-header {
+            background: var(--plc-panel); border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            padding: 5px 8px; font-weight: 600; color: var(--dbg-text-strong, var(--plc-text));
+            font-size: var(--io-board-header-size);
+            flex-shrink: 0;
+        }
+        #alarm-panel .stat-card {
+            padding: 10px 14px; min-height: 72px;
+        }
+        #alarm-panel .stat-card .label {
+            font-size: var(--io-board-header-size);
+        }
+        #alarm-panel .stat-card .value {
+            font-size: clamp(1rem, 0.6vw + 0.85rem, 1.35rem);
+        }
+        #alarm-panel .stat-card .sub {
+            font-size: var(--io-font-size);
+        }
+        #alarm-panel .toolbar-row .form-control-sm {
+            font-size: var(--io-font-size);
+        }
+        .recent-banner {
+            background: var(--plc-warn-bg); border: 1px solid var(--plc-warn-border);
+            border-radius: 6px; padding: 10px 14px; margin-bottom: 16px;
+        }
+        .mono { font-family: var(--font-mono); }
+        .refresh-time { font-size: var(--io-board-header-size); color: var(--plc-muted); }
+        .auto-refresh-active,
+        .btn-secondary.auto-refresh-active {
+            background-color: var(--plc-ok) !important;
+            border-color: var(--plc-ok) !important;
+            color: #fff !important;
+        }
+        html[data-debug-theme="dark"] .auto-refresh-active,
+        html[data-debug-theme="dark"] .btn-secondary.auto-refresh-active,
+        html.plc-theme-spx .auto-refresh-active,
+        html.plc-theme-spx .btn-secondary.auto-refresh-active {
+            background-color: var(--dbg-ok, #3DDC97) !important;
+            border-color: var(--dbg-ok, #3DDC97) !important;
+            color: #0B0E12 !important;
+        }
+        .toolbar-row input, .toolbar-row select,
+        .toolbar-row .form-control, .toolbar-row .form-select {
+            background-color: var(--plc-input) !important;
+            color: var(--plc-text) !important;
+            border: 1px solid var(--plc-border) !important;
+        }
+
+        .form-control::placeholder {
+            color: var(--plc-muted);
+        }
+
+        .form-control:focus,
+        .form-select:focus,
+        .form-check-input:focus {
+            border-color: var(--plc-accent) !important;
+            box-shadow: 0 0 0 0.2rem var(--bfs-focus-ring, rgba(10, 132, 255, 0.28)) !important;
+        }
+
+        .form-check-input:checked {
+            background-color: var(--plc-accent);
+            border-color: var(--plc-accent);
+        }
+
+        h1,
+        .stat-card .value,
+        .form-check-label,
+        .toolbar-row label,
+        .io-desc,
+        .io-board-header,
+        .io-group-header,
+        .recent-banner,
+        .recent-banner strong {
+            color: var(--plc-text);
+        }
+
+        .stat-card .label,
+        .stat-card .sub,
+        .io-col-header,
+        .refresh-time,
+        .group-count,
+        .alarm-empty,
+        .raw-bits,
+        .io-desc.io-desc-fallback {
+            color: var(--plc-muted);
+        }
+
+        #statusTabs.nav-tabs {
+            border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+            gap: 4px;
+        }
+
+        html[data-bfs-theme] #statusTabs .nav-link {
+            min-height: 36px;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            padding: 6px 14px;
+            color: var(--plc-muted);
+            background-color: transparent;
+        }
+
+        html[data-bfs-theme] #statusTabs .nav-link:hover {
+            color: var(--plc-text);
+            background-color: transparent;
+        }
+
+        html[data-bfs-theme] #statusTabs .nav-link.active {
+            color: var(--dbg-text-strong, var(--plc-text));
+            background-color: transparent;
+            border-bottom-color: var(--plc-accent);
+            font-weight: 700;
+        }
+
+        html[data-bfs-theme] .plc-page .btn-primary {
+            color: var(--plc-accent-text);
+            background-color: var(--plc-accent);
+            border-color: var(--plc-accent);
+        }
+
+        html[data-bfs-theme] .plc-page .btn-primary:hover,
+        html[data-bfs-theme] .plc-page .btn-primary:focus {
+            color: var(--plc-accent-text);
+            background-color: var(--plc-accent-hover);
+            border-color: var(--plc-accent-hover);
+        }
+
+        html[data-bfs-theme] .plc-page .btn-secondary:not(.auto-refresh-active) {
+            color: var(--plc-text);
+            background-color: transparent;
+            border-color: var(--plc-border);
+        }
+
+        html[data-bfs-theme] .plc-page .btn-secondary:not(.auto-refresh-active):hover,
+        html[data-bfs-theme] .plc-page .btn-secondary:not(.auto-refresh-active):focus {
+            color: var(--dbg-text-strong, var(--plc-text));
+            background-color: var(--dbg-hover, var(--plc-header));
+            border-color: var(--plc-border);
+        }
+
+        html[data-bfs-theme] .stat-card .value.text-danger,
+        html[data-bfs-theme] .plc-page .text-danger {
+            color: var(--plc-err);
+        }
+
+        @media (max-height: 760px) {
+            #alarm-panel .stat-card {
+                padding: 6px 10px; min-height: 48px;
+            }
+            #alarm-panel .alarm-panel-top .row.g-3 {
+                margin-bottom: 0.25rem;
+            }
+        }
+
+        html[data-bfs-theme] #io-sub-tabs .nav-link,
+        html[data-bfs-theme] #alarm-sub-tabs .nav-link {
+            color: var(--plc-muted);
+            background-color: transparent;
+            border: 0;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+        }
+        html[data-bfs-theme] #io-sub-tabs .nav-link:hover,
+        html[data-bfs-theme] #alarm-sub-tabs .nav-link:hover {
+            color: var(--plc-text);
+        }
+        html[data-bfs-theme] #io-sub-tabs .nav-link.active,
+        html[data-bfs-theme] #alarm-sub-tabs .nav-link.active {
+            color: var(--dbg-text-strong, var(--plc-text));
+            background-color: transparent;
+            border: 0;
+            border-bottom: 2px solid var(--plc-accent);
+            font-weight: 700;
+        }
+    </style>
+    </head>
+    <body>
+        <div id="debug-navbar" data-debug-active-page="plcstatus"></div>
+
+        <div class="container-fluid plc-page">
+            <h1 class="plc-page-title">PLC 状态监控</h1>
+
+            <div class="toolbar-row main-toolbar d-flex flex-wrap align-items-center gap-2 mb-2 py-2">
+                <button type="button" class="btn btn-sm btn-primary" id="btnRefresh">立即刷新</button>
+                <button type="button" class="btn btn-sm btn-secondary" id="btnAutoRefresh">自动刷新</button>
+                <div class="d-flex align-items-center gap-2">
+                    <label class="mb-0 text-nowrap">间隔:</label>
+                    <select id="refreshInterval" class="form-select form-select-sm" style="width: 100px;">
+                        <option value="500">0.5 秒</option>
+                        <option value="1000" selected>1 秒</option>
+                        <option value="2000">2 秒</option>
+                        <option value="5000">5 秒</option>
+                    </select>
+                </div>
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="ioActiveOnly">
+                    <label class="form-check-label" for="ioActiveOnly">IO 仅显示激活</label>
+                </div>
+                <span class="refresh-time ms-auto">更新: <span id="lastUpdate">--</span></span>
+            </div>
+
+            <ul class="nav nav-tabs" id="statusTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="io-tab" data-bs-toggle="tab" data-bs-target="#io-panel"
+                        type="button" role="tab">IO 状态</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="alarm-tab" data-bs-toggle="tab" data-bs-target="#alarm-panel"
+                        type="button" role="tab">报警状态</button>
+                </li>
+            </ul>
+
+            <div class="tab-content">
+                <div class="tab-pane fade show active tab-content-panel" id="io-panel" role="tabpanel">
+                    <div class="io-board">
+                        <ul class="nav nav-tabs sub-tabs" id="io-sub-tabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="io-plc1-tab" data-bs-toggle="tab"
+                                    data-bs-target="#io-plc1-pane" type="button" role="tab">1PLC</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="io-plc2-tab" data-bs-toggle="tab"
+                                    data-bs-target="#io-plc2-pane" type="button" role="tab">2PLC</button>
+                            </li>
+                        </ul>
+                        <div class="tab-content sub-tab-content" id="io-sub-content">
+                            <div class="tab-pane fade show active" id="io-plc1-pane" role="tabpanel">
+                                <div class="io-plc-board plc1-board">
+                                    <div class="io-board-header">1PLC</div>
+                                    <div class="io-col-headers io-col-headers-plc1" id="plc1ColHeaders"></div>
+                                    <div class="io-grid io-grid-plc1" id="plc1Grid">
+                                        <div class="alarm-empty">加载 plcregisters.json ...</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="tab-pane fade" id="io-plc2-pane" role="tabpanel">
+                                <div class="io-plc-board plc2-board">
+                                    <div class="io-board-header">2PLC</div>
+                                    <div class="io-col-headers io-col-headers-plc2" id="plc2ColHeaders"></div>
+                                    <div class="io-grid io-grid-plc2" id="plc2Grid">
+                                        <div class="alarm-empty">加载 plcregisters.json ...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="raw-bits" id="ioRawSummary">寄存器值: --</div>
+                </div>
+
+                <div class="tab-pane fade tab-content-panel" id="alarm-panel" role="tabpanel">
+                    <div class="alarm-panel-top">
+                        <div class="alarm-summary">
+                            <div class="alarm-summary-active">
+                                <span class="label">激活</span>
+                                <span class="value text-danger" id="statActive">--</span>
+                            </div>
+                            <span class="alarm-summary-counts" id="statCounts">--</span>
+                            <div class="alarm-summary-recent" title="状态栏轮播">
+                                <span class="label">最近</span>
+                                <span id="recentAlarm">--</span>
+                            </div>
+                            <input type="text" id="filterKeyword" class="form-control form-control-sm"
+                                placeholder="关键字 V地址 / 描述">
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" id="filterActiveOnly">
+                                <label class="form-check-label" for="filterActiveOnly">仅激活</label>
+                            </div>
+                            <span class="refresh-time">
+                                <span id="rowCount">0</span> / <span id="totalCount">0</span>
+                            </span>
+                        </div>
+                        <div class="raw-bits" id="statHex">VW6: --   VW8: --   VW10: --   VW16: --</div>
+                    </div>
+
+                    <div class="alarm-groups">
+                        <div class="io-group">
+                            <div class="io-group-header">
+                                <span id="alarmHeaderVw6" title="VW6 报警">VW6</span>
+                                <span class="tab-count" id="countVw6Alarm">0/0</span>
+                            </div>
+                            <div class="alarm-list" id="alarmColVw6"></div>
+                        </div>
+                        <div class="io-group">
+                            <div class="io-group-header">
+                                <span id="alarmHeaderLabel" title="贴标故障">贴标</span>
+                                <span class="tab-count" id="countLabelAlarm">0/0</span>
+                            </div>
+                            <div class="alarm-list" id="alarmColLabel"></div>
+                        </div>
+                        <div class="io-group">
+                            <div class="io-group-header">
+                                <span id="alarmHeaderMotor" title="电机状态">电机</span>
+                                <span class="tab-count" id="countMotorAlarm">0/0</span>
+                            </div>
+                            <div class="alarm-list" id="alarmColMotor"></div>
+                        </div>
+                        <div class="io-group">
+                            <div class="io-group-header">
+                                <span id="alarmHeaderPlc" title="设备报警">设备</span>
+                                <span class="tab-count" id="countPlcAlarm">0/0</span>
+                            </div>
+                            <div class="alarm-list" id="alarmColPlc"></div>
+                        </div>
+                        <div class="io-group">
+                            <div class="io-group-header">
+                                <span id="alarmHeaderApi" title="系统报警">系统</span>
+                                <span class="tab-count" id="countApiAlarm">0/0</span>
+                            </div>
+                            <div class="alarm-list" id="alarmColApi"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script src="../js/debug-navbar.js"></script>
+        <script src="../js/newplcstatus.js?v=11"></script>
+        <script>
+    (function () {
+        'use strict';
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbarFromPath();
+        });
+
+        var PS = window.PLC_STATUS || {};
+        var ioLayout = { plc1: [], plc2: [] };
+        var alarmLayout = {};
+        var ioConfigPath = '';
+
+        var autoRefreshTimer = null;
+        var autoRefreshOn = true;
+        var allAlarmRows = [];
+        var allApiAlarmRows = [];
+        var lastRegisterValues = {};
+
+        function $(id) { return document.getElementById(id); }
+
+        function escapeHtml(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatTime() {
+            return new Date().toLocaleTimeString();
+        }
+
+        var ALARM_GROUPS = [
+            { key: 'vw6', containerId: 'alarmColVw6', countId: 'countVw6Alarm', headerId: 'alarmHeaderVw6' },
+            { key: 'label', containerId: 'alarmColLabel', countId: 'countLabelAlarm', headerId: 'alarmHeaderLabel' },
+            { key: 'motor', containerId: 'alarmColMotor', countId: 'countMotorAlarm', headerId: 'alarmHeaderMotor' },
+            { key: 'plc', containerId: 'alarmColPlc', countId: 'countPlcAlarm', headerId: 'alarmHeaderPlc' },
+            { key: 'api', containerId: 'alarmColApi', countId: 'countApiAlarm', headerId: 'alarmHeaderApi' }
+        ];
+
+        function sortAlarmRows(rows) {
+            return rows.slice().sort(function (a, b) {
+                if (a.active !== b.active) return a.active ? -1 : 1;
+                if (a.source === 'api' || b.source === 'api') return a.key.localeCompare(b.key);
+                if (a.regAddress !== b.regAddress) {
+                    return parseInt(a.regAddress, 10) - parseInt(b.regAddress, 10);
+                }
+                return b.bit - a.bit;
+            });
+        }
+
+        function renderAlarmCell(row) {
+            var title = [row.key, row.label || row.msg, row.hint || row.globalvar]
+                .filter(function (part) { return part; })
+                .join(' — ');
+            var customMark = row.custom ? ' (自定义)' : '';
+            return (
+                '<div class="io-cell alarm-cell' + (row.active ? ' active' : '') + '" title="' + escapeHtml(title) + '">' +
+                '<span class="io-led"></span>' +
+                '<span class="io-addr">' + escapeHtml(row.key) + '</span>' +
+                '<span class="io-desc">' + escapeHtml((row.label || row.msg || '') + customMark) + '</span>' +
+                '</div>'
+            );
+        }
+
+        function renderAlarmColumns(filtered) {
+            var buckets = { vw6: [], plc: [], label: [], motor: [], api: [] };
+            filtered.forEach(function (row) {
+                if (buckets[row.groupKey]) buckets[row.groupKey].push(row);
+            });
+
+            ALARM_GROUPS.forEach(function (group) {
+                var layoutGroup = alarmLayout[group.key] || {};
+                var headerEl = $(group.headerId);
+                // Tab 标题保持短名；完整寄存器名放 title
+                if (headerEl) {
+                    var fullTitle = group.key === 'api'
+                        ? '系统报警'
+                        : (layoutGroup.regName || layoutGroup.title || headerEl.textContent);
+                    headerEl.setAttribute('title', fullTitle);
+                }
+
+                var allItems = allAlarmRows.filter(function (r) { return r.groupKey === group.key; });
+                var items = sortAlarmRows(buckets[group.key] || []);
+                var container = $(group.containerId);
+                if (!container) return;
+                var activeCount = allItems.filter(function (r) { return r.active; }).length;
+                var totalBits = group.key === 'api'
+                    ? allApiAlarmRows.length
+                    : ((layoutGroup.bits || []).length || allItems.length);
+                var countEl = $(group.countId);
+                if (countEl) {
+                    countEl.textContent = activeCount + '/' + totalBits;
+                    countEl.classList.toggle('has-active', activeCount > 0);
+                }
+
+                if (group.key !== 'api' && (!layoutGroup.bits || layoutGroup.bits.length === 0)) {
+                    var vwHint = layoutGroup.vw != null ? ('VW' + layoutGroup.vw) : '';
+                    container.innerHTML = '<div class="alarm-empty">plcregisters.json 中未找到 ' +
+                        escapeHtml(vwHint || layoutGroup.address || group.key) + ' 位定义</div>';
+                    return;
+                }
+                if (group.key === 'api' && allApiAlarmRows.length === 0) {
+                    container.innerHTML = '<div class="alarm-empty">alarm/list 无数据</div>';
+                    return;
+                }
+                if (items.length === 0) {
+                    container.innerHTML = '<div class="alarm-empty">无匹配项</div>';
+                    return;
+                }
+                container.innerHTML = items.map(renderAlarmCell).join('');
+            });
+        }
+
+        function applyAlarmFilter() {
+            var kwEl = $('filterKeyword');
+            var aoEl = $('filterActiveOnly');
+            var keyword = kwEl ? (kwEl.value || '').trim().toLowerCase() : '';
+            var activeOnly = !!(aoEl && aoEl.checked);
+
+            var totalEl = $('totalCount');
+            if (totalEl) totalEl.textContent = allAlarmRows.length;
+
+            var filtered = allAlarmRows.filter(function (r) {
+                if (activeOnly && !r.active) return false;
+                if (!keyword) return true;
+                var hay = (r.key + ' ' + r.label + ' ' + r.msg + ' ' + r.hint + ' ' + r.globalvar + ' ' + r.type).toLowerCase();
+                return hay.indexOf(keyword) !== -1;
+            });
+
+            var rowEl = $('rowCount');
+            if (rowEl) rowEl.textContent = filtered.length;
+            renderAlarmColumns(filtered);
+        }
+
+        function renderIoBitCell(bit) {
+            var label = bit.label || '';
+            var title = bit.ioAddr + (label ? (' — ' + label) : '');
+            var emptyClass = bit.empty ? ' io-cell-empty' : '';
+            var dataAttrs = bit.empty
+                ? ''
+                : ' data-reg="' + escapeHtml(bit.regAddress) + '" data-bit="' + bit.bit + '"';
+            var descHtml = label
+                ? ('<span class="io-desc">' + escapeHtml(label) + '</span>')
+                : (bit.empty ? '' : ('<span class="io-desc io-desc-fallback">' + escapeHtml(bit.ioAddr) + '</span>'));
+            return (
+                '<div class="io-cell io-bit-cell' + emptyClass + '"' + dataAttrs +
+                ' title="' + escapeHtml(title) + '">' +
+                '<span class="io-led"></span>' +
+                '<span class="io-addr">' + escapeHtml(bit.ioAddr) + '</span>' +
+                descHtml +
+                '</div>'
+            );
+        }
+
+        function renderIoColumnHeaders(headerId, plcIndex) {
+            var el = $(headerId);
+            if (!el) return;
+            var headers = (typeof PS.buildIoColumnHeaders === 'function')
+                ? PS.buildIoColumnHeaders(plcIndex)
+                : [];
+            el.innerHTML = headers.map(function (h) {
+                return '<div class="io-col-header">' + escapeHtml(h) + '</div>';
+            }).join('');
+        }
+
+        function renderIoGrid(gridId, plcIndex, registerGroups) {
+            var grid = $(gridId);
+            if (!registerGroups || registerGroups.length === 0) {
+                grid.innerHTML = '<div class="alarm-empty">plcregisters.json 中未找到 IO 寄存器 (VW150–162)</div>';
+                return;
+            }
+            var cells = (typeof PS.buildCompactGridCells === 'function')
+                ? PS.buildCompactGridCells(plcIndex, registerGroups)
+                : [];
+            if (cells.length === 0) {
+                grid.innerHTML = '<div class="alarm-empty">无 IO 位定义</div>';
+                return;
+            }
+            grid.innerHTML = cells.map(renderIoBitCell).join('');
+        }
+
+        function renderIoPanels() {
+            renderIoColumnHeaders('plc1ColHeaders', 1);
+            renderIoColumnHeaders('plc2ColHeaders', 2);
+            renderIoGrid('plc1Grid', 1, ioLayout.plc1);
+            renderIoGrid('plc2Grid', 2, ioLayout.plc2);
+        }
+
+        function getBitValueSafe(regs, regAddress, bitNum) {
+            if (typeof PS.getBitValue === 'function') return PS.getBitValue(regs, regAddress, bitNum);
+            var v = regs[parseInt(regAddress, 16)];
+            if (v == null || isNaN(v)) return false;
+            return ((Number(v) >> bitNum) & 1) === 1;
+        }
+
+        function updateIoBitValues(regs) {
+            lastRegisterValues = regs || {};
+            var ao = $('ioActiveOnly');
+            var activeOnly = !!(ao && ao.checked);
+            document.querySelectorAll('.io-bit-cell').forEach(function (cell) {
+                if (!cell.dataset.reg) {
+                    cell.classList.toggle('io-filtered-out', activeOnly);
+                    return;
+                }
+                var on = getBitValueSafe(regs, cell.dataset.reg, parseInt(cell.dataset.bit, 10));
+                cell.classList.toggle('active', on);
+                cell.classList.toggle('io-filtered-out', activeOnly && !on);
+            });
+            updateIoRawSummary(regs);
+        }
+
+        function formatRegisterBinarySafe(value) {
+            if (typeof PS.formatRegisterBinary === 'function') {
+                return PS.formatRegisterBinary(value, 16);
+            }
+            if (value == null || isNaN(value)) return '-';
+            return (Number(value) & 0xFFFF).toString(2).padStart(16, '0');
+        }
+
+        function updateIoRawSummary(regs) {
+            var parts = [];
+            ['plc1', 'plc2'].forEach(function (plcKey) {
+                (ioLayout[plcKey] || []).forEach(function (reg) {
+                    var v = typeof PS.getRegisterValue === 'function'
+                        ? PS.getRegisterValue(regs, reg)
+                        : regs[parseInt(reg.address, 16)];
+                    var label = reg.vw != null ? ('VW' + reg.vw) : reg.address;
+                    parts.push(label + '=' + formatRegisterBinarySafe(v));
+                });
+            });
+            var hint = ioConfigPath ? ' [' + ioConfigPath.split(/[/\\]/).pop() + ']' : '';
+            $('ioRawSummary').textContent = '寄存器值: ' + (parts.length ? parts.join('  ') : '--') + hint;
+        }
+
+        function loadRegisterConfigPayload() {
+            if (typeof window.ensureRegisterDefinitionsLoaded === 'function') {
+                return window.ensureRegisterDefinitionsLoaded().then(function () {
+                    return {
+                        registers: window.registerDefinitions || [],
+                        path: window.plcRegistersConfigPath || ''
+                    };
+                });
+            }
+            if (typeof PS.loadRegisterDefinitionsFromServer === 'function') {
+                return PS.loadRegisterDefinitionsFromServer();
+            }
+            return fetch('/api/v0/plc/registers/config').then(function (resp) {
+                return resp.json().then(function (data) {
+                    if (!resp.ok || data.success === false) {
+                        throw new Error(data.error || data.message || 'Failed to load plcregisters.json');
+                    }
+                    var config = data.config || {};
+                    var registers = Array.isArray(config) ? config : (config.registers || []);
+                    return { registers: registers, path: data.path || '' };
+                });
+            });
+        }
+
+        function loadLayoutFromConfig() {
+            return loadRegisterConfigPayload().then(function (payload) {
+                ioConfigPath = payload.path || '';
+                if (typeof PS.buildIoLayoutFromConfig !== 'function') {
+                    throw new Error('newplcstatus.js 未加载，请刷新页面或检查 /js/newplcstatus.js');
+                }
+                ioLayout = PS.buildIoLayoutFromConfig(payload.registers);
+                alarmLayout = typeof PS.buildAlarmLayoutFromConfig === 'function'
+                    ? PS.buildAlarmLayoutFromConfig(payload.registers)
+                    : {};
+                renderIoPanels();
+                updateIoBitValues(lastRegisterValues);
+                allAlarmRows = typeof PS.buildAlarmRowsFromLayout === 'function'
+                    ? PS.buildAlarmRowsFromLayout(alarmLayout, lastRegisterValues)
+                    : [];
+                allApiAlarmRows = [];
+                allAlarmRows = allAlarmRows.concat(allApiAlarmRows);
+                applyAlarmFilter();
+                return { ioLayout: ioLayout, alarmLayout: alarmLayout };
+            });
+        }
+
+        function getDecimalRegisterValueSafe(regs, address) {
+            if (typeof PS.getDecimalRegisterValue === 'function') {
+                return PS.getDecimalRegisterValue(regs, address);
+            }
+            return regs[String(address)];
+        }
+
+        function buildAlarmRowsSafe(regs, alarmData) {
+            var registerRows = typeof PS.buildAlarmRowsFromLayout === 'function'
+                ? sortAlarmRows(PS.buildAlarmRowsFromLayout(alarmLayout, regs))
+                : [];
+            allApiAlarmRows = typeof PS.buildAlarmListRows === 'function'
+                ? PS.buildAlarmListRows(
+                    alarmData && alarmData.list,
+                    alarmData && alarmData.activeObj,
+                    alarmLayout
+                )
+                : [];
+            return registerRows.concat(allApiAlarmRows);
+        }
+
+        function updateAlarmStats(regs, rows, status, alarmData) {
+            // 嵌入弹窗隐藏 alarm-panel-top 时仍保留节点，写值做空判断
+            var registerRows = rows.filter(function (r) { return r.source === 'register'; });
+            var apiRows = rows.filter(function (r) { return r.source === 'api'; });
+            var activeCount = rows.filter(function (r) { return r.active; }).length;
+            var groupActive = { vw6: 0, plc: 0, label: 0, motor: 0 };
+            registerRows.forEach(function (r) {
+                if (r.active && groupActive[r.groupKey] != null) groupActive[r.groupKey]++;
+            });
+
+            var sa = $('statActive');
+            if (sa) sa.textContent = activeCount;
+            var sc = $('statCounts');
+            if (sc) {
+                sc.textContent =
+                    'VW6 ' + groupActive.vw6 +
+                    ' · 贴标 ' + groupActive.label +
+                    ' · 电机 ' + groupActive.motor +
+                    ' · 设备 ' + groupActive.plc +
+                    ' · 系统 ' + apiRows.filter(function (r) { return r.active; }).length;
+            }
+
+            var binaryParts = (PS.ALARM_REGISTER_SPECS || []).map(function (spec) {
+                var group = alarmLayout[spec.groupKey] || {};
+                var v = group.address
+                    ? getDecimalRegisterValueSafe(regs, group.address)
+                    : null;
+                return 'VW' + spec.vw + ': ' + formatRegisterBinarySafe(v);
+            });
+            var sh = $('statHex');
+            if (sh) sh.textContent = binaryParts.join('   ');
+            var ra = $('recentAlarm');
+            if (ra) {
+                ra.textContent = (status && status.alarminfo)
+                    ? status.alarminfo
+                    : ((alarmData && alarmData.status && alarmData.status.alarminfo) || '(无)');
+            }
+        }
+
+        function fetchAlarmDataSafe() {
+            if (typeof PS.fetchAlarmData === 'function') return PS.fetchAlarmData();
+            return Promise.all([
+                fetch('/api/v0/plc/alarm/list'),
+                fetch('/api/v0/plc/alarm'),
+                fetch('/api/v0/realtime/realstatus')
+            ]).then(function (responses) {
+                return Promise.all(responses.map(function (r) { return r.json(); })).then(function (jsons) {
+                    return {
+                        list: responses[0].ok ? jsons[0] : [],
+                        activeObj: responses[1].ok ? jsons[1] : {},
+                        status: responses[2].ok ? jsons[2] : {}
+                    };
+                });
+            });
+        }
+
+        function fetchRegisterValuesSafe() {
+            if (typeof PS.fetchRegisterValues === 'function') return PS.fetchRegisterValues();
+            return fetch('/api/v0/plc/regs').then(function (resp) {
+                if (!resp.ok) throw new Error('regs HTTP ' + resp.status);
+                return resp.json();
+            });
+        }
+
+        function refreshAll() {
+            return Promise.all([
+                fetchRegisterValuesSafe(),
+                fetchAlarmDataSafe()
+            ]).then(function (results) {
+                var regs = results[0];
+                var alarmData = results[1];
+
+                updateIoBitValues(regs);
+                allAlarmRows = buildAlarmRowsSafe(regs, alarmData);
+                updateAlarmStats(regs, allAlarmRows, alarmData.status, alarmData);
+                applyAlarmFilter();
+                var lu = $('lastUpdate');
+                if (lu) lu.textContent = formatTime();
+            }).catch(function (err) {
+                console.error('refreshAll:', err);
+                showAlarmLoadError(err.message);
+            });
+        }
+
+        function startAutoRefresh() {
+            if (autoRefreshTimer) {
+                clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+            if (!autoRefreshOn) return;
+            var ri = $('refreshInterval');
+            var ms = (ri && parseInt(ri.value, 10)) || 1000;
+            autoRefreshTimer = setInterval(refreshAll, ms);
+        }
+
+        function updateAutoRefreshBtn() {
+            var btn = $('btnAutoRefresh');
+            if (!btn) return;
+            btn.textContent = autoRefreshOn ? '停止自动刷新' : '开始自动刷新';
+            btn.classList.toggle('auto-refresh-active', autoRefreshOn);
+        }
+
+        function showAlarmLoadError(message) {
+            ALARM_GROUPS.forEach(function (group) {
+                $(group.containerId).innerHTML =
+                    '<div class="alarm-empty text-danger">加载失败: ' + escapeHtml(message) + '</div>';
+            });
+        }
+
+        function on(id, evt, fn) {
+            var el = $(id);
+            if (el) el.addEventListener(evt, fn);
+        }
+        on('btnRefresh', 'click', refreshAll);
+        on('btnAutoRefresh', 'click', function () {
+            autoRefreshOn = !autoRefreshOn;
+            updateAutoRefreshBtn();
+            startAutoRefresh();
+        });
+        on('refreshInterval', 'change', startAutoRefresh);
+        on('ioActiveOnly', 'change', function () {
+            updateIoBitValues(lastRegisterValues);
+        });
+        on('filterKeyword', 'input', applyAlarmFilter);
+        on('filterActiveOnly', 'change', applyAlarmFilter);
+
+        loadLayoutFromConfig()
+            .then(refreshAll)
+            .catch(function (err) {
+                console.error('loadLayoutFromConfig:', err);
+                $('plc1Grid').innerHTML =
+                    '<div class="alarm-empty text-danger">配置加载失败: ' + escapeHtml(err.message) + '</div>';
+                $('plc2Grid').innerHTML = '';
+                showAlarmLoadError(err.message);
+            });
+
+        updateAutoRefreshBtn();
+        startAutoRefresh();
+    })();
+    </script>
+    </body>
+</html>

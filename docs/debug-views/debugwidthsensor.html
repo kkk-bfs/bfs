@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>幅宽传感器调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .toggle-btn {
+            min-height: 34px;
+            min-width: 72px;
+        }
+        .toggle-btn[data-enabled="1"] {
+            background: var(--dbg-ok-bg);
+            border-color: var(--dbg-ok);
+            color: var(--dbg-ok);
+        }
+        .toggle-btn[data-enabled="0"] {
+            background: transparent;
+            border-color: var(--dbg-border-soft);
+            color: var(--dbg-muted);
+        }
+        .info-panel {
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.55;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar" data-debug-active-page="debugwidthsensor"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">幅宽传感器调试</h1>
+                        <span class="ds-conn-state" id="dsConnState">未加载</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name">PLC 幅宽 / 左右传感器</span>
+                        <span class="ds-dev-sub" id="ws-live-source">—</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" onclick="refreshLiveValues(true)">测试 PLC</button>
+                        <button type="button" class="ds-btn compact" onclick="refreshCalibInfo()">刷标定</button>
+                        <a class="ds-btn compact" href="/views/newhelp#feature-width-sensor-calibration" target="_blank">帮助</a>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary" title="GET /api/v0/realtime/plc/status">读取实时 PLC 状态，用来确认是否连上。</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="switch">开关</button>
+                            <button type="button" data-ds-group="calib">标定</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="switch" data-dbkey="IsEnableWidthDetectorEdge" data-desc="1：用左右传感器读数换算图像布边，成功不再估边（偏移为 0 也可跑）。">
+                                        <td class="k">传感器跟边</td>
+                                        <td><button type="button" id="ws-toggle-widthdetector" class="ds-btn compact toggle-btn" onclick="toggleBool('ws-toggle-widthdetector','IsEnableWidthDetectorEdge','幅宽检测器边缘检测')">…</button></td>
+                                    </tr>
+                                    <tr data-ds-kv="switch" data-dbkey="IsEnableImageWidth" data-desc="FabricWidth 来源：1=左右布边像素差×X分辨率/10；0=抄 PLC 0x46 PLCFabricWidth（默认 0）。">
+                                        <td class="k">视觉幅宽源</td>
+                                        <td><button type="button" id="ws-toggle-imagewidth" class="ds-btn compact toggle-btn" onclick="toggleBool('ws-toggle-imagewidth','IsEnableImageWidth','视觉幅宽检测')">…</button></td>
+                                    </tr>
+                                    <tr data-ds-kv="switch" data-dbkey="IsEnableClothWidthAutoSave" data-desc="每米自动保存幅宽（未设置按开启）：1 时在线/恒天每 10 条、其它每条存共享数据。">
+                                        <td class="k">每米存幅宽</td>
+                                        <td><button type="button" id="ws-toggle-autosave" class="ds-btn compact toggle-btn" onclick="toggleBool('ws-toggle-autosave','IsEnableClothWidthAutoSave','是否启用每米幅宽自动保存')">…</button></td>
+                                    </tr>
+                                    <tr data-ds-kv="switch" data-dbkey="IsEnableWidthSampleStop" data-desc="前中后门幅采样停机（默认关）：打开后到目标比例米数自动停机蜂鸣。">
+                                        <td class="k">采样停机</td>
+                                        <td><button type="button" id="ws-toggle-samplestop" class="ds-btn compact toggle-btn" onclick="toggleBool('ws-toggle-samplestop','IsEnableWidthSampleStop','前中后门幅采样停机')">…</button></td>
+                                    </tr>
+                                    <tr data-ds-kv="switch" data-dbkey="WidthSampleRatios" data-desc="门幅采样停机位置占匹长百分比（默认 10,50,90，丢弃 1～99 以外的数）。">
+                                        <td class="k">采样位置 %</td>
+                                        <td><input type="text" id="ws-sample-ratios" value="10,50,90"></td>
+                                    </tr>
+                                    <tr data-ds-kv="switch" data-dbkey="WidthSampleStopToleranceMeters" data-desc="超过目标米数加上过点距离（m，默认 1）后本点不再停。">
+                                        <td class="k">过点距离 m</td>
+                                        <td><input type="number" id="ws-sample-tol" min="0" step="0.1" value="1"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="calib" data-dbkey="WidthDetectorLeftSensorOffset" data-desc="左传感器偏移（cm），标定时由 PLC 左读数原样写入。" hidden><td class="k">左传感器 cm</td><td><input id="ws-WidthDetectorLeftSensorOffset" type="number" step="0.01"></td></tr>
+                                    <tr data-ds-kv="calib" data-dbkey="WidthDetectorRightSensorOffset" data-desc="右传感器偏移（cm），标定时由 PLC 右读数原样写入。" hidden><td class="k">右传感器 cm</td><td><input id="ws-WidthDetectorRightSensorOffset" type="number" step="0.01"></td></tr>
+                                    <tr data-ds-kv="calib" data-dbkey="WidthDetectorLeftImageOffset" data-desc="左图像偏移（mm），标定时取缓存图卷积布边写入。" hidden><td class="k">左图像 mm</td><td><input id="ws-WidthDetectorLeftImageOffset" type="number" step="0.1"></td></tr>
+                                    <tr data-ds-kv="calib" data-dbkey="WidthDetectorRightImageOffset" data-desc="右图像偏移（mm），标定时取缓存图卷积布边写入。" hidden><td class="k">右图像 mm</td><td><input id="ws-WidthDetectorRightImageOffset" type="number" step="0.1"></td></tr>
+                                    <tr data-ds-kv="calib" data-dbkey="WidthDetectorDistance" data-desc="幅宽检测器到贴标机距离（mm），仅保存，运行时不读取。" hidden><td class="k">到贴标距离</td><td><input id="ws-WidthDetectorDistance" type="number" step="1"></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn compact" onclick="refreshLiveValues(true)">刷新读数</button>
+                    <button type="button" class="ds-btn primary compact" onclick="runCalib()">执行幅宽传感器标定</button>
+                    <button type="button" class="ds-btn compact" onclick="loadFollowSettings(); loadCalibParams();">重新加载参数</button>
+                    <button type="button" class="ds-btn compact" onclick="saveWidthSampleStop()">保存采样停机</button>
+                    <a class="ds-btn compact" href="/views/debugedgedetect">布边检测</a>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="live">实时读数</button>
+                        <button type="button" data-ds-tab="calib">偏移标定</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>传感器与布边路径</h3>
+                                <ul>
+                                    <li title="0x46 / 400071 / WidthSensorLeft / WidthSensorRight">PLC 幅宽在周期数据偏移 70。左右传感器紧挨在后面。换算时按厘米乘 10 变成毫米。左右都不大于 0 时，不用传感器边。</li>
+                                    <li title="debugedgedetect">视觉布边算法（双针孔、<code>DetectEdgeMode</code>、边距裁切、性能与离线测边）已独立至「检测 → 布边检测」页调试。</li>
+                                    <li title="IsEnableImageWidth / FabricWidth">图像幅宽开关只决定用像素差还是 PLC 幅宽，不改变传感器跟边。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>标定与采样停机规则</h3>
+                                <ul>
+                                    <li title="imgtemps / DetectEdgeMode / CameraPrecisionX">标定把当前左右传感器读数写成厘米偏移，并用最后一帧缓存图的布边写成图像偏移。横向分辨率小于 0.001 时按 0.142 计算。</li>
+                                    <li title="IsEnableWidthSampleStop / WidthSampleRatios">采样停机打开后，走布且匹长大于 0 时按比例点停机并蜂鸣。默认比例是 10、50、90。过了该点一段距离内不再重复停。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="live">
+                        <div class="ds-grid">
+                            <div class="ds-card"><div class="k">显示幅宽 FabricWidth</div><div class="v" id="ws-live-fabric">—</div></div>
+                            <div class="ds-card"><div class="k">PLC 幅宽 PLCFabricWidth</div><div class="v" id="ws-live-plc">—</div></div>
+                            <div class="ds-card"><div class="k">左传感器 WidthSensorLeft</div><div class="v" id="ws-live-left">—</div></div>
+                            <div class="ds-card"><div class="k">右传感器 WidthSensorRight</div><div class="v" id="ws-live-right">—</div></div>
+                        </div>
+                        <p class="ds-hint" id="ws-live-hint">尚未读取</p>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="calib" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">当前标定信息</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn compact" onclick="refreshCalibInfo()">刷新标定信息</button>
+                                    <button type="button" class="ds-btn primary compact" onclick="runCalib()">执行标定</button>
+                                </div>
+                            </div>
+                            <div id="ws-calib-info" class="info-panel">加载中…</div>
+                            <p class="ds-msg" id="ws-calib-action-msg"></p>
+                            <p class="ds-hint" title="GET /api/v0/debug/calib/widthsensor/info · GET /api/v0/debug/calib/widthsensor/docalib">刷新读数只查询。执行标定会写入当前偏移。</p>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <select id="wsPoll" aria-label="轮询"><option value="0">暂停</option><option value="1500" selected>1.5s</option><option value="3000">3s</option></select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        var shell = null;
+
+        function getAdvancedSettings(key) {
+            return DebugShell.getAdv(key).catch(function () { return null; });
+        }
+
+        function updateAdvancedSettings(key, val, remark) {
+            return DebugShell.setAdv(key, val, remark).catch(function () { return null; });
+        }
+
+        function setMsg(elId, text, ok) {
+            var el = document.getElementById(elId);
+            if (el) {
+                el.textContent = text || '';
+                el.className = 'ds-msg' + (text ? (ok ? ' ok' : ' err') : '');
+            }
+            if (text && shell) shell.log(text, ok ? 'ok' : 'err');
+        }
+
+        function applyToggleBtn(btn, enabled) {
+            if (!btn) return;
+            btn.textContent = enabled ? '已启用' : '未启用';
+            btn.dataset.enabled = enabled ? '1' : '0';
+        }
+
+        function boolFromKeyValue(raw) {
+            if (raw == null) return false;
+            var s = String(raw).toLowerCase().trim();
+            return s === '1' || s === 'true' || s === 'yes';
+        }
+
+        function fmtCm(v) {
+            var n = parseFloat(v);
+            return isFinite(n) ? n.toFixed(1) + ' cm' : '—';
+        }
+
+        function refreshLiveValues(logResult) {
+            var fabricEl = document.getElementById('ws-live-fabric');
+            var plcEl = document.getElementById('ws-live-plc');
+            var leftEl = document.getElementById('ws-live-left');
+            var rightEl = document.getElementById('ws-live-right');
+            var srcEl = document.getElementById('ws-live-source');
+            var hintEl = document.getElementById('ws-live-hint');
+            var imgBtn = document.getElementById('ws-toggle-imagewidth');
+            var visionOn = imgBtn && imgBtn.dataset.enabled === '1';
+
+            return fetch('/api/v0/realtime/plc/status')
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d) return;
+                    if (fabricEl) fabricEl.textContent = fmtCm(d.fabric_width);
+                    if (plcEl) plcEl.textContent = fmtCm(d.plc_fabric_width);
+                    if (leftEl) leftEl.textContent = fmtCm(d.width_sensor_left);
+                    if (rightEl) rightEl.textContent = fmtCm(d.width_sensor_right);
+                    if (srcEl) srcEl.textContent = visionOn ? '视觉幅宽源' : 'PLC 幅宽源';
+                    var left = parseFloat(d.width_sensor_left);
+                    var right = parseFloat(d.width_sensor_right);
+                    var hasReading = (isFinite(left) && left > 0) || (isFinite(right) && right > 0);
+                    var summary = '幅宽 ' + fmtCm(d.fabric_width) + ' · 左 ' + fmtCm(d.width_sensor_left) + ' · 右 ' + fmtCm(d.width_sensor_right);
+                    if (hintEl) {
+                        hintEl.textContent = (hasReading ? '左右至少一侧 > 0，布边按厘米换算' : '左右均 <= 0，布边不用传感器') + ' · ' + new Date().toLocaleTimeString();
+                    }
+                    if (shell) {
+                        shell.setConn('ok', 'PLC 在线', summary);
+                        shell.setUpdated();
+                        if (logResult) shell.log('PLC 状态已刷新：' + summary, 'ok');
+                    }
+                })
+                .catch(function () {
+                    if (hintEl) hintEl.textContent = '读取失败（机台未连或接口不可用）';
+                    if (shell) {
+                        shell.setConn('err', '异常', '读取 /api/v0/realtime/plc/status 失败');
+                        if (logResult) shell.log('读取 PLC 状态失败', 'err');
+                    }
+                });
+        }
+
+        function fillNumberInput(inputId, key, defaultStr) {
+            var el = document.getElementById(inputId);
+            if (!el) return;
+            el.setAttribute('lang', 'en-US');
+            getAdvancedSettings(key).then(function (data) {
+                var raw = data && data.KeyValue != null ? String(data.KeyValue).trim() : '';
+                el.value = (raw !== '' ? raw : String(defaultStr)).replace(/,/g, '.');
+            }).catch(function () {
+                el.value = String(defaultStr).replace(/,/g, '.');
+            });
+        }
+
+        function saveNumberFields(specs) {
+            return Promise.all(specs.map(function (spec) {
+                var id = spec[0], key = spec[1], rem = spec[2];
+                var el = document.getElementById(id);
+                if (el) el.setAttribute('lang', 'en-US');
+                var value = el ? String(el.value).trim().replace(/,/g, '.') : '';
+                return updateAdvancedSettings(key, value, rem);
+            })).then(function (results) {
+                return results.length > 0 && results.every(function (d) { return d && d.success; });
+            }).catch(function () { return false; });
+        }
+
+        function loadFollowSettings() {
+            getAdvancedSettings('IsEnableWidthDetectorEdge').then(function (d) { applyToggleBtn(document.getElementById('ws-toggle-widthdetector'), boolFromKeyValue(d && d.KeyValue)); });
+            getAdvancedSettings('IsEnableImageWidth').then(function (d) { applyToggleBtn(document.getElementById('ws-toggle-imagewidth'), boolFromKeyValue(d && d.KeyValue)); refreshLiveValues(false); });
+            getAdvancedSettings('IsEnableClothWidthAutoSave').then(function (d) {
+                var raw = d && d.KeyValue != null ? String(d.KeyValue).trim() : '';
+                applyToggleBtn(document.getElementById('ws-toggle-autosave'), raw === '' ? true : boolFromKeyValue(raw));
+            });
+            getAdvancedSettings('IsEnableWidthSampleStop').then(function (d) { applyToggleBtn(document.getElementById('ws-toggle-samplestop'), boolFromKeyValue(d && d.KeyValue)); });
+            getAdvancedSettings('WidthSampleRatios').then(function (d) {
+                var raw = d && d.KeyValue != null ? String(d.KeyValue).trim() : '';
+                var el = document.getElementById('ws-sample-ratios');
+                if (el && raw) el.value = raw;
+            });
+            fillNumberInput('ws-sample-tol', 'WidthSampleStopToleranceMeters', '1');
+        }
+
+        function saveWidthSampleStop() {
+            var tol = parseFloat(String(document.getElementById('ws-sample-tol').value).replace(/,/g, '.'));
+            if (!isFinite(tol) || tol < 0) {
+                if (shell) shell.log('过点距离不能为负', 'err');
+                return Promise.resolve(false);
+            }
+            var ratios = String(document.getElementById('ws-sample-ratios').value || '').trim();
+            return updateAdvancedSettings('WidthSampleRatios', ratios || '10,50,90', '门幅采样停机位置占匹长百分比，逗号分隔，默认10,50,90').then(function () {
+                return updateAdvancedSettings('WidthSampleStopToleranceMeters', String(tol), '门幅采样停机目标点之后允许的最大误差，单位米');
+            }).then(function (d) {
+                var ok = !!(d && d.success !== false);
+                if (shell) shell.log(ok ? '取样停机参数已保存' : '取样停机保存失败', ok ? 'ok' : 'err');
+                return ok;
+            });
+        }
+
+        function toggleBool(btnId, key, remark) {
+            var btn = document.getElementById(btnId);
+            if (!btn) return;
+            var newVal = btn.dataset.enabled === '1' ? '0' : '1';
+            updateAdvancedSettings(key, newVal, remark).then(function (data) {
+                var ok = data && data.success;
+                if (shell) shell.log(ok ? key + ' = ' + newVal + ' 已保存' : key + ' 保存失败', ok ? 'ok' : 'err');
+                loadFollowSettings();
+            });
+        }
+
+        function formatCalibInfo(data) {
+            if (!data || !data.success) {
+                return '无法获取标定信息' + (data && data.error ? '：' + data.error : '');
+            }
+            return [
+                'PLC 当前传感器：左 ' + (data.curwidthsensorleft != null ? data.curwidthsensorleft : '—') + ' cm，右 ' + (data.curwidthsensorright != null ? data.curwidthsensorright : '—') + ' cm',
+                '已保存传感器偏移：左 ' + (data.widthsensorleft != null ? data.widthsensorleft : '—') + ' cm，右 ' + (data.widthsensorright != null ? data.widthsensorright : '—') + ' cm',
+                '已保存图像偏移：左 ' + (data.leftoffset != null ? data.leftoffset : '—') + ' mm，右 ' + (data.rightoffset != null ? data.rightoffset : '—') + ' mm',
+                '当前 CameraPrecisionX：' + (data.xresolution != null ? data.xresolution : '—') + ' mm/px'
+            ].join('<br />');
+        }
+
+        function refreshCalibInfo() {
+            var panel = document.getElementById('ws-calib-info');
+            if (panel) panel.textContent = '加载中…';
+            fetch('/api/v0/debug/calib/widthsensor/info')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (panel) panel.innerHTML = formatCalibInfo(data);
+                    if (shell) shell.log('已刷新标定信息', data && data.success ? 'ok' : 'err');
+                })
+                .catch(function () {
+                    if (panel) panel.textContent = '获取标定信息失败';
+                });
+        }
+
+        function runCalib() {
+            setMsg('ws-calib-action-msg', '正在执行标定…', true);
+            fetch('/api/v0/debug/calib/widthsensor/docalib')
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data && data.success) {
+                        setMsg('ws-calib-action-msg',
+                            '已写入。传感器(cm) 左 ' + data.widthsensorleft + ' 右 ' + data.widthsensorright +
+                            '；图像(mm) 左 ' + data.leftoffset + ' 右 ' + data.rightoffset + '（下一帧生效）', true);
+                        loadCalibParams();
+                        refreshCalibInfo();
+                    } else {
+                        setMsg('ws-calib-action-msg', '标定失败：' + (data && data.error ? data.error : '未知错误'), false);
+                    }
+                })
+                .catch(function () { setMsg('ws-calib-action-msg', '标定请求失败', false); });
+        }
+
+        function loadCalibParams() {
+            fillNumberInput('ws-WidthDetectorLeftSensorOffset', 'WidthDetectorLeftSensorOffset', '0');
+            fillNumberInput('ws-WidthDetectorRightSensorOffset', 'WidthDetectorRightSensorOffset', '0');
+            fillNumberInput('ws-WidthDetectorLeftImageOffset', 'WidthDetectorLeftImageOffset', '0');
+            fillNumberInput('ws-WidthDetectorRightImageOffset', 'WidthDetectorRightImageOffset', '0');
+            fillNumberInput('ws-WidthDetectorDistance', 'WidthDetectorDistance', '0');
+        }
+
+        function saveCalibParams() {
+            return saveNumberFields([
+                ['ws-WidthDetectorLeftSensorOffset', 'WidthDetectorLeftSensorOffset', '幅宽检测器传感器左偏移量 单位cm'],
+                ['ws-WidthDetectorRightSensorOffset', 'WidthDetectorRightSensorOffset', '幅宽检测器传感器右偏移量 单位cm'],
+                ['ws-WidthDetectorLeftImageOffset', 'WidthDetectorLeftImageOffset', '幅宽检测器图片左偏移量 单位mm'],
+                ['ws-WidthDetectorRightImageOffset', 'WidthDetectorRightImageOffset', '幅宽检测器图片右偏移量 单位mm'],
+                ['ws-WidthDetectorDistance', 'WidthDetectorDistance', '幅宽检测器到贴标机的距离']
+            ]);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debugwidthsensor');
+            var app = document.getElementById('dsApp');
+            shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    var okSample = await saveWidthSampleStop();
+                    var okCalib = await saveCalibParams();
+                    await DebugShell.reloadSettings();
+                    var ok = okSample && okCalib;
+                    shell.log(ok ? '全部参数已保存' : '部分参数保存失败', ok ? 'ok' : 'err');
+                    shell.toast(ok ? '参数已保存' : '部分参数保存失败');
+                    if (ok) { loadFollowSettings(); loadCalibParams(); refreshCalibInfo(); }
+                }
+            });
+            loadFollowSettings();
+            loadCalibParams();
+            refreshCalibInfo();
+            DebugShell.startPoll(function () { return refreshLiveValues(false); }, document.getElementById('wsPoll'), 1500);
+        });
+    </script>
+</body>
+</html>

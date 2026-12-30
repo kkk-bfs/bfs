@@ -1,0 +1,699 @@
+{
+  "alarms": [
+    {
+      "key": "W9_0",
+      "msg_zh": "放卷纠偏到极限",
+      "msg_en": "Unwinding alignment limit reached",
+      "msg_vi": "Canh chỉnh cuộn thả đến giới hạn",
+      "msg_pt": "Limite de alinhamento do desenrolamento atingido",
+      "type": "plc_warn",
+      "globalvar": "global.alarm.W9_0",
+      "msg_de": "Abwickel-Ausrichtung hat den Endanschlag erreicht"
+    },
+    {
+      "key": "W9_1",
+      "msg_zh": "收卷纠偏到极限",
+      "msg_en": "Rewinding alignment limit reached",
+      "msg_vi": "Canh chỉnh cuộn thu đến giới hạn",
+      "msg_pt": "Limite de alinhamento do enrolamento atingido",
+      "type": "plc_warn",
+      "globalvar": "global.alarm.W9_1",
+      "msg_de": "Aufwickel-Ausrichtung hat den Endanschlag erreicht"
+    },
+    {
+      "key": "V16_7",
+      "msg_zh": "叠布站叠布轴报警",
+      "msg_en": "Stacking station stacking shaft alarm",
+      "msg_vi": "Báo động trục xếp vải trạm xếp vải",
+      "msg_pt": "Alarme do eixo de empilhamento da estação de empilhamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_7",
+      "msg_de": "Alarm Stapelachse Staplerstation"
+    },
+    {
+      "key": "V16_6",
+      "msg_zh": "放卷站放卷轴报警",
+      "msg_en": "Unwinding station unwinding shaft alarm",
+      "msg_vi": "Báo động trục thả vải trạm thả vải",
+      "msg_pt": "Alarme do eixo de desenrolamento da estação de desenrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_6",
+      "msg_de": "Alarm Abwickelachse Abwickelstation"
+    },
+    {
+      "key": "V16_5",
+      "msg_zh": "收卷站分丝轴报警",
+      "msg_en": "Rewinding station splitting shaft alarm",
+      "msg_vi": "Báo động trục tách sợi trạm cuộn thu",
+      "msg_pt": "Alarme do eixo de separação da estação de enrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_5",
+      "msg_de": "Alarm Trennwalzenachse Aufwickelstation"
+    },
+    {
+      "key": "V16_4",
+      "msg_zh": "收卷站收卷轴报警",
+      "msg_en": "Rewinding station rewinding shaft alarm",
+      "msg_vi": "Báo động trục cuộn thu trạm cuộn thu",
+      "msg_pt": "Alarme do eixo de enrolamento da estação de enrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_4",
+      "msg_de": "Alarm Aufwickelachse Aufwickelstation"
+    },
+    {
+      "key": "V16_3",
+      "msg_zh": "进布站分丝轴报警",
+      "msg_en": "Feeding station splitting shaft alarm",
+      "msg_vi": "Báo động trục tách sợi trạm vào vải",
+      "msg_pt": "Alarme do eixo de separação da estação de alimentação",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_3",
+      "msg_de": "Alarm Trennwalzenachse Einlaufstation"
+    },
+    {
+      "key": "V16_2",
+      "msg_zh": "进布站进布轴报警",
+      "msg_en": "Feeding station feeding shaft alarm",
+      "msg_vi": "Báo động trục vào vải trạm vào vải",
+      "msg_pt": "Alarme do eixo de alimentação da estação de alimentação",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_2",
+      "msg_de": "Alarm Einlaufachse Einlaufstation"
+    },
+    {
+      "key": "V16_1",
+      "msg_zh": "验布站张力轴报警",
+      "msg_en": "Inspection station tension shaft alarm",
+      "msg_vi": "Báo động trục lực căng trạm kiểm vải",
+      "msg_pt": "Alarme do eixo de tensão da estação de inspeção",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_1",
+      "msg_de": "Alarm Spannungsachse Prüfstation"
+    },
+    {
+      "key": "V16_0",
+      "msg_zh": "验布站主动轴报警",
+      "msg_en": "Inspection station drive shaft alarm",
+      "msg_vi": "Báo động trục chủ động trạm kiểm vải",
+      "msg_pt": "Alarme do eixo motor da estação de inspeção",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V16_0",
+      "msg_de": "Alarm Antriebsachse Prüfstation"
+    },
+    {
+      "key": "V17_7",
+      "msg_zh": "称重位置物料没有清空",
+      "msg_en": "Material not cleared at weighing position",
+      "msg_vi": "Vật liệu chưa được dọn tại vị trí cân",
+      "msg_pt": "Material não esvaziado na posição de pesagem",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_7",
+      "msg_de": "Material an der Wiegeposition nicht freigeräumt"
+    },
+    {
+      "key": "V17_6",
+      "msg_zh": "收卷纠偏伺服报警",
+      "msg_en": "Rewinding alignment servo alarm",
+      "msg_vi": "Báo động servo canh chỉnh cuộn thu",
+      "msg_pt": "Alarme do servo de alinhamento do enrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_6",
+      "msg_de": "Servoalarm Aufwickel-Ausrichtung"
+    },
+    {
+      "key": "V17_5",
+      "msg_zh": "放卷纠偏伺服报警",
+      "msg_en": "Unwinding alignment servo alarm",
+      "msg_vi": "Báo động servo canh chỉnh cuộn thả",
+      "msg_pt": "Alarme do servo de alinhamento do desenrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_5",
+      "msg_de": "Servoalarm Abwickel-Ausrichtung"
+    },
+    {
+      "key": "V17_4",
+      "msg_zh": "变频器故障",
+      "msg_en": "Frequency converter fault",
+      "msg_vi": "Lỗi biến tần",
+      "msg_pt": "Falha do conversor de frequência",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_4",
+      "msg_de": "Frequenzumrichterfehler"
+    },
+    {
+      "key": "V17_3",
+      "msg_zh": "卷标失败",
+      "msg_en": "Label winding failed",
+      "msg_vi": "Cuộn nhãn thất bại",
+      "msg_pt": "Falha no enrolamento da etiqueta",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_3",
+      "msg_de": "Etikettenaufwicklung fehlgeschlagen"
+    },
+    {
+      "key": "V17_2",
+      "msg_zh": "上位机急停输入",
+      "msg_en": "Host emergency stop input",
+      "msg_vi": "Đầu vào dừng khẩn cấp máy chủ",
+      "msg_pt": "Entrada de paragem de emergência do computador",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_2",
+      "msg_de": "Not-Halt-Eingang vom Host"
+    },
+    {
+      "key": "V17_1",
+      "msg_zh": "放卷检测到无布",
+      "msg_en": "No fabric detected at unwinding",
+      "msg_vi": "Phát hiện không có vải ở cuộn thả",
+      "msg_pt": "Sem tecido detetado no desenrolamento",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_1",
+      "msg_de": "Kein Stoff am Abwickeln erkannt"
+    },
+    {
+      "key": "V17_0",
+      "msg_zh": "急停输入",
+      "msg_en": "Emergency stop input",
+      "msg_vi": "Đầu vào dừng khẩn cấp",
+      "msg_pt": "Entrada de paragem de emergência",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.V17_0",
+      "msg_de": "Not-Halt-Eingang"
+    },
+    {
+      "key": "V8_7",
+      "msg_zh": "气缸未到位",
+      "msg_en": "Cylinder not in position",
+      "msg_vi": "Xi lanh chưa về vị trí",
+      "msg_pt": "Cilindro fora de posição",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_7",
+      "msg_de": "Zylinder nicht in Position"
+    },
+    {
+      "key": "V8_6",
+      "msg_zh": "吸嘴未取到标",
+      "msg_en": "Suction nozzle failed to pick up label",
+      "msg_vi": "Vòi hút không lấy được nhãn",
+      "msg_pt": "Bocal de sucção não apanhou a etiqueta",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_6",
+      "msg_de": "Saugdüse hat Etikett nicht aufgenommen"
+    },
+    {
+      "key": "V8_5",
+      "msg_zh": "吸嘴有异物",
+      "msg_en": "Foreign matter in suction nozzle",
+      "msg_vi": "Vật lạ trong vòi hút",
+      "msg_pt": "Corpo estranho no bocal de sucção",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_5",
+      "msg_de": "Fremdkörper in der Saugdüse"
+    },
+    {
+      "key": "V8_4",
+      "msg_zh": "卷标未到位",
+      "msg_en": "Label not in position",
+      "msg_vi": "Nhãn chưa về vị trí",
+      "msg_pt": "Etiqueta fora de posição",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_4",
+      "msg_de": "Etikett nicht in Position"
+    },
+    {
+      "key": "V8_3",
+      "msg_zh": "未选择自动",
+      "msg_en": "Auto mode not selected",
+      "msg_vi": "Chưa chọn chế độ tự động",
+      "msg_pt": "Modo automático não selecionado",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_3",
+      "msg_de": "Automatikmodus nicht gewählt"
+    },
+    {
+      "key": "V8_2",
+      "msg_zh": "X轴未回原点",
+      "msg_en": "X axis not homed",
+      "msg_vi": "Trục X chưa về gốc",
+      "msg_pt": "Eixo X não regressou à origem",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_2",
+      "msg_de": "X-Achse nicht auf Nullpunkt"
+    },
+    {
+      "key": "V8_1",
+      "msg_zh": "Z轴未回原点",
+      "msg_en": "Z axis not homed",
+      "msg_vi": "Trục Z chưa về gốc",
+      "msg_pt": "Eixo Z não regressou à origem",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_1",
+      "msg_de": "Z-Achse nicht auf Nullpunkt"
+    },
+    {
+      "key": "V8_0",
+      "msg_zh": "气缸未到位",
+      "msg_en": "Cylinder not in position",
+      "msg_vi": "Xi lanh chưa về vị trí",
+      "msg_pt": "Cilindro fora de posição",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V8_0",
+      "msg_de": "Zylinder nicht in Position"
+    },
+    {
+      "key": "V9_7",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_7",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V9_6",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_6",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V9_5",
+      "msg_zh": "吸标失败",
+      "msg_en": "Label suction failed",
+      "msg_vi": "Hút nhãn thất bại",
+      "msg_pt": "Falha na sucção da etiqueta",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_5",
+      "msg_de": "Etikettenansaugung fehlgeschlagen"
+    },
+    {
+      "key": "V9_4",
+      "msg_zh": "开启手动禁止贴标",
+      "msg_en": "Manual mode enabled, labeling prohibited",
+      "msg_vi": "Đang ở chế độ thủ công, cấm dán nhãn",
+      "msg_pt": "Modo manual ativado, etiquetagem proibida",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_4",
+      "msg_de": "Handbetrieb aktiv, Etikettierung gesperrt"
+    },
+    {
+      "key": "V9_3",
+      "msg_zh": "气缸推出超时",
+      "msg_en": "Cylinder extend timeout",
+      "msg_vi": "Xi lanh thò ra quá thời gian",
+      "msg_pt": "Tempo esgotado na extensão do cilindro",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_3",
+      "msg_de": "Zeitüberschreitung Zylinderausfahren"
+    },
+    {
+      "key": "V9_2",
+      "msg_zh": "气缸回缩超时",
+      "msg_en": "Cylinder retract timeout",
+      "msg_vi": "Xi lanh thu về quá thời gian",
+      "msg_pt": "Tempo esgotado na retração do cilindro",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_2",
+      "msg_de": "Zeitüberschreitung Zylindereinzug"
+    },
+    {
+      "key": "V9_1",
+      "msg_zh": "卷标超时",
+      "msg_en": "Label winding timeout",
+      "msg_vi": "Cuộn nhãn quá thời gian",
+      "msg_pt": "Tempo esgotado no enrolamento da etiqueta",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_1",
+      "msg_de": "Zeitüberschreitung Etikettenaufwicklung"
+    },
+    {
+      "key": "V9_0",
+      "msg_zh": "PLC开机未归零或贴标超时",
+      "msg_en": "PLC not zeroed at startup or labeling timeout",
+      "msg_vi": "PLC chưa về không khi khởi động hoặc dán nhãn quá thời gian",
+      "msg_pt": "PLC não foi a zero no arranque ou tempo esgotado na etiquetagem",
+      "type": "label_alarm",
+      "globalvar": "global.alarm.V9_0",
+      "msg_de": "PLC beim Start nicht genullt oder Etikettier-Timeout"
+    },
+    {
+      "key": "V10_7",
+      "msg_zh": "收卷B轴手动状态",
+      "msg_en": "Rewinding B axis in manual mode",
+      "msg_vi": "Trục B cuộn thu ở chế độ thủ công",
+      "msg_pt": "Eixo B do enrolamento em modo manual",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_7",
+      "msg_de": "Aufwickel-B-Achse im Handbetrieb"
+    },
+    {
+      "key": "V10_6",
+      "msg_zh": "收卷A轴手动状态",
+      "msg_en": "Rewinding A axis in manual mode",
+      "msg_vi": "Trục A cuộn thu ở chế độ thủ công",
+      "msg_pt": "Eixo A do enrolamento em modo manual",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_6",
+      "msg_de": "Aufwickel-A-Achse im Handbetrieb"
+    },
+    {
+      "key": "V10_5",
+      "msg_zh": "放卷B轴手动状态",
+      "msg_en": "Unwinding B axis in manual mode",
+      "msg_vi": "Trục B cuộn thả ở chế độ thủ công",
+      "msg_pt": "Eixo B do desenrolamento em modo manual",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_5",
+      "msg_de": "Abwickel-B-Achse im Handbetrieb"
+    },
+    {
+      "key": "V10_4",
+      "msg_zh": "收卷摆杆角度过低",
+      "msg_en": "Rewinding swing arm angle too low",
+      "msg_vi": "Góc cần dao cuộn thu quá thấp",
+      "msg_pt": "Ângulo do braço oscilante do enrolamento demasiado baixo",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_4",
+      "msg_de": "Schwingarmwinkel Aufwickeln zu klein"
+    },
+    {
+      "key": "V10_3",
+      "msg_zh": "收卷摆杆角度过大",
+      "msg_en": "Rewinding swing arm angle too large",
+      "msg_vi": "Góc cần dao cuộn thu quá lớn",
+      "msg_pt": "Ângulo do braço oscilante do enrolamento demasiado grande",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_3",
+      "msg_de": "Schwingarmwinkel Aufwickeln zu groß"
+    },
+    {
+      "key": "V10_2",
+      "msg_zh": "验布区张力过大",
+      "msg_en": "Inspection area tension too high",
+      "msg_vi": "Lực căng khu vực kiểm vải quá cao",
+      "msg_pt": "Tensão da zona de inspeção demasiado elevada",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_2",
+      "msg_de": "Spannung im Prüfbereich zu hoch"
+    },
+    {
+      "key": "V10_1",
+      "msg_zh": "放卷摆杆角度过大",
+      "msg_en": "Unwinding swing arm angle too large",
+      "msg_vi": "Góc cần dao cuộn thả quá lớn",
+      "msg_pt": "Ângulo do braço oscilante do desenrolamento demasiado grande",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_1",
+      "msg_de": "Schwingarmwinkel Abwickeln zu groß"
+    },
+    {
+      "key": "V10_0",
+      "msg_zh": "吸标失败",
+      "msg_en": "Label suction failed",
+      "msg_vi": "Hút nhãn thất bại",
+      "msg_pt": "Falha na sucção da etiqueta",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V10_0",
+      "msg_de": "Etikettenansaugung fehlgeschlagen"
+    },
+    {
+      "key": "V11_7",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_7",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V11_6",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_6",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V11_5",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_5",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V11_4",
+      "msg_zh": "保留",
+      "msg_en": "Reserved",
+      "msg_vi": "Dự phòng",
+      "msg_pt": "Reservado",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_4",
+      "msg_de": "Reserviert"
+    },
+    {
+      "key": "V11_3",
+      "msg_zh": "收卷纠偏响应超时报警",
+      "msg_en": "Rewinding alignment response timeout alarm",
+      "msg_vi": "Báo động quá thời gian phản hồi canh chỉnh cuộn thu",
+      "msg_pt": "Alarme de tempo esgotado na resposta de alinhamento do enrolamento",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_3",
+      "msg_de": "Timeout-Alarm Antwort Aufwickel-Ausrichtung"
+    },
+    {
+      "key": "V11_2",
+      "msg_zh": "放卷纠偏响应超时报警",
+      "msg_en": "Unwinding alignment response timeout alarm",
+      "msg_vi": "Báo động quá thời gian phản hồi canh chỉnh cuộn thả",
+      "msg_pt": "Alarme de tempo esgotado na resposta de alinhamento do desenrolamento",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_2",
+      "msg_de": "Timeout-Alarm Antwort Abwickel-Ausrichtung"
+    },
+    {
+      "key": "V11_1",
+      "msg_zh": "收卷纠偏到极限",
+      "msg_en": "Rewinding alignment at limit",
+      "msg_vi": "Canh chỉnh cuộn thu đến giới hạn",
+      "msg_pt": "Alinhamento do enrolamento no limite",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_1",
+      "msg_de": "Aufwickel-Ausrichtung am Endanschlag"
+    },
+    {
+      "key": "V11_0",
+      "msg_zh": "放卷纠偏到极限",
+      "msg_en": "Unwinding alignment at limit",
+      "msg_vi": "Canh chỉnh cuộn thả đến giới hạn",
+      "msg_pt": "Alinhamento do desenrolamento no limite",
+      "type": "motor_alarm",
+      "globalvar": "global.alarm.V11_0",
+      "msg_de": "Abwickel-Ausrichtung am Endanschlag"
+    },
+    {
+      "key": "CAM_NOT_FOUND",
+      "msg_zh": "相机未找到",
+      "msg_en": "Camera not found",
+      "msg_vi": "Không tìm thấy máy ảnh",
+      "msg_pt": "Câmara não encontrada",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_NOT_FOUND",
+      "msg_de": "Kamera nicht gefunden",
+      "handle_zh": "打开我们的电控箱，把KM3空开断电，隔10秒左右再上电，让相机重启看下。",
+      "handle_en": "Open our electrical cabinet, switch off breaker KM3, wait about 10 seconds, then switch it back on so the camera restarts, and check again.",
+      "handle_vi": "Mở tủ điện của chúng tôi, ngắt aptomat KM3, chờ khoảng 10 giây rồi đóng điện lại để camera khởi động lại và kiểm tra.",
+      "handle_pt": "Abra o nosso quadro elétrico, desligue o disjuntor KM3, aguarde cerca de 10 segundos e volte a ligar para a câmara reiniciar e verifique.",
+      "handle_de": "Unseren Schaltschrank öffnen, Leitungsschutzschalter KM3 ausschalten, etwa 10 Sekunden warten, dann wieder einschalten, damit die Kamera neu startet, und prüfen."
+    },
+    {
+      "key": "CAM_INIT_FAILED",
+      "msg_zh": "相机初始化失败(initCamera)",
+      "msg_en": "Camera init failed",
+      "msg_vi": "Khởi động camera thất bại",
+      "msg_pt": "Falha na inicialização da câmara (initCamera)",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_INIT_FAILED",
+      "msg_de": "Kamerainitialisierung fehlgeschlagen (initCamera)"
+    },
+    {
+      "key": "CAM_OPEN_FAILED",
+      "msg_zh": "相机打开失败(open)",
+      "msg_en": "Camera open failed",
+      "msg_vi": "Mở camera thất bại",
+      "msg_pt": "Falha na abertura da câmara (open)",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_OPEN_FAILED",
+      "msg_de": "Kamera öffnen fehlgeschlagen (open)"
+    },
+    {
+      "key": "CAM_TRIGGER_TIMEOUT",
+      "msg_zh": "相机触发超时（当前Y与上次触发Y间距超过阈值无回调）",
+      "msg_en": "Camera trigger timeout (no callback while |currentY-lastY| exceeds threshold)",
+      "msg_vi": "Hết thời gian kích hoạt camera (không có callback khi |Y hiện tại - Y lần kích hoạt trước| vượt ngưỡng)",
+      "msg_pt": "Tempo esgotado no disparo da câmara (sem callback quando |Y atual - Y anterior| excede o limiar)",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_TRIGGER_TIMEOUT",
+      "msg_de": "Kamera-Trigger-Timeout (kein Callback, obwohl |aktuellesY-letztesY| Schwellwert überschreitet)"
+    },
+    {
+      "key": "CAM_TRIGGER_INTERVAL_TOO_SHORT",
+      "msg_zh": "相机触发间隔过短（小于标准间距一半）",
+      "msg_en": "Camera trigger interval too short (< half of standard spacing)",
+      "msg_vi": "Khoảng cách kích hoạt camera quá ngắn (< một nửa khoảng cách chuẩn)",
+      "msg_pt": "Intervalo de disparo da câmara demasiado curto (< metade do espaçamento padrão)",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_TRIGGER_INTERVAL_TOO_SHORT",
+      "msg_de": "Kamera-Triggerintervall zu kurz (< Hälfte des Standardabstands)"
+    },
+    {
+      "key": "CAM_TRIGGER_INTERVAL_TOO_LONG",
+      "msg_zh": "相机触发间隔过长（大于1.5倍标准间距）",
+      "msg_en": "Camera trigger interval too long (> 1.5x standard spacing)",
+      "msg_vi": "Khoảng cách kích hoạt camera quá dài (> 1.5 lần khoảng cách chuẩn)",
+      "msg_pt": "Intervalo de disparo da câmara demasiado longo (> 1,5 vezes o espaçamento padrão)",
+      "type": "device_error",
+      "globalvar": "global.alarm.CAM_TRIGGER_INTERVAL_TOO_LONG",
+      "msg_de": "Kamera-Triggerintervall zu lang (> 1,5× Standardabstand)"
+    },
+    {
+      "key": "DISK_USAGE_FORCE",
+      "msg_zh": "图像磁盘占用过高",
+      "msg_en": "Image disk usage too high",
+      "msg_vi": "Dung lượng đĩa lưu ảnh quá cao",
+      "msg_pt": "Utilização do disco de imagens demasiado elevada",
+      "type": "plc_warn",
+      "globalvar": "global.alarm.DISK_USAGE_FORCE",
+      "msg_de": "Belegung des Bilddatenträgers zu hoch"
+    },
+    {
+      "key": "DISK_USAGE_C_FORCE",
+      "msg_zh": "系统盘(C:)占用过高",
+      "msg_en": "System disk (C:) usage too high",
+      "msg_vi": "Dung lượng ổ hệ thống (C:) quá cao",
+      "msg_pt": "Utilização do disco do sistema (C:) demasiado elevada",
+      "type": "plc_warn",
+      "globalvar": "global.alarm.DISK_USAGE_C_FORCE",
+      "msg_de": "Belegung der Systemfestplatte (C:) zu hoch"
+    },
+    {
+      "key": "ENCODER_VALUE_SET_FAIL",
+      "msg_zh": "编码器设值校验失败",
+      "msg_en": "Encoder value set verification failed",
+      "msg_vi": "Xác minh thiết lập giá trị bộ mã hóa thất bại",
+      "msg_pt": "Falha na verificação do valor do encoder",
+      "type": "plc_warn",
+      "globalvar": "global.encoder.valueSetFailed",
+      "msg_de": "Encoder-Sollwertprüfung fehlgeschlagen"
+    },
+    {
+      "key": "LONG_ENCODER_REVERSED",
+      "msg_zh": "码长编码器反向了",
+      "msg_en": "Length measuring encoder direction is reversed",
+      "msg_vi": "Bộ mã hóa đo chiều dài bị đảo chiều",
+      "msg_pt": "Direção do encoder de medição de comprimento invertida",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.LONG_ENCODER_REVERSED",
+      "msg_de": "Längencodierer-Richtung ist vertauscht"
+    },
+    {
+      "key": "DB_LOCKED",
+      "msg_zh": "数据库被锁定，读写失败",
+      "msg_en": "Database is locked, read/write failed",
+      "msg_vi": "Cơ sở dữ liệu bị khóa, đọc/ghi thất bại",
+      "msg_pt": "Base de dados bloqueada, falha de leitura/escrita",
+      "type": "plc_alarm",
+      "globalvar": "global.db.locked",
+      "msg_de": "Datenbank gesperrt, Lesen/Schreiben fehlgeschlagen"
+    },
+    {
+      "key": "ESC_PRINTER_ERROR",
+      "msg_zh": "标签打印机状态异常",
+      "msg_en": "Label printer status abnormal",
+      "msg_vi": "Trạng thái máy in nhãn bất thường",
+      "msg_pt": "Estado anormal da impressora de etiquetas",
+      "type": "device_error",
+      "globalvar": "global.alarm.ESC_PRINTER_ERROR",
+      "msg_de": "Status des Etikettendruckers abnormal"
+    },
+    {
+      "key": "MODEL_INFERENCE_FAILED",
+      "msg_zh": "模型推理自检失败",
+      "msg_en": "Model inference self-test failed",
+      "msg_vi": "Tự kiểm tra suy luận mô hình thất bại",
+      "msg_pt": "Falha no autoteste de inferência do modelo",
+      "type": "device_error",
+      "globalvar": "global.alarm.MODEL_INFERENCE_FAILED",
+      "msg_de": "Modell-Inferenz-Selbsttest fehlgeschlagen"
+    },
+    {
+      "key": "MODEL_INFERENCE_ABNORMAL",
+      "msg_zh": "推理异常",
+      "msg_en": "Inference abnormal",
+      "msg_vi": "Suy luận bất thường",
+      "msg_pt": "Inferência anormal",
+      "type": "device_error",
+      "globalvar": "global.alarm.MODEL_INFERENCE_ABNORMAL",
+      "msg_de": "Inferenz abnormal"
+    },
+    {
+      "key": "MODEL_INIT_FAILED",
+      "msg_zh": "检测模型初始化失败",
+      "msg_en": "Detect model initialization failed",
+      "msg_vi": "Khởi tạo mô hình phát hiện thất bại",
+      "msg_pt": "Falha na inicialização do modelo de deteção",
+      "type": "device_error",
+      "globalvar": "global.alarm.MODEL_INIT_FAILED",
+      "msg_de": "Initialisierung des Erkennungsmodells fehlgeschlagen"
+    },
+    {
+      "key": "NONSTOP_LABELER_ERROR",
+      "msg_zh": "不停机贴标模块异常",
+      "msg_en": "Non-stop labeler error",
+      "msg_vi": "Lỗi mô-đun dán nhãn liên tục",
+      "msg_pt": "Erro do módulo de etiquetagem contínua",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.NONSTOP_LABELER_ERROR",
+      "msg_de": "Fehler des Non-Stop-Etikettiermoduls"
+    },
+    {
+      "key": "NONSTOP_KEYENCE_ERROR",
+      "msg_zh": "SR-X读码器异常",
+      "msg_en": "SR-X reader error",
+      "msg_vi": "Lỗi đầu đọc SR-X",
+      "msg_pt": "Erro do leitor SR-X",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.NONSTOP_KEYENCE_ERROR",
+      "msg_de": "Fehler des SR-X-Lesers"
+    },
+    {
+      "key": "STOP_BUTTON_NC_FAULT",
+      "msg_zh": "停止按钮常闭异常",
+      "msg_en": "Stop button NC fault",
+      "msg_vi": "Lỗi tiếp điểm thường đóng nút dừng",
+      "msg_pt": "Falha do contacto NC do botão de paragem",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.STOP_BUTTON_NC_FAULT",
+      "msg_de": "Stopptaster NC-Fehler"
+    },
+    {
+      "key": "NONSTOP_LABEL_MAPPING_FAULT",
+      "msg_zh": "不停机贴标映射异常，已暂停发标",
+      "msg_en": "Non-stop label mapping fault. Labeling is paused",
+      "msg_vi": "Lỗi ánh xạ nhãn liên tục. Đã tạm dừng dán nhãn",
+      "msg_pt": "Falha no mapeamento de etiquetas contínuas. Etiquetagem pausada",
+      "type": "plc_alarm",
+      "globalvar": "global.alarm.NONSTOP_LABEL_MAPPING_FAULT",
+      "msg_de": "Fehler in der Non-Stop-Etikettenzuordnung. Etikettierung pausiert"
+    }
+  ]
+}

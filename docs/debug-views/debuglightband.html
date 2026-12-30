@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>创联灯带调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .lb-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+        .light-button {
+            width: 40px; height: 40px; border: 1px solid var(--dbg-border-soft); border-radius: 4px;
+            background: var(--dbg-panel); color: var(--dbg-text); font-size: 12px; font-weight: 600;
+            font-variant-numeric: tabular-nums; cursor: pointer;
+        }
+        .light-button.active { background: var(--light-color, #ffeb3b); border-color: var(--dbg-accent); color: #0B0E12; }
+        .lb-log {
+            font-family: var(--font-mono); font-size: 12px; background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft); border-radius: 4px; padding: 8px 10px;
+            color: var(--dbg-text); min-height: 80px; white-space: pre-wrap; word-break: break-all;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">创联灯带调试</h1>
+                        <span class="ds-conn-state" id="dsConnState">未加载</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="dev_lightband">创联灯带 · 类型 1</span>
+                        <span class="ds-dev-sub" id="lbMeta">—</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" id="btnTestConn">测试连接</button>
+                        <button type="button" class="ds-btn compact" id="btnReload">重读</button>
+                        <a class="ds-btn compact" href="/views/debuglightband2">灯带 2</a>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                    <p class="ds-msg err" id="typeWarn" style="display:none;">当前保存类型不是 1，建议改成 1 后重启。</p>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="map">映射</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandDeviceType" data-desc="灯带设备类型：0 不装配，1 创联容微（本页），2 STM32 ASCII（灯带2）。修改后需重启。">
+                                        <td class="k">灯带类型</td>
+                                        <td>
+                                            <select id="ddBandType" data-dd-key="LightBandDeviceType" data-dd-remark="灯带设备类型" data-dd-restart="1">
+                                                <option value="0">0 未启用</option>
+                                                <option value="1">1 创联容微</option>
+                                                <option value="2">2 STM32 ASCII</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="EnableLightBandSync" data-desc="打开串口时读取：0 下发 30 个 0 全灭；非 0 按 LastSaveBrightness 灰阶下发 375 个 1。">
+                                        <td class="k">同步状态</td>
+                                        <td><input type="checkbox" data-dd-key="EnableLightBandSync" data-dd-remark="是否启用同步光源状态" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandPortName" data-desc="串口名（如 COM7）；串口已打开时 openSerialPort 直接返回，新端口名需重启才换。">
+                                        <td class="k">串口</td>
+                                        <td><input id="portInput" type="text" value="" placeholder="COM7"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandColor" data-desc="默认点亮颜色（RGB 十六进制），变更且已有亮灯时同步下发。">
+                                        <td class="k">颜色</td>
+                                        <td><input type="color" id="colorPicker" value="#ffeb3b"></td>
+                                    </tr>
+                                    <tr data-ds-kv="map" data-dbkey="LightBandXOffset" data-desc="布面 X 偏移（mm），保存走 /api/v0/settings/lightband/set 并刷新内存参数，下次点灯生效。" hidden>
+                                        <td class="k">x_offset (mm)</td>
+                                        <td><input id="lightBandXOffsetInput" type="number" step="0.1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="map" data-dbkey="LightBandXStep" data-desc="灯珠步距（mm），为 0 时按 X 点亮接口会除零，下次点灯生效。" hidden>
+                                        <td class="k">x_step (mm)</td>
+                                        <td><input id="lightBandXStepInput" type="number" step="0.1"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击一行查看键名和说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn ok compact" id="btnAllOn">全亮</button>
+                    <button type="button" class="ds-btn danger compact" id="btnAllOff">全灭</button>
+                    <label class="ds-field"><span>X (mm)</span>
+                        <input id="xValueInput" type="number" value="100" style="width:92px;">
+                    </label>
+                    <button type="button" class="ds-btn primary compact" id="btnSetByX">按 X 点亮</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="leds">灯珠点阵</button>
+                        <button type="button" data-ds-tab="cmd">下发状态串</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>类型装配与同步规则</h3>
+                                <ul>
+                                    <li title="LightBandDeviceType / IsEnabledTicketWithNotStop">类型 0 不创建。类型 2 创建灯带 2。其他非 0 类型在 V1 上创建创联灯带。不停机贴标打开时，不单独创建灯带。改类型要重启。</li>
+                                    <li title="EnableLightBandSync / LastSaveBrightness">同步开关在打开串口时读取，不用重启。为 0 时下发 30 个 0，全部熄灭。不为 0 时下发 375 个 1，颜色用上次保存的灰阶，不是逐颗图案。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>映射与点灯测试</h3>
+                                <ul>
+                                    <li title="GET /api/v0/settings/lightband"><strong>连接测试</strong>：创联没有单独的串口开关。这里用读取灯带参数来判断配置。</li>
+                                    <li title="setLight"><strong>全亮 / 全灭</strong>：下发当前 30 颗的状态。成功表示已经写完串口。</li>
+                                    <li title="setLight"><strong>按 X 点亮</strong>：先取默认状态串，再把对应那一颗改成 1。同步为 0 时一共 30 位。同步不是 0 时已经是 375 个 1，改一颗看起来仍是全亮。这个按钮返回成功时不看写串口的结果。步距不能为 0。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="leds">
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <h3 style="margin:0;">30 颗点阵预览（点击单颗切换）</h3>
+                                <span class="ds-mono" style="font-size:12px;">已亮 <strong id="stOn">0 / 30</strong> · 颜色 <strong id="stColor">#ffeb3b</strong></span>
+                            </div>
+                            <div class="lb-grid" id="lightBandContainer"></div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="cmd" hidden>
+                        <div class="ds-subpanel">
+                            <h3>最近下发状态串</h3>
+                            <div class="lb-log" id="commandDisplay">尚未下发</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta"><span id="dsLastUpdate">—</span></span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debuglightband');
+            var NUM_LIGHTS = 30;
+            var lightStatus = '0'.repeat(NUM_LIGHTS);
+            var app = document.getElementById('dsApp');
+
+            function hexToRgb(hex) {
+                var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+                return result ? {
+                    r: parseInt(result[1], 16),
+                    g: parseInt(result[2], 16),
+                    b: parseInt(result[3], 16)
+                } : { r: 255, g: 235, b: 59 };
+            }
+
+            function updateLightDisplay() {
+                var color = document.getElementById('colorPicker').value;
+                var on = 0;
+                document.querySelectorAll('.light-button').forEach(function (button, index) {
+                    var lit = lightStatus[index] === '1';
+                    button.classList.toggle('active', lit);
+                    button.style.setProperty('--light-color', color);
+                    if (lit) on += 1;
+                });
+                document.getElementById('stOn').textContent = on + ' / ' + NUM_LIGHTS;
+                document.getElementById('stColor').textContent = color;
+            }
+
+            function logCmd(text) {
+                document.getElementById('commandDisplay').textContent = text;
+            }
+
+            function sendLightCommand() {
+                var rgb = hexToRgb(document.getElementById('colorPicker').value);
+                var url = '/api/v0/devices/lightband?status=' + encodeURIComponent(lightStatus) +
+                    '&r=' + rgb.r + '&g=' + rgb.g + '&b=' + rgb.b;
+                logCmd('GET ' + url);
+                return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+                    if (data && data.success === false) throw new Error(data.message || '下发失败');
+                    shell.log('已下发灯珠状态（亮 ' + (lightStatus.match(/1/g) || []).length + ' 颗）', 'ok');
+                    return data;
+                });
+            }
+
+            function initializeLightBand() {
+                var container = document.getElementById('lightBandContainer');
+                for (var i = 0; i < NUM_LIGHTS; i++) {
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'light-button';
+                    button.textContent = String(i);
+                    button.dataset.index = String(i);
+                    button.addEventListener('click', function (ev) {
+                        var index = Number(ev.currentTarget.dataset.index);
+                        var chars = lightStatus.split('');
+                        chars[index] = chars[index] === '0' ? '1' : '0';
+                        lightStatus = chars.join('');
+                        updateLightDisplay();
+                        sendLightCommand().catch(function (err) { shell.log(err.message || String(err), 'err'); });
+                    });
+                    container.appendChild(button);
+                }
+                updateLightDisplay();
+            }
+
+            function setAllLights(on) {
+                lightStatus = (on ? '1' : '0').repeat(NUM_LIGHTS);
+                updateLightDisplay();
+                sendLightCommand().catch(function (err) { shell.log(err.message || String(err), 'err'); });
+            }
+
+            function applySettings(data) {
+                if (!data) return;
+                document.getElementById('lightBandXOffsetInput').value = data.x_offset != null ? data.x_offset : '';
+                document.getElementById('lightBandXStepInput').value = data.x_step != null ? data.x_step : '';
+                if (data.color_hex) document.getElementById('colorPicker').value = data.color_hex;
+                if (data.port != null) document.getElementById('portInput').value = data.port;
+                var dtype = String(data.device_type != null ? data.device_type : '');
+                document.getElementById('lbMeta').textContent = (data.port || '无串口');
+                document.getElementById('typeWarn').style.display = (dtype && dtype !== '1') ? 'block' : 'none';
+                var sel = document.getElementById('ddBandType');
+                if (dtype && document.activeElement !== sel) sel.value = dtype;
+                shell.setConn(dtype === '1' ? 'ok' : 'err', dtype === '1' ? '类型 1' : '类型 ' + (dtype || '—'),
+                    '类型 ' + (dtype || '—') + ' · 串口 ' + (data.port || '空') + ' · ' + document.getElementById('stOn').textContent);
+                shell.setUpdated();
+                updateLightDisplay();
+            }
+
+            function loadLightBandSettings() {
+                return fetch('/api/v0/settings/lightband').then(function (r) { return r.json(); }).then(function (data) {
+                    applySettings(data);
+                    return data;
+                });
+            }
+
+            function saveLightBandSettings() {
+                var q = new URLSearchParams({
+                    x_offset: document.getElementById('lightBandXOffsetInput').value,
+                    x_step: document.getElementById('lightBandXStepInput').value,
+                    color_hex: document.getElementById('colorPicker').value,
+                    port: document.getElementById('portInput').value,
+                    device_type: document.getElementById('ddBandType').value
+                });
+                return fetch('/api/v0/settings/lightband/set?' + q.toString()).then(function (r) { return r.json(); }).then(function (data) {
+                    if (!data || data.success === false) throw new Error((data && data.message) || '保存失败');
+                    return loadLightBandSettings();
+                });
+            }
+
+            var shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    await DebugShell.saveAllDdKeys(app, { reload: false });
+                    await saveLightBandSettings();
+                    shell.log('灯带参数已保存并重载内存参数（端口变更需重启生效）', 'ok');
+                    shell.toast('参数已保存');
+                }
+            });
+
+            document.getElementById('btnAllOn').addEventListener('click', function () { setAllLights(true); });
+            document.getElementById('btnAllOff').addEventListener('click', function () { setAllLights(false); });
+            document.getElementById('btnSetByX').addEventListener('click', function () {
+                var xValue = document.getElementById('xValueInput').value;
+                if (xValue === '' || isNaN(Number(xValue))) {
+                    shell.log('请填写有效的 X（mm）', 'err');
+                    return;
+                }
+                var url = '/api/v0/devices/lightband/set?x=' + encodeURIComponent(xValue);
+                logCmd('GET ' + url);
+                fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+                    if (!data || data.success === false) throw new Error((data && data.message) || '按 X 点亮失败');
+                    if (data.status) lightStatus = String(data.status);
+                    updateLightDisplay();
+                    shell.log('按 X=' + xValue + ' mm 点亮调用成功', 'ok');
+                }).catch(function (err) { shell.log(err.message || String(err), 'err'); });
+            });
+            document.getElementById('btnReload').addEventListener('click', function () {
+                loadLightBandSettings().then(function () { shell.log('已重新读取灯带配置', 'ok'); })
+                    .catch(function (err) { shell.log(err.message || String(err), 'err'); });
+            });
+            document.getElementById('btnTestConn').addEventListener('click', function () {
+                loadLightBandSettings().then(function (data) {
+                    shell.log('参数读取成功：类型 ' + (data && data.device_type) + '，串口 ' + ((data && data.port) || '空'), 'ok');
+                }).catch(function (err) { shell.log(err.message || String(err), 'err'); });
+            });
+            document.getElementById('colorPicker').addEventListener('change', function () {
+                updateLightDisplay();
+                if (lightStatus.indexOf('1') >= 0) {
+                    sendLightCommand().catch(function (err) { shell.log(err.message || String(err), 'err'); });
+                }
+            });
+
+            initializeLightBand();
+            loadLightBandSettings().catch(function (err) { shell.log('读取配置失败：' + (err.message || String(err)), 'err'); });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>调试面板 - PLC 寄存器</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/scada-gray.css" rel="stylesheet">
+        <link href="../css/debug-navbar.css" rel="stylesheet">
+        <link href="../css/bootstrap-icons.min.css" rel="stylesheet">
+        <style>
+        body {
+            background-color: var(--dbg-bg, #E4E7EB);
+            color: var(--dbg-text, #1F2328);
+            font-family: var(--font);
+            font-size: var(--fs-md, 14px);
+        }
+
+        .reg-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 20px 10px !important;
+            margin: 0 !important;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden !important;
+            box-sizing: border-box;
+        }
+
+        .reg-toolbar {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 4px 0 10px;
+            background-color: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 0;
+            flex-shrink: 0;
+        }
+
+        .reg-toolbar-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 8px;
+        }
+
+        .reg-toolbar-row + .reg-toolbar-row {
+            padding-top: 8px;
+            border-top: 1px solid var(--dbg-border-soft, #E4E7EB);
+        }
+
+        .reg-title {
+            font-size: 15px !important;
+            font-weight: 700;
+            color: var(--dbg-text-strong, #000000);
+            margin: 0 8px 0 0 !important;
+            line-height: 1.3;
+            white-space: nowrap;
+        }
+
+        .reg-toolbar-label {
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            margin: 0;
+            white-space: nowrap;
+        }
+
+        .reg-toolbar-sep {
+            width: 1px;
+            height: 20px;
+            background-color: var(--dbg-border, #C5CAD0);
+            margin: 0 2px;
+            flex-shrink: 0;
+        }
+
+        .reg-toolbar .form-select-sm,
+        .reg-toolbar .form-control-sm {
+            background-color: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-border-soft, #C5CAD0);
+            font-size: 13px;
+            min-height: 34px;
+        }
+
+        .reg-toolbar .btn-sm {
+            font-size: 13px;
+            line-height: 1.35;
+            min-height: 34px;
+        }
+
+        /* 统一按钮与操作态配色，适配 6 套主题 */
+        body.debug-legacy .btn-secondary,
+        .btn-secondary {
+            background-color: transparent !important;
+            border-color: var(--dbg-border, #C5CAD0) !important;
+            color: var(--dbg-text, #1F2328) !important;
+        }
+
+        body.debug-legacy .btn-secondary:hover,
+        .btn-secondary:hover {
+            background-color: var(--dbg-hover, #C5CAD0) !important;
+            border-color: var(--dbg-border, #C5CAD0) !important;
+            color: var(--dbg-text-strong, #000000) !important;
+        }
+
+        body.debug-legacy .btn-outline-danger:hover,
+        body.debug-legacy .btn-outline-danger:focus {
+            background-color: var(--dbg-err, #B42318) !important;
+            border-color: var(--dbg-err, #B42318) !important;
+            color: var(--dbg-accent-contrast, #fff) !important;
+        }
+
+        body.debug-legacy .btn-outline-warning:hover,
+        body.debug-legacy .btn-outline-warning:focus {
+            background-color: var(--dbg-warn, #9A6700) !important;
+            border-color: var(--dbg-warn, #9A6700) !important;
+            color: var(--dbg-warn-contrast, #F5F5F5) !important;
+        }
+
+        body.debug-legacy .btn-outline-success:hover,
+        body.debug-legacy .btn-outline-success:focus {
+            background-color: var(--dbg-ok, #0F7B4C) !important;
+            border-color: var(--dbg-ok, #0F7B4C) !important;
+            color: var(--dbg-accent-contrast, #fff) !important;
+        }
+
+        .auto-refresh-active {
+            background-color: var(--dbg-ok-bg, #EEF8F2) !important;
+            border-color: var(--dbg-ok-border, #B9DFC8) !important;
+            color: var(--dbg-ok, #0F7B4C) !important;
+            font-weight: 600;
+        }
+
+        .auto-refresh-active:hover {
+            background-color: var(--dbg-ok, #0F7B4C) !important;
+            border-color: var(--dbg-ok, #0F7B4C) !important;
+            color: var(--dbg-accent-contrast, #fff) !important;
+        }
+
+        .auto-refresh-inactive {
+            background-color: transparent !important;
+            border-color: var(--dbg-border, #C5CAD0) !important;
+            color: var(--dbg-text, #1F2328) !important;
+        }
+
+        .auto-refresh-inactive:hover {
+            background-color: var(--dbg-hover, #C5CAD0) !important;
+            color: var(--dbg-text-strong, #000000) !important;
+        }
+
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+            background-color: var(--dbg-scroll-thumb, #8C939C);
+            vertical-align: middle;
+        }
+
+        .status-success {
+            background-color: var(--dbg-ok, #0F7B4C);
+        }
+
+        .status-error {
+            background-color: var(--dbg-err, #B42318);
+        }
+
+        .reg-table-card {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background-color: transparent;
+            border: 0;
+            border-radius: 0;
+            overflow: hidden;
+        }
+
+        .reg-table-card > .table-responsive {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .reg-table-card > .table-responsive::-webkit-scrollbar,
+        .float-panel::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        .reg-table-card > .table-responsive::-webkit-scrollbar-track,
+        .float-panel::-webkit-scrollbar-track {
+            background: var(--dbg-bg, #E4E7EB);
+        }
+
+        .reg-table-card > .table-responsive::-webkit-scrollbar-thumb,
+        .float-panel::-webkit-scrollbar-thumb {
+            background: var(--dbg-scroll-thumb, #8C939C);
+            border-radius: 4px;
+        }
+
+        .reg-table-card > .table-responsive::-webkit-scrollbar-thumb:hover,
+        .float-panel::-webkit-scrollbar-thumb:hover {
+            background: var(--dbg-scroll-hover, #6B7280);
+        }
+
+        .reg-main-table {
+            --bs-table-bg: var(--dbg-surface, #FFFFFF);
+            --bs-table-color: var(--dbg-text, #1F2328);
+            --bs-table-border-color: var(--dbg-border, #C5CAD0);
+            margin-bottom: 0;
+            color: var(--dbg-text, #1F2328);
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        .reg-main-table > thead > tr > th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background-color: var(--dbg-panel, #D5D8DC) !important;
+            color: var(--dbg-text-strong, #1F2328) !important;
+            border-color: var(--dbg-border, #C5CAD0) !important;
+            border-top: 0;
+            padding: 8px 10px;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .reg-main-table > tbody > tr.register-row > td {
+            background-color: transparent;
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-border-soft, #C5CAD0);
+            padding: 7px 10px;
+            vertical-align: middle;
+            font-size: 13px;
+        }
+
+        .reg-main-table > tbody > tr.register-row:nth-of-type(even) > td {
+            background-color: var(--dbg-panel, #F4F5F7);
+        }
+
+        .reg-main-table > tbody > tr.register-row {
+            cursor: pointer;
+        }
+
+        .reg-main-table > tbody > tr.register-row:hover > td {
+            background-color: var(--dbg-hover, #C5CAD0) !important;
+        }
+
+        .reg-mono,
+        .current-value,
+        .bit-address,
+        .bit-number {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .register-controls {
+            white-space: nowrap;
+        }
+
+        .bit-container {
+            display: none;
+        }
+
+        .bit-container.show {
+            display: table-row;
+        }
+
+        .bit-container > td {
+            background-color: var(--dbg-panel-alt, #EEF0F2) !important;
+            padding: 8px 12px 10px 24px !important;
+            border-color: var(--dbg-border, #C5CAD0) !important;
+        }
+
+        .bit-table {
+            margin: 0;
+            width: 100%;
+            background-color: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 4px;
+        }
+
+        .bit-table thead th {
+            background-color: var(--dbg-panel, #D5D8DC) !important;
+            color: var(--dbg-text-strong, #1F2328) !important;
+            border-color: var(--dbg-border-soft, #C5CAD0) !important;
+            font-size: 12px;
+        }
+
+        .bit-row > td {
+            background-color: var(--dbg-surface, #FFFFFF) !important;
+            color: var(--dbg-text, #1F2328) !important;
+            border-color: var(--dbg-border-soft, #E4E7EB) !important;
+        }
+
+        .bit-row:nth-of-type(even) > td {
+            background-color: var(--dbg-panel, #F4F5F7) !important;
+        }
+
+        .bit-row:hover > td {
+            background-color: var(--dbg-hover, #C5CAD0) !important;
+        }
+
+        .bit-toggle {
+            width: 38px;
+            height: 20px;
+            cursor: pointer;
+        }
+
+        .bit-description {
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .bit-address {
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563) !important;
+        }
+
+        .bit-status {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2px;
+            margin-top: 4px;
+        }
+
+        .bit-indicator {
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 3px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #4B5563);
+            background-color: var(--dbg-panel-alt, #EEF0F2);
+        }
+
+        .bit-indicator.active {
+            background-color: var(--dbg-ok, #0F7B4C);
+            color: var(--dbg-accent-contrast, #fff);
+            border-color: var(--dbg-ok, #0F7B4C);
+            font-weight: 600;
+        }
+
+        .plc-address-cell {
+            min-width: 150px;
+        }
+
+        .current-value-cell {
+            min-width: 110px;
+            white-space: nowrap;
+        }
+
+        .float-panel {
+            position: fixed;
+            right: 18px;
+            top: 64px;
+            width: 300px;
+            background: var(--dbg-panel, #F4F5F7);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 6px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+            z-index: 1000;
+            max-height: calc(100vh - 84px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            color: var(--dbg-text, #1F2328);
+            flex: 0 0 auto !important;
+        }
+
+        .float-panel.is-hidden {
+            display: none;
+        }
+
+        .float-panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 7px 10px;
+            cursor: move;
+            user-select: none;
+            background: var(--dbg-panel, #D5D8DC);
+            color: var(--dbg-text-strong, #1F2328);
+            border-bottom: 1px solid var(--dbg-border-soft, #C5CAD0);
+            font-size: 13px;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+
+        .float-panel-body {
+            padding: 8px 10px;
+            overflow-y: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+            background: var(--dbg-panel, #F4F5F7);
+        }
+
+        .float-group {
+            margin-bottom: 10px;
+            border-bottom: 1px solid var(--dbg-border-soft, #E4E7EB);
+            padding-bottom: 6px;
+        }
+
+        .float-group:last-child {
+            margin-bottom: 0;
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .float-group h6 {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--dbg-accent, #4B5563);
+            margin: 0 0 4px;
+        }
+
+        .float-value {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 3px 6px;
+            border-radius: 4px;
+        }
+
+        .float-value:hover {
+            background-color: var(--dbg-hover, #C5CAD0);
+        }
+
+        .float-name {
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-muted, #4B5563);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .float-number {
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-weight: 700;
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-text, #1F2328);
+            flex-shrink: 0;
+        }
+        </style>
+    </head>
+    <body>
+        <div id="debug-navbar"></div>
+
+        <div class="container-fluid reg-shell">
+            <div class="reg-toolbar">
+                <div class="reg-toolbar-row">
+                    <h1 class="reg-title">PLC 寄存器</h1>
+                    <button class="btn btn-primary btn-sm" onclick="refreshAllValues()">全部刷新</button>
+                    <button class="btn btn-secondary btn-sm" onclick="toggleAutoRefresh()" id="autoRefreshBtn">开始自动刷新</button>
+                    <label class="reg-toolbar-label ms-1" for="refreshRate">刷新间隔</label>
+                    <select id="refreshRate" class="form-select form-select-sm" style="width:auto;">
+                        <option value="1000">1 秒</option>
+                        <option value="2000">2 秒</option>
+                        <option value="5000">5 秒</option>
+                    </select>
+                    <span class="reg-toolbar-sep" aria-hidden="true"></span>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="downloadConfig()">下载 JSON</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="downloadCSV()">下载 CSV</button>
+                    <button class="btn btn-outline-secondary btn-sm ms-auto" onclick="toggleFloatPanelVisibility()" id="floatPanelShowBtn">隐藏浮点值</button>
+                </div>
+                <div class="reg-toolbar-row">
+                    <span class="reg-toolbar-label">快捷操作</span>
+                    <button class="btn btn-outline-primary btn-sm" onclick="toggleOperation('22', '启动')" id="opBtn-22">启动</button>
+                    <button class="btn btn-outline-primary btn-sm" onclick="toggleOperation('0F', '试运行')" id="opBtn-0F">试运行</button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="toggleOperation('1F', '急停')" id="opBtn-1F">急停</button>
+                    <button class="btn btn-outline-warning btn-sm" onclick="toggleOperation('20', '复位')" id="opBtn-20">复位</button>
+                    <button class="btn btn-outline-warning btn-sm" onclick="toggleOperation('21', '编码器复位')" id="opBtn-21">编码器复位</button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="toggleOperation('2C', '手动')" id="opBtn-2C">手动</button>
+                    <button class="btn btn-outline-info btn-sm" onclick="toggleOperation('28', '蜂鸣')" id="opBtn-28">蜂鸣</button>
+                </div>
+            </div>
+
+            <!-- Registers Table -->
+            <div class="reg-table-card">
+                <div class="table-responsive">
+                    <table class="table table-bordered reg-main-table">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>地址（十六进制）</th>
+                                <th>名称</th>
+                                <th>类型</th>
+                                <th>功能含义</th>
+                                <th>PLC内部地址</th>
+                                <th>读/写</th>
+                                <th>当前值</th>
+                                <th>控制</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registersTable">
+                            <!-- Dynamically populated -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Float Values Panel -->
+        <div class="float-panel" id="floatPanel">
+            <div class="float-panel-header">
+                <span>浮点值</span>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="floatPanelToggleBtn" onclick="toggleFloatPanel()" title="收起/展开">—</button>
+            </div>
+            <div class="float-panel-body" id="floatPanelBody">
+                <!-- Dynamically populated -->
+            </div>
+        </div>
+
+        <script>
+        // Register definitions from plcaddr2.dat (expanded to PLC_REGISTER_COUNT at runtime)
+        const registerDefinitionsRaw = [
+        { index: 1, address: '0', name: 'encoder', type: 'REGI', description: '编码器当前累计数 高16位', plcAddress: '(VD0)', access: 'R' },
+        { index: 2, address: '1', name: 'REG', type: '400002', description: '编码器当前累计数 低16位', plcAddress: '', access: 'W' },
+        { index: 3, address: '2', name: 'tensionpos', type: 'REGI', description: '1、张力器当前实际位置(范围:0-100，百分比表示；)', plcAddress: '1、张力器当前实际位置(范围:0-100，百分比表示；)', access: '(VW4)' },
+        { index: 4, address: '3', name: 'REG', type: '400004', description: '', plcAddress: '', access: 'W' },
+        { index: 5, address: '4', name: 'diticket贴标故障', type: 'REG', description: 'diticket贴标故障', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '15', description: '气缸未到位', plcAddress: '(V8.7)', access: '1' },
+            { bit: '14', description: '吸嘴未取到标', plcAddress: '(V8.6)', access: '1' },
+            { bit: '13', description: '吸嘴有异物', plcAddress: '(V8.5)', access: '1' },
+            { bit: '12', description: '卷标未到位', plcAddress: '(V8.4)', access: '1' },
+            { bit: '11', description: '未选择自动', plcAddress: '(V8.3)', access: '1' },
+            { bit: '10', description: 'X轴未回原点', plcAddress: '(V8.2)', access: '1' },
+            { bit: '09', description: 'Z轴未回原点', plcAddress: '(V8.1)', access: '1' },
+            { bit: '08', description: '气缸未到位', plcAddress: '(V8.0)', access: '1' },
+            { bit: '07', description: 'BIT07', plcAddress: '1', access: '保留' },
+            { bit: '06', description: 'BIT06', plcAddress: '1', access: '保留' },
+            { bit: '05', description: '吸标失败', plcAddress: '(V9.5)', access: '1' },
+            { bit: '04', description: '(V9.4)', plcAddress: '1', access: '将工作模式改为自动模式即可' },
+            { bit: '03', description: '(V9.3)', plcAddress: '1', access: '检查进气压是否满足工作要求，或是气缸伸出传感器没有正确触发。' },
+            { bit: '02', description: '(V9.2)', plcAddress: '1', access: '检查进气压是否满足工作要求，或是气缸回缩传感器没有正确触发。' },
+            { bit: '01', description: '(V9.1)', plcAddress: '1', access: '贴标时，观察卷标机是否运转，听到哒哒声但是卷标机不运转则是卡标签纸，检测标签纸整个收卷状态。如果卷标机正常运转，则是光纤传感器没有正确触发，需要重新标定光纤传感器。' },
+            { bit: '00', description: '(V9.0)', plcAddress: '1', access: '按下归零按钮清理所有贴标报警状态"' },
+          ] },
+        { index: 6, address: '5', name: 'diroller电机状态', type: 'REG', description: 'diroller电机状态', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '15', description: '收卷B轴手动状态', plcAddress: '(V10.7)', access: '1' },
+            { bit: '14', description: '收卷A轴手动状态', plcAddress: '(V10.6)', access: '1' },
+            { bit: '13', description: '放卷B轴手动状态', plcAddress: '(V10.5)', access: '1' },
+            { bit: '12', description: '收卷摆杆角度过低', plcAddress: '(V10.4)', access: '1' },
+            { bit: '11', description: '收卷摆杆角度过大', plcAddress: '(V10.3)', access: '1' },
+            { bit: '10', description: '验布区张力过大', plcAddress: '(V10.2)', access: '1' },
+            { bit: '09', description: '放卷摆杆角度过大', plcAddress: '(V10.1)', access: '1' },
+            { bit: '08', description: '吸标失败', plcAddress: '(V10.0)', access: '1' },
+            { bit: '07', description: '保留', plcAddress: '(V11.7)', access: '1' },
+            { bit: '06', description: '保留', plcAddress: '(V11.6)', access: '1' },
+            { bit: '05', description: '保留', plcAddress: '(V11.5)', access: '1' },
+            { bit: '04', description: '保留', plcAddress: '(V11.4)', access: '1' },
+            { bit: '03', description: '收卷纠偏响应超时报警', plcAddress: '(V11.3)', access: '1' },
+            { bit: '02', description: '放卷纠偏响应超时报警', plcAddress: '(V11.2)', access: '1' },
+            { bit: '01', description: '收卷纠偏到极限', plcAddress: '(V11.1)', access: '1' },
+            { bit: '00', description: '放卷纠偏到极限', plcAddress: '(V11.0)', access: '1' },
+          ] },
+        { index: 7, address: '6', name: 'machineauto', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 8, address: '7', name: 'machineready', type: 'REG', description: '=0 系统未准备完成=1', plcAddress: '(VW14)', access: 'R' },
+        { index: 9, address: '8', name: 'dimach报警故障输出', type: 'REG', description: 'dimach报警故障输出', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '15', description: '报警-叠布站叠布轴', plcAddress: '(V16.7)', access: '1' },
+            { bit: '14', description: '报警-放卷站放卷轴', plcAddress: '(V16.6)', access: '1' },
+            { bit: '13', description: '报警-收卷站分丝轴', plcAddress: '(V16.5)', access: '1' },
+            { bit: '12', description: '报警-收卷站收卷轴', plcAddress: '(V16.4)', access: '1' },
+            { bit: '11', description: '报警-进布站分丝轴', plcAddress: '(V16.3)', access: '1' },
+            { bit: '10', description: '报警-进布站进布轴', plcAddress: '(V16.2)', access: '1' },
+            { bit: '09', description: '报警-验布站张力轴', plcAddress: '(V16.1)', access: '1' },
+            { bit: '08', description: '报警-验布站主动轴', plcAddress: '(V16.0)', access: '1' },
+            { bit: '07', description: '称重位置物料没有清空', plcAddress: '(V17.7)', access: '1' },
+            { bit: '06', description: '报警-收卷纠偏伺服', plcAddress: '(V17.6)', access: '1' },
+            { bit: '05', description: '报警-放卷纠偏伺服', plcAddress: '(V17.5)', access: '1' },
+            { bit: '04', description: '变频器故障', plcAddress: '(V17.4)', access: '1' },
+            { bit: '03', description: '卷标失败', plcAddress: '(V17.3)', access: '1' },
+            { bit: '02', description: '(V17.2)', plcAddress: '1', access: '1' },
+            { bit: '01', description: '(V17.1)', plcAddress: '1', access: '1' },
+            { bit: '00', description: '急停输入', plcAddress: '(V17.0)', access: '1' },
+          ] },
+        { index: 10, address: '9', name: 'set_ticketfinsih', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 11, address: '0A', name: 'machinerunning', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 12, address: '0B', name: 'weight_act', type: 'REGF', description: '称重传感器重量，单位g 浮点数(实时)', plcAddress: '称重传感器重量，单位g 浮点数(实时)', access: '(VD22)' },
+        { index: 13, address: '0C', name: 'REG', type: '400013', description: '', plcAddress: '', access: 'W' },
+        { index: 14, address: '0D', name: 'weight_last', type: 'REGF', description: '称重传感器最后称重值单位g，浮点数，按下称重按钮后变送值', plcAddress: '(VD26)', access: 'R' },
+        { index: 15, address: '0E', name: 'REG', type: '400015', description: '', plcAddress: '', access: 'W' },
+        { index: 16, address: '0F', name: 'op_testrun', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 17, address: '10', name: 'set_roller1_axis', type: 'REG', description: '收卷轴(皮革机型使用)0:A轴 1:B轴', plcAddress: '收卷轴(皮革机型使用)0:A轴 1:B轴', access: '(VW32)' },
+        { index: 18, address: '11', name: 'set_roller1_type', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 19, address: '12', name: 'set_rollerm_vf', type: 'REGF', description: '设定牵引电机速度32位浮点 范围:0.0-0.5 米/S', plcAddress: '(VD36)', access: 'W' },
+        { index: 20, address: '13', name: 'REG', type: '400020', description: '', plcAddress: '', access: 'W' },
+        { index: 21, address: '14', name: 'set_rollert_vf', type: 'REGF', description: '设定张力电机速度系数32位浮点 范围:0.0-2.0', plcAddress: '(VD40)', access: 'W' },
+        { index: 22, address: '15', name: 'REG', type: '400022', description: '', plcAddress: '', access: 'W' },
+        { index: 23, address: '16', name: 'set_rollert_tensionpos', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 24, address: '17', name: 'set_roller0_vf', type: 'REGF', description: '32位浮点 范围:0.0-2.0', plcAddress: '(VD46)', access: 'W' },
+        { index: 25, address: '18', name: 'REG', type: '400025', description: '', plcAddress: '', access: 'W' },
+        { index: 26, address: '19', name: 'cur_ticket_x', type: 'REGF', description: '贴标参数:X轴当前位置', plcAddress: '(VD50)', access: 'W' },
+        { index: 27, address: '1A', name: 'REG', type: '400027', description: '', plcAddress: '', access: 'W' },
+        { index: 28, address: '1B', name: 'cur_ticket_z', type: 'REGF', description: '贴标参数:Z轴当前位置', plcAddress: '(VD54)', access: 'W' },
+        { index: 29, address: '1C', name: 'REG', type: '400029', description: '', plcAddress: '', access: 'W' },
+        { index: 30, address: '1D', name: 'cur_ticket_y', type: 'REGF', description: '贴标参数:Y轴当前位置', plcAddress: '(VD58)', access: 'W' },
+        { index: 31, address: '1E', name: 'REG', type: '400031', description: '', plcAddress: '', access: 'W' },
+        { index: 32, address: '1F', name: 'op_emg', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 33, address: '20', name: 'op_reset', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 34, address: '21', name: 'op_enc_reset', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 35, address: '22', name: 'op_start', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 36, address: '23', name: 'set_ticket_ready', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 37, address: '24', name: 'set_ticket_tx', type: 'REGF', description: '空跑时存放VD804*50.0的成绩', plcAddress: '(VD72)', access: 'W' },
+        { index: 38, address: '25', name: 'REG', type: '400038', description: '', plcAddress: '', access: 'W' },
+        { index: 39, address: '26', name: 'set_ticket_ty', type: 'REGF', description: '区域停机贴标停机Y坐标', plcAddress: '(VD76)', access: 'W' },
+        { index: 40, address: '27', name: 'REG', type: '400040', description: '', plcAddress: '', access: 'W' },
+        { index: 41, address: '28', name: 'op_buzzer', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 42, address: '29', name: 'set_roller_mode', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 43, address: '2A', name: 'set_roller0_axis', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 44, address: '2B', name: 'set_ticket_start', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 45, address: '2C', name: 'op_manual', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 46, address: '2D', name: 'do手动功能状态', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '15', description: '(V90.7)', plcAddress: '1', access: '华夏皮革' },
+            { bit: '14', description: '(V90.6)', plcAddress: '1', access: '开卷反转' },
+            { bit: '13', description: '(V90.5)', plcAddress: '1', access: '开卷正转' },
+            { bit: '12', description: '(V90.4)', plcAddress: '1', access: '摆布或收卷反转' },
+            { bit: '11', description: '(V90.3)', plcAddress: '1', access: '摆布或收卷正转' },
+            { bit: '10', description: '(V90.2)', plcAddress: '1', access: '0/1' },
+            { bit: '09', description: '(V90.1)', plcAddress: '1', access: '0/1' },
+            { bit: '08', description: '(V90.0)', plcAddress: '1', access: '0/1' },
+            { bit: '07', description: '(V91.7)', plcAddress: '1', access: '直流分边电机停止' },
+            { bit: '06', description: '(V91.6)', plcAddress: '1', access: '直流分边电机启动' },
+            { bit: '05', description: '(V91.5)', plcAddress: '1', access: '放卷电机反转后退 停止/启动' },
+            { bit: '04', description: '(V91.4)', plcAddress: '1', access: '放卷电机正转前进 停止/启动' },
+            { bit: '03', description: '(V91.3)', plcAddress: '1', access: '张力电机反转后退 停止/启动' },
+            { bit: '02', description: '(V91.2)', plcAddress: '1', access: '张力电机正转前进 停止/启动' },
+            { bit: '01', description: '(V91.1)', plcAddress: '1', access: '主电机反转后退 停止/启动' },
+            { bit: '00', description: '(V91.0)', plcAddress: '1', access: '主电机正转前进 停止/启动' },
+          ] },
+        { index: 47, address: '2E', name: 'do手动功能状态', type: 'REG', description: '手动功能状态(贴标机)', plcAddress: '手动功能状态(贴标机)', access: 'W',
+          bits: [
+            { bit: '15', description: 'BIT15', plcAddress: '(V92.7)', access: '保留' },
+            { bit: '14', description: 'BIT14', plcAddress: '(V92.6)', access: '保留' },
+            { bit: '13', description: 'BIT13', plcAddress: '(V92.5)', access: '保留' },
+            { bit: '12', description: 'BIT12', plcAddress: '(V92.4)', access: '保留' },
+            { bit: '11', description: 'BIT11', plcAddress: '(V92.3)', access: '保留' },
+            { bit: '10', description: 'BIT10', plcAddress: '(V92.2)', access: '保留' },
+            { bit: '09', description: 'BIT09', plcAddress: '(V92.1)', access: '保留' },
+            { bit: '08', description: 'BIT08', plcAddress: '(V92.0)', access: '保留' },
+            { bit: '07', description: '(V93.7)', plcAddress: '1', access: '1/0 按下Z轴下移 松开停止' },
+            { bit: '06', description: '(V93.6)', plcAddress: '1', access: '1/0 按下Z轴上移 松开停止' },
+            { bit: '05', description: '(V93.5)', plcAddress: '1', access: '1' },
+            { bit: '04', description: '(V93.4)', plcAddress: '1', access: '1' },
+            { bit: '03', description: '(V93.3)', plcAddress: '1', access: '1/0 按下X轴1#相机运动 松开停止(V93.3)' },
+            { bit: '02', description: '(V93.2)', plcAddress: '1', access: '1/0 按下X轴2#相机运动 松开停止(V93.2)' },
+            { bit: '01', description: '(V93.1)', plcAddress: '1', access: '1' },
+            { bit: '00', description: '(V93.0)', plcAddress: '1', access: '1' },
+          ] },
+        { index: 48, address: '2F', name: 'do蜂鸣器等控制', type: 'REG', description: '', plcAddress: '', access: 'R',
+          bits: [
+            { bit: '15', description: 'BIT15', plcAddress: '(V94.7)', access: '保留' },
+            { bit: '14', description: 'BIT14', plcAddress: '(V94.6)', access: '保留' },
+            { bit: '13', description: 'BIT13', plcAddress: '(V94.5)', access: '保留' },
+            { bit: '12', description: 'BIT12', plcAddress: '(V94.4)', access: '保留' },
+            { bit: '11', description: 'BIT11', plcAddress: '(V94.3)', access: '保留' },
+            { bit: '10', description: 'BIT10', plcAddress: '(V94.2)', access: '保留' },
+            { bit: '09', description: 'BIT09', plcAddress: '(V94.1)', access: '保留' },
+            { bit: '08', description: 'BIT08', plcAddress: '(V94.0)', access: '保留' },
+            { bit: '07', description: 'do', plcAddress: 'DO', access: 'BIT07' },
+            { bit: '06', description: 'do', plcAddress: 'DO', access: 'BIT06' },
+            { bit: '05', description: '(V95.5)', plcAddress: '1', access: '贴标机归零' },
+            { bit: '04', description: '全部归零', plcAddress: '(V95.4)', access: '1' },
+            { bit: '03', description: '蜂鸣器', plcAddress: '(V95.3)', access: '1' },
+            { bit: '02', description: '(V95.2)', plcAddress: '1', access: '黄' },
+            { bit: '01', description: '(V95.1)', plcAddress: '1', access: '红' },
+            { bit: '00', description: '(V95.0)', plcAddress: '1', access: '绿' },
+          ] },
+        { index: 49, address: '30', name: 'motionfeedback', type: 'REG', description: '', plcAddress: '', access: 'W' },
+        { index: 50, address: '31', name: 'set_mtype_protect', type: 'REG', description: '皮革机型:=保护膜=0 关闭=1', plcAddress: '(VW98)', access: 'W' },
+        { index: 51, address: '32', name: 'set_rollert_vd', type: 'REGF', description: '叠布电机速度系数', plcAddress: '(VD100)', access: 'W' },
+        { index: 52, address: '33', name: 'REG', type: '400052', description: '', plcAddress: '', access: 'W' },
+        { index: 53, address: '34', name: 'set_roller1_vd', type: 'REGF', description: '收卷差速度，单位m/s', plcAddress: '(VD104)', access: 'W' },
+        { index: 54, address: '35', name: 'REG', type: '400054', description: '', plcAddress: '', access: 'W' },
+        { index: 55, address: '36', name: 'set_ticket_tz', type: 'REGF', description: '', plcAddress: '', access: 'W' },
+        { index: 56, address: '37', name: 'REG', type: '400056', description: '', plcAddress: '', access: 'W' },
+        { index: 57, address: '38', name: 'rollerm_speed', type: 'REGF', description: '', plcAddress: '', access: 'W' },
+        { index: 58, address: '39', name: 'REG', type: '400058', description: '', plcAddress: '', access: 'W' },
+        { index: 59, address: '3A', name: 'en屏蔽设置', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '15', description: 'en', plcAddress: 'DO', access: 'BIT15' },
+            { bit: '14', description: 'en', plcAddress: 'DO', access: 'BIT14' },
+            { bit: '13', description: 'en', plcAddress: 'DO', access: 'BIT13' },
+            { bit: '12', description: 'en', plcAddress: 'DO', access: 'BIT12' },
+            { bit: '11', description: 'en', plcAddress: 'DO', access: 'BIT11' },
+            { bit: '10', description: 'en', plcAddress: 'DO', access: 'BIT10' },
+            { bit: '09', description: 'en', plcAddress: 'DO', access: 'BIT09' },
+            { bit: '08', description: 'en', plcAddress: 'DO', access: 'BIT08' },
+            { bit: '07', description: '(V117.7)', plcAddress: '1', access: '屏蔽归零完成' },
+            { bit: '06', description: '(V117.6)', plcAddress: '1', access: '屏蔽放卷或上布架无布检测' },
+            { bit: '05', description: '(V117.5)', plcAddress: '1', access: '1屏蔽无布检测 2空跑测试' },
+            { bit: '04', description: 'en', plcAddress: 'DO', access: 'BIT04' },
+            { bit: '03', description: 'en', plcAddress: 'DO', access: 'BIT03' },
+            { bit: '02', description: 'en', plcAddress: 'DO', access: 'BIT02' },
+            { bit: '01', description: 'en', plcAddress: 'DO', access: 'BIT01' },
+            { bit: '00', description: '(V117.0)', plcAddress: '1', access: 'W VW116' },
+          ] },
+        { index: 60, address: '3B', name: 'REG', type: '400060', description: '', plcAddress: '', access: 'W' },
+        { index: 61, address: '3C', name: 'SetFabricTensionSetValue', type: 'REGF', description: '恒张力验布PID给定值', plcAddress: '', access: 'W' },
+        { index: 62, address: '3D', name: 'REG', type: '400062', description: '', plcAddress: '', access: 'W' },
+        { index: 63, address: '3E', name: 'rollert_pid_act', type: 'REGF', description: '恒张力验布PID反馈值', plcAddress: '', access: 'W' },
+        { index: 64, address: '3F', name: 'REG', type: '400064', description: '', plcAddress: '', access: 'W' },
+        { index: 65, address: '40', name: 'SetRollTensionSetValue', type: 'REGF', description: '恒张力收卷PID给定值', plcAddress: '', access: 'W' },
+        { index: 66, address: '41', name: 'REG', type: '400066', description: '', plcAddress: '', access: 'W' },
+        { index: 67, address: '42', name: 'roller1_pid_act', type: 'REGF', description: '恒张力收卷PID反馈值', plcAddress: '', access: 'W' },
+        { index: 68, address: '43', name: 'REG', type: '400068', description: '', plcAddress: '', access: 'W' },
+        { index: 69, address: '44', name: 'skip_label', type: 'REG', description: '跳过/贴标状态 只读。bit0跳过 bit1贴标', plcAddress: '(VW136)', access: 'R',
+          bits: [
+            { bit: '01', description: '贴标', plcAddress: '(V137.1)', access: '1' },
+            { bit: '00', description: '跳过', plcAddress: '(V137.0)', access: '1' },
+          ] },
+        { index: 70, address: '45', name: 'set_dust_fan_freq', type: 'REG', description: '除尘风机频率设置', plcAddress: '(VW138)', access: 'W' },
+        { index: 71, address: '46', name: 'rollerm_width', type: 'REGF', description: '', plcAddress: '', access: 'W' },
+        { index: 72, address: '47', name: 'REG', type: '400072', description: '', plcAddress: '', access: 'W' },
+        { index: 73, address: '48', name: 'set_encoder_pulsewidth', type: 'REGF', description: '', plcAddress: '', access: 'W' },
+        { index: 74, address: '49', name: 'REG', type: '400074', description: '', plcAddress: '', access: 'W' },
+        { index: 75, address: '4A', name: 'area_light_switch', type: 'REG', description: '面阵光源开关控制（0=关，1=开）', plcAddress: '(VW148)', access: 'W' },
+        { index: 76, address: '4B', name: 'di1PLCI显示', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '编码器A相 I0.0', access: 'I0.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '编码器B相 I0.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: 'X轴正限位 I0.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: 'X轴负限位 I0.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: 'X轴原点 I0.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: '放卷纠偏传感器1-1 I0.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: '放卷纠偏传感器1-2 I0.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: 'I0.7' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: 'I1.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: '称重按钮 I1.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: 'I1.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: '紧急停止 I1.3' },
+            { bit: '12', description: 'DI', plcAddress: 'BIT12', access: '启动 I1.4' },
+            { bit: '13', description: 'DI', plcAddress: 'BIT13', access: '停止 I1.5' },
+            { bit: '14', description: 'DI', plcAddress: 'BIT14', access: '归零 I1.6' },
+            { bit: '15', description: 'DI', plcAddress: 'BIT15', access: '放卷处无布检测 I1.7' },
+          ] },
+        { index: 77, address: '4C', name: 'di', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '放卷处下限检测 I2.0', access: 'I2.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: 'I2.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: 'I2.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: 'I2.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: '正反转设定旋钮 I2.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: 'I2.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: '复位 I2.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: 'I2.7' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: '验布站主动辊变频器报警 I3.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: '验布站张力辊变频器报警 I3.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: '进布站进布辊变频器报警 I3.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: '进布站分丝辊变频器报警 I3.3' },
+            { bit: '12', description: 'DI', plcAddress: 'BIT12', access: '收卷站收卷辊变频器报警 I3.4' },
+            { bit: '13', description: 'DI', plcAddress: 'BIT13', access: '收卷站分丝辊变频器报警 I3.5' },
+            { bit: '14', description: 'DI', plcAddress: 'BIT14', access: 'I3.6' },
+            { bit: '15', description: 'DI', plcAddress: 'BIT15', access: 'I3.7' },
+          ] },
+        { index: 78, address: '4D', name: 'di1PLCI显示', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '放卷纠偏伺服报警 I4.0', access: 'I4.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '收卷纠偏伺服报警 I4.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: '主轴伺服报警 I4.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: '张力伺服报警 I4.3' },
+            { bit: '04', description: 'di', plcAddress: 'DI', access: 'BIT04' },
+            { bit: '05', description: 'di', plcAddress: 'DI', access: 'BIT05' },
+            { bit: '06', description: 'di', plcAddress: 'DI', access: 'BIT06' },
+            { bit: '07', description: 'di', plcAddress: 'DI', access: 'BIT07' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: '真空检测 I2.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: 'I2.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: 'I2.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: 'I2.3' },
+            { bit: '12', description: 'di', plcAddress: 'DI', access: 'BIT12' },
+            { bit: '13', description: 'di', plcAddress: 'DI', access: 'BIT13' },
+            { bit: '14', description: 'di', plcAddress: 'DI', access: 'BIT14' },
+            { bit: '15', description: 'di', plcAddress: 'DI', access: 'BIT15' },
+          ] },
+        { index: 79, address: '4E', name: 'di', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '贴标X轴正限位 I0.0', access: 'I0.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '贴标X轴负限位 I0.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: '贴标X轴原点 I0.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: '收卷纠偏正极限 I0.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: '收卷纠偏负极限 I0.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: '收卷纠偏原点 I0.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: '贴标Z轴正限位 I0.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: '贴标Z轴负限位 I0.7' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: '贴标Z轴原点 I1.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: '收卷纠偏传感器1-1 I1.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: '收卷纠偏传感器1-2 I1.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: '对中启停 I1.3' },
+            { bit: '12', description: 'DI', plcAddress: 'BIT12', access: '伺服归零 I1.4' },
+            { bit: '13', description: 'DI', plcAddress: 'BIT13', access: '卷标到位传感器 I1.5' },
+            { bit: '14', description: 'DI', plcAddress: 'BIT14', access: '伸出气缸前限位 I1.6' },
+            { bit: '15', description: 'DI', plcAddress: 'BIT15', access: '伸出气缸后限位 I1.7' },
+          ] },
+        { index: 80, address: '4F', name: 'di', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '放卷纠偏脉冲 Q0.0', access: 'Q0.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '张力伺服脉冲 Q0.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: '放卷纠偏方向 Q0.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: '主轴伺服脉冲 Q0.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: 'Q0.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: 'Q0.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: 'Q0.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: '张力伺服方向 Q0.7' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: '主轴伺服方向 Q1.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: '三色灯-绿 Q1.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: '三色灯-黄 Q1.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: '三色灯-红 Q1.3' },
+            { bit: '12', description: 'DI', plcAddress: 'BIT12', access: '三色灯-蜂鸣 Q1.4' },
+            { bit: '13', description: 'DI', plcAddress: 'BIT13', access: 'Q1.5' },
+            { bit: '14', description: 'DI', plcAddress: 'BIT14', access: 'Q1.6' },
+            { bit: '15', description: 'DI', plcAddress: 'BIT15', access: 'Q1.7' },
+          ] },
+        { index: 81, address: '50', name: 'di', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: 'Q2.0', access: 'Q2.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '相机电源 Q2.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: '正反转互锁 Q2.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: '复位输出 Q2.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: '纠偏器自动 Q2.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: '纠偏器回中 Q2.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: '变频正转 Q2.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: '变频反转 Q2.7' },
+            { bit: '08', description: 'di', plcAddress: 'DI', access: 'BIT08' },
+            { bit: '09', description: 'di', plcAddress: 'DI', access: 'BIT09' },
+            { bit: '10', description: 'di', plcAddress: 'DI', access: 'BIT10' },
+            { bit: '11', description: 'di', plcAddress: 'DI', access: 'BIT11' },
+            { bit: '12', description: 'di', plcAddress: 'DI', access: 'BIT12' },
+            { bit: '13', description: 'di', plcAddress: 'DI', access: 'BIT13' },
+            { bit: '14', description: 'di', plcAddress: 'DI', access: 'BIT14' },
+            { bit: '15', description: 'di', plcAddress: 'DI', access: 'BIT15' },
+          ] },
+        { index: 82, address: '51', name: 'di2PLCQ显示', type: 'REG', description: '', plcAddress: '', access: 'W',
+          bits: [
+            { bit: '00', description: 'BIT00', plcAddress: '贴标X轴脉冲 Q0.0', access: 'Q0.0' },
+            { bit: '01', description: 'DI', plcAddress: 'BIT01', access: '收卷纠偏脉冲 Q0.1' },
+            { bit: '02', description: 'DI', plcAddress: 'BIT02', access: '贴标X轴方向 Q0.2' },
+            { bit: '03', description: 'DI', plcAddress: 'BIT03', access: '贴标Z轴脉冲 Q0.3' },
+            { bit: '04', description: 'DI', plcAddress: 'BIT04', access: '贴标X轴使能 Q0.4' },
+            { bit: '05', description: 'DI', plcAddress: 'BIT05', access: 'Q0.5' },
+            { bit: '06', description: 'DI', plcAddress: 'BIT06', access: '贴标Z轴使能 Q0.6' },
+            { bit: '07', description: 'DI', plcAddress: 'BIT07', access: '收卷纠偏方向 Q0.7' },
+            { bit: '08', description: 'DI', plcAddress: 'BIT08', access: '贴标Z轴方向 Q1.0' },
+            { bit: '09', description: 'DI', plcAddress: 'BIT09', access: '真空电磁阀 Q1.1' },
+            { bit: '10', description: 'DI', plcAddress: 'BIT10', access: '气缸电磁阀 Q1.2' },
+            { bit: '11', description: 'DI', plcAddress: 'BIT11', access: '卷标电机轴使能 Q1.3' },
+          ] },
+          { index: 83, address: '52', name: 'EncoderValueSet', type: 'REGI', description: '编码器值设置', plcAddress: '', access: 'W' }
+    ];
+
+        const PLC_REGISTER_COUNT = 120;
+
+        function buildFullRegisterList(definitions) {
+            const byAddress = new Map();
+            definitions.forEach(reg => byAddress.set(reg.address.toUpperCase(), reg));
+
+            const fullList = [];
+            for (let i = 0; i < PLC_REGISTER_COUNT; i++) {
+                const addr = i.toString(16).toUpperCase();
+                if (byAddress.has(addr)) {
+                    fullList.push(byAddress.get(addr));
+                } else {
+                    fullList.push({
+                        index: i + 1,
+                        address: addr,
+                        name: 'REG',
+                        type: 'REG',
+                        description: '',
+                        plcAddress: '',
+                        access: 'W'
+                    });
+                }
+            }
+            return fullList;
+        }
+
+        const registerDefinitions = buildFullRegisterList(registerDefinitionsRaw);
+
+        let autoRefreshInterval = null;
+
+        function getRegisterType(reg) {
+            if (reg.type === 'REGF') return 'float';
+            if (reg.type === 'REGI') return 'int';
+            if (reg.type === 'REG') return 'short';
+            return null;
+        }
+
+        function createBitRows(reg, bits) {
+            if (!bits || bits.length === 0) return '';
+            
+            let bitRows = '<tr class="bit-container" id="bits-' + reg.address + '">' +
+                         '<td colspan="9">' +
+                         '<div class="table-responsive">' +
+                         '<table class="table table-sm bit-table">' +
+                         '<thead><tr>' +
+                         '<th>位</th>' +
+                         '<th>含义</th>' +
+                         '<th>PLC地址</th>' +
+                         '<th>读/写</th>' +
+                         '<th>当前值</th>' +
+                         '<th>控制</th>' +
+                         '</tr></thead><tbody>';
+
+            bits.forEach(bit => {
+                bitRows += `
+                    <tr class="bit-row">
+                        <td class="bit-number">${bit.bit}</td>
+                        <td class="bit-description">${bit.description}</td>
+                        <td class="bit-address">${bit.plcAddress}</td>
+                        <td>${bit.access}</td>
+                        <td class="current-value-cell">
+                            <span class="status-indicator"></span>
+                            <span class="current-value">-</span>
+                        </td>
+                        <td>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input bit-toggle" type="checkbox" 
+                                    id="bit-${reg.address}-${bit.bit}"
+                                    onchange="toggleBit('${reg.address}', '${bit.bit}', this.checked)">
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            bitRows += '</tbody></table></div></td></tr>';
+            return bitRows;
+        }
+
+        function createBitStatusDisplay(reg) {
+            if (!reg.bits || reg.bits.length === 0) return '';
+            
+            let bitDisplay = '<div class="bit-status">';
+            // Create slots for all 16 bits, ordered from 15 to 0
+            for (let i = 15; i >= 0; i--) {
+                const bit = reg.bits.find(b => parseInt(b.bit) === i);
+                const tooltip = bit ? `Bit ${bit.bit}: ${bit.description}` : `Bit ${i}`;
+                bitDisplay += `<div class="bit-indicator" id="bit-ind-${reg.address}-${i}" title="${tooltip}">${i}</div>`;
+            }
+            bitDisplay += '</div>';
+            return bitDisplay;
+        }
+
+        function createRegisterRow(reg) {
+            const type = getRegisterType(reg);
+            const hasBits = reg.bits && reg.bits.length > 0;
+            const showControls = type !== null && reg.access !== '';
+            
+            let row = `
+                <tr class="register-row" id="reg-${reg.address}" onclick="toggleBits('${reg.address}')">
+                    <td class="reg-mono">${reg.index-1}</td>
+                    <td class="reg-mono">${reg.address}</td>
+                    <td>${reg.name}${hasBits ? ' <i class="bi bi-chevron-down"></i>' : ''}</td>
+                    <td title="${reg.type}">${reg.type === 'REG' ? '字 REG' : reg.type === 'REGI' ? '整数 REGI' : reg.type === 'REGF' ? '浮点 REGF' : reg.type}</td>
+                    <td>${reg.description}</td>
+                    <td class="plc-address-cell">
+                        ${reg.plcAddress}
+                        ${hasBits ? createBitStatusDisplay(reg) : ''}
+                    </td>
+                    <td>${reg.access}</td>
+                    <td class="current-value-cell">
+                        <span class="status-indicator"></span>
+                        <span class="current-value">-</span>
+                    </td>
+                    <td class="register-controls" onclick="event.stopPropagation()">
+                        ${showControls ? `
+                            <input type="number" class="form-control form-control-sm d-inline-block" 
+                                style="width: 112px;" step="${type === 'float' ? '0.01' : '1'}">
+                            <button class="btn btn-sm btn-primary mx-1 write-btn">写入</button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `;
+
+            // Add bit rows if register has bits
+            if (hasBits) {
+                row += createBitRows(reg, reg.bits);
+            }
+
+            return row;
+        }
+
+        function toggleBits(address) {
+            const bitContainer = document.getElementById(`bits-${address}`);
+            if (bitContainer) {
+                bitContainer.classList.toggle('show');
+                const chevron = document.querySelector(`#reg-${address} .bi-chevron-down`);
+                if (chevron) {
+                    chevron.classList.toggle('bi-chevron-up');
+                }
+            }
+        }
+
+        async function toggleBit(address, bit, value) {
+            try {
+                const reg = registerDefinitions.find(r => r.address === address);
+                const bitInfo = reg.bits.find(b => b.bit === bit);
+                
+                // Show confirmation dialog
+                if (!confirm(`确认要将 ${reg.name} (地址: ${address}) 的第 ${bit} 位 [${bitInfo.description}] 设置为 ${value ? '1' : '0'} 吗？`)) {
+                    // Reset checkbox to previous state if user cancels
+                    const checkbox = document.getElementById(`bit-${address}-${bit}`);
+                    if (checkbox) {
+                        checkbox.checked = !value;
+                    }
+                    return;
+                }
+
+                //hex string to int
+                const addressInt = parseInt(address, 16);
+
+                // Calculate the bit mask
+                const bitNum = parseInt(bit);
+                const bitMask = 1 << bitNum;
+                
+                // Read current value
+                const response = await fetch(`/api/v0/plc/reg?addr=${addressInt}&type=short`);
+                const data = await response.json();
+                
+                //check if statuscode is 200
+                if (response.status !== 200) {
+                    throw new Error('Failed to read register');
+                }
+                
+                // Calculate new value
+                let newValue = parseInt(data.value);
+                if (value) {
+                    newValue |= bitMask;  // Set bit
+                } else {
+                    newValue &= ~bitMask; // Clear bit
+                }
+                
+                // Write new value
+                await writeRegister(addressInt, newValue, 'short', false);
+
+                // Update bit display
+                updateBitDisplay(address, newValue);
+                
+            } catch (error) {
+                console.error('Error toggling bit:', error);
+                // Reset checkbox to previous state
+                const checkbox = document.getElementById(`bit-${address}-${bit}`);
+                if (checkbox) {
+                    checkbox.checked = !value;
+                }
+            }
+        }
+
+        function updateBitDisplay(address, value) {
+            if (typeof value !== 'number') {
+                console.warn(`Invalid value type for bit display update: ${typeof value}`);
+                return;
+            }
+
+            // Update bit indicators in PLC address cell
+            for (let i = 0; i < 16; i++) {
+                const indicator = document.getElementById(`bit-ind-${address}-${i}`);
+                if (indicator) {
+                    const bitValue = (value & (1 << i)) !== 0;
+                    indicator.className = `bit-indicator${bitValue ? ' active' : ''}`;
+                }
+            }
+
+            // Update bit checkboxes and current values in expanded view
+            const bitContainer = document.getElementById(`bits-${address}`);
+            if (!bitContainer) return;
+
+            const checkboxes = bitContainer.querySelectorAll('.bit-toggle');
+            checkboxes.forEach(checkbox => {
+                const bitNum = parseInt(checkbox.id.split('-')[2]);
+                if (isNaN(bitNum)) {
+                    console.warn(`Invalid bit number in checkbox id: ${checkbox.id}`);
+                    return;
+                }
+                const bitValue = (value & (1 << bitNum)) !== 0;
+                checkbox.checked = bitValue;
+
+                // Update current value display for the bit
+                const row = checkbox.closest('tr');
+                const currentValueSpan = row.querySelector('.current-value');
+                if (currentValueSpan) {
+                    currentValueSpan.textContent = bitValue ? '1' : '0';
+                }
+                const statusIndicator = row.querySelector('.status-indicator');
+                if (statusIndicator) {
+                    statusIndicator.className = 'status-indicator status-success';
+                }
+            });
+        }
+
+        function initializeRegisters() {
+            const tableBody = document.getElementById('registersTable');
+            tableBody.innerHTML = registerDefinitions
+                .map(reg => createRegisterRow(reg))
+                .join('');
+
+            // Add event listeners
+            registerDefinitions.forEach(reg => {
+                if (reg.access === '') return;
+                
+                const row = document.getElementById(`reg-${reg.address}`);
+                
+                const writeBtn = row.querySelector('.write-btn');
+                if (writeBtn) {
+                    writeBtn.onclick = (e) => {
+                        e.stopPropagation();
+                        const input = row.querySelector('input');
+                        //convert reg.address to int
+                        const address = parseInt(reg.address, 16);
+                        writeRegister(address, input.value, getRegisterType(reg));
+                    };
+                }
+            });
+        }
+
+        async function writeRegister(address, value, type, isconfirm = true) {
+            try {
+                const reg = registerDefinitions.find(r => r.address === address.toString(16).toUpperCase());
+                if (!reg) throw new Error('Register not found');
+
+                // Show confirmation dialog
+                if (isconfirm) {
+                    let confirmMessage = `确认要将 ${reg.name} (地址: ${reg.address}) `;
+                    if (type === 'float') {
+                        confirmMessage += `设置为 ${parseFloat(value).toFixed(2)} 吗？`;
+                    } else {
+                        confirmMessage += `设置为 ${value} 吗？`;
+                    }
+
+                    if (!confirm(confirmMessage)) {
+                        // Refresh display to revert the input value
+                        let addrhex = address.toString(16).padStart(4, '0');
+                        updateRegisterDisplay(addrhex, null, false);
+                        return;
+                    }
+                }
+               
+
+                const response = await fetch(`/api/v0/plc/reg/set?addr=${address}&value=${value}&type=${type}`, {
+                    method: 'GET'
+                });
+                const data = await response.json();
+                
+                let addrhex = address.toString(16).padStart(4, '0');
+
+                updateRegisterDisplay(addrhex, data.value, data.success);
+                if (type === 'short') {
+                    updateBitDisplay(addrhex, data.value);
+                }
+            } catch (error) {
+                let addrhex = address.toString(16).padStart(4, '0');
+                updateRegisterDisplay(addrhex, null, false);
+                console.error('Error writing register:', error);
+            }
+        }
+
+        function updateRegisterDisplay(address, value, success) {
+            const row = document.getElementById(`reg-${address}`);
+            if (!row) return;
+
+            const indicator = row.querySelector('.status-indicator');
+            if (indicator) {
+                indicator.className = 'status-indicator ' + (success ? 'status-success' : 'status-error');
+            }
+
+            if (value !== null) {
+                // Update current value display
+                const currentValueSpan = row.querySelector('.current-value');
+                if (currentValueSpan) {
+                    const reg = registerDefinitions.find(r => r.address === address);
+                    const type = getRegisterType(reg);
+                    if (type === 'float') {
+                        currentValueSpan.textContent = parseFloat(value).toFixed(2);
+                    } else {
+                        currentValueSpan.textContent = value;
+                    }
+                }
+                
+                // Find the register definition to check if it has bits
+                const reg = registerDefinitions.find(r => r.address === address);
+                if (reg && reg.bits && reg.bits.length > 0) {
+                    updateBitDisplay(address, parseInt(value));
+                }
+            }
+        }
+
+        function refreshAllValues() {
+            fetch(`/api/v0/plc/regs`)
+                .then(response => response.json())
+                .then(data => {
+                    registerDefinitions.forEach(reg => {
+                        const type = getRegisterType(reg);
+                        if (reg.access !== '' && type !== null) {
+                            let address = parseInt(reg.address, 16);
+                            let value;
+
+                            if (type === 'float') {
+                                let reg1 = data[address];
+                                let reg2 = data[address + 1];
+                                let intValue = (reg1 << 16) | reg2;
+                                let buffer = new ArrayBuffer(4);
+                                let view = new DataView(buffer);
+                                view.setInt32(0, intValue);
+                                value = Number(view.getFloat32(0).toFixed(2));
+                            } else if (type === 'int') {
+                                let reg1 = data[address];
+                                let reg2 = data[address + 1];
+                                value = (reg1 << 16) | reg2;
+                            } else {
+                                value = data[address];
+                            }
+
+                            updateRegisterDisplay(reg.address, value, true);
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error refreshing registers:', error);
+                    registerDefinitions.forEach(reg => {
+                        const type = getRegisterType(reg);
+                        if (reg.access !== '' && type !== null) {
+                            updateRegisterDisplay(reg.address, null, false);
+                        }
+                    });
+                });
+        }
+
+        function toggleAutoRefresh() {
+            const btn = document.getElementById('autoRefreshBtn');
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+                btn.innerHTML = '<i class="bi bi-play-circle"></i> 开始自动刷新';
+                btn.classList.remove('auto-refresh-active');
+                btn.classList.add('auto-refresh-inactive');
+            } else {
+                const rate = parseInt(document.getElementById('refreshRate').value);
+                autoRefreshInterval = setInterval(refreshAllValues, rate);
+                btn.innerHTML = '<i class="bi bi-pause-circle"></i> 停止自动刷新';
+                btn.classList.remove('auto-refresh-inactive');
+                btn.classList.add('auto-refresh-active');
+            }
+        }
+
+        function downloadConfig() {
+            // Create a formatted config object with current values
+            const config = registerDefinitions.map(reg => {
+                const row = document.getElementById(`reg-${reg.address}`);
+                const input = row?.querySelector('input');
+                const currentValue = input ? input.value : null;
+                
+                const configItem = {
+                    ...reg,
+                    currentValue: currentValue
+                };
+                
+                // Add bit states if register has bits
+                if (reg.bits && reg.bits.length > 0) {
+                    configItem.bitStates = reg.bits.map(bit => {
+                        const checkbox = document.getElementById(`bit-${reg.address}-${bit.bit}`);
+                        return {
+                            ...bit,
+                            state: checkbox ? checkbox.checked : false
+                        };
+                    });
+                }
+                
+                return configItem;
+            });
+
+            // Create and trigger download
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = window.URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'plc_register_config.json';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        }
+
+        function downloadCSV() {
+            // Define CSV headers
+            const headers = [
+                'Index', 'Address', 'Name', 'Type', 'Description', 'PLC Address', 
+                'Access', 'Current Value', 'Bit Number', 'Bit Description', 
+                'Bit PLC Address', 'Bit Access', 'Bit State'
+            ];
+
+            // Create CSV rows
+            const rows = [];
+            rows.push(headers);
+
+            registerDefinitions.forEach(reg => {
+                const row = document.getElementById(`reg-${reg.address}`);
+                const input = row?.querySelector('input');
+                const currentValue = input ? input.value : '';
+
+                if (reg.bits && reg.bits.length > 0) {
+                    // Add rows for each bit
+                    reg.bits.forEach(bit => {
+                        const checkbox = document.getElementById(`bit-${reg.address}-${bit.bit}`);
+                        rows.push([
+                            reg.index,
+                            reg.address,
+                            reg.name,
+                            reg.type,
+                            reg.description,
+                            reg.plcAddress,
+                            reg.access,
+                            currentValue,
+                            bit.bit,
+                            bit.description,
+                            bit.plcAddress,
+                            bit.access,
+                            checkbox ? (checkbox.checked ? '1' : '0') : ''
+                        ]);
+                    });
+                } else {
+                    // Add row without bit information
+                    rows.push([
+                        reg.index,
+                        reg.address,
+                        reg.name,
+                        reg.type,
+                        reg.description,
+                        reg.plcAddress,
+                        reg.access,
+                        currentValue,
+                        '', '', '', '', ''
+                    ]);
+                }
+            });
+
+            // Convert to CSV string
+            const csvContent = rows.map(row => 
+                row.map(cell => {
+                    // Escape special characters and wrap in quotes if needed
+                    const cellStr = String(cell).replace(/"/g, '""');
+                    return /[,"\n\r]/.test(cellStr) ? `"${cellStr}"` : cellStr;
+                }).join(',')
+            ).join('\n');
+
+            // Create and trigger download
+            const dataBlob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+            const url = window.URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'plc_register_config.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Group definitions for REGF values
+        const floatGroups = [
+            {
+                name: "重量",
+                pattern: /^weight/,
+                registers: []
+            },
+            {
+                name: "贴标参数",
+                pattern: /^(cur_ticket|set_ticket|encoder)/,
+                registers: []
+            },
+            {
+                name: "罗拉设定",
+                pattern: /^(set_roller|roller)/,
+                registers: []
+            },
+            {
+                name: "PID 控制",
+                pattern: /_pid_/,
+                registers: []
+            },
+            {
+                name: "张力控制",
+                pattern: /Tension/,
+                registers: []
+            },
+            {
+                name: "其他数值",
+                pattern: /.*/,
+                registers: []
+            }
+        ];
+
+        // Initialize float groups
+        registerDefinitions.forEach(reg => {
+            if (reg.type === 'REGF') {
+                // Find the first matching group
+                const group = floatGroups.find(g => reg.name.match(g.pattern));
+                if (group) {
+                    group.registers.push(reg);
+                }
+            }
+        });
+
+        let floatPanelVisible = true;
+        let isDragging = false;
+        let dragOffset = { x: 0, y: 0 };
+
+        function toggleFloatPanel() {
+            const body = document.getElementById('floatPanelBody');
+            const btn = document.getElementById('floatPanelToggleBtn');
+            if (!body || !btn) return;
+            if (floatPanelVisible) {
+                body.style.display = 'none';
+                btn.textContent = '+';
+                btn.title = '展开';
+            } else {
+                body.style.display = 'block';
+                btn.textContent = '—';
+                btn.title = '收起';
+            }
+            floatPanelVisible = !floatPanelVisible;
+        }
+
+        function toggleFloatPanelVisibility() {
+            const panel = document.getElementById('floatPanel');
+            const btn = document.getElementById('floatPanelShowBtn');
+            if (!panel || !btn) return;
+            const hidden = panel.classList.toggle('is-hidden');
+            btn.textContent = hidden ? '显示浮点值' : '隐藏浮点值';
+        }
+
+        function updateFloatPanel() {
+            const body = document.getElementById('floatPanelBody');
+            let html = '';
+
+            floatGroups.forEach(group => {
+                if (group.registers.length > 0) {
+                    html += `
+                        <div class="float-group">
+                            <h6 class="mb-2">${group.name}</h6>
+                    `;
+                    
+                    group.registers.forEach(reg => {
+                        const row = document.getElementById(`reg-${reg.address}`);
+                        const value = row ? row.querySelector('.current-value').textContent : '-';
+                        html += `
+                            <div class="float-value" id="float-${reg.address}">
+                                <span class="float-name" title="${reg.description}">${reg.name}</span>
+                                <span class="float-number">${value}</span>
+                            </div>
+                        `;
+                    });
+
+                    html += '</div>';
+                }
+            });
+
+            body.innerHTML = html;
+        }
+
+        // Make float panel draggable
+        const floatPanel = document.getElementById('floatPanel');
+        const header = floatPanel.querySelector('.float-panel-header');
+
+        header.addEventListener('mousedown', (e) => {
+            if (e.target && e.target.closest && e.target.closest('button')) return;
+            isDragging = true;
+            const rect = floatPanel.getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+        });
+
+        document.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                floatPanel.style.left = (e.clientX - dragOffset.x) + 'px';
+                floatPanel.style.top = (e.clientY - dragOffset.y) + 'px';
+                floatPanel.style.right = 'auto';
+            }
+        });
+
+        document.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        // Update float panel when register values are updated
+        const originalUpdateRegisterDisplay = updateRegisterDisplay;
+        updateRegisterDisplay = function(address, value, success) {
+            originalUpdateRegisterDisplay(address, value, success);
+            updateFloatPanel();
+        };
+
+        // Initialize float panel on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeRegisters();
+            refreshAllValues();
+            updateFloatPanel();
+            
+            // Start auto-refresh by default
+            const btn = document.getElementById('autoRefreshBtn');
+            btn.classList.add('auto-refresh-inactive');
+            toggleAutoRefresh();
+            
+            // Add event listener for refresh rate changes
+            document.getElementById('refreshRate').addEventListener('change', () => {
+                if (autoRefreshInterval) {
+                    toggleAutoRefresh(); // Stop current interval
+                    toggleAutoRefresh(); // Restart with new rate
+                }
+            });
+        });
+
+        // Add new function for operation toggle
+        async function toggleOperation(address, name) {
+            try {
+                const btn = document.getElementById(`opBtn-${address}`);
+                if (!btn) return;
+
+                // Read current value
+                const addressInt = parseInt(address, 16);
+                const response = await fetch(`/api/v0/plc/reg?addr=${addressInt}&type=short`);
+                const data = await response.json();
+                
+                if (response.status !== 200) {
+                    throw new Error('Failed to read register');
+                }
+                
+                // Toggle value between 0 and 1
+                const currentValue = parseInt(data.value);
+                const newValue = currentValue === 0 ? 1 : 0;
+                
+                // Show confirmation dialog
+                if (!confirm(`确认要将 ${name} 设置为 ${newValue} 吗？`)) {
+                    return;
+                }
+                
+                // Write new value
+                await writeRegister(addressInt, newValue, 'short', false);
+                
+                // Update button appearance
+                if (newValue === 1) {
+                    btn.classList.remove('btn-outline-primary', 'btn-outline-danger', 'btn-outline-warning', 'btn-outline-secondary', 'btn-outline-info');
+                    btn.classList.add(getActiveButtonClass(address));
+                } else {
+                    btn.classList.remove('btn-primary', 'btn-danger', 'btn-warning', 'btn-secondary', 'btn-info');
+                    btn.classList.add(getOutlineButtonClass(address));
+                }
+            } catch (error) {
+                console.error('Error toggling operation:', error);
+            }
+        }
+
+        function getActiveButtonClass(address) {
+            switch(address) {
+                case '22': // Start
+                case '0F': // Test Run
+                    return 'btn-primary';
+                case '1F': // EMG
+                    return 'btn-danger';
+                case '20': // Reset
+                case '21': // Encoder Reset
+                    return 'btn-warning';
+                case '2C': // Manual
+                    return 'btn-secondary';
+                case '28': // Buzzer
+                    return 'btn-info';
+                default:
+                    return 'btn-primary';
+            }
+        }
+
+        function getOutlineButtonClass(address) {
+            switch(address) {
+                case '22': // Start
+                case '0F': // Test Run
+                    return 'btn-outline-primary';
+                case '1F': // EMG
+                    return 'btn-outline-danger';
+                case '20': // Reset
+                case '21': // Encoder Reset
+                    return 'btn-outline-warning';
+                case '2C': // Manual
+                    return 'btn-outline-secondary';
+                case '28': // Buzzer
+                    return 'btn-outline-info';
+                default:
+                    return 'btn-outline-primary';
+            }
+        }
+
+        // Modify refreshAllValues to update operation buttons
+        const originalRefreshAllValues = refreshAllValues;
+        refreshAllValues = function() {
+            originalRefreshAllValues();
+            
+            // Update operation buttons
+            fetch(`/api/v0/plc/regs`)
+                .then(response => response.json())
+                .then(data => {
+                    const opAddresses = ['22', '0F', '1F', '20', '21', '2C', '28'];
+                    opAddresses.forEach(addr => {
+                        const btn = document.getElementById(`opBtn-${addr}`);
+                        if (!btn) return;
+                        
+                        const value = data[parseInt(addr, 16)];
+                        if (value === 1) {
+                            btn.classList.remove('btn-outline-primary', 'btn-outline-danger', 'btn-outline-warning', 'btn-outline-secondary', 'btn-outline-info');
+                            btn.classList.add(getActiveButtonClass(addr));
+                        } else {
+                            btn.classList.remove('btn-primary', 'btn-danger', 'btn-warning', 'btn-secondary', 'btn-info');
+                            btn.classList.add(getOutlineButtonClass(addr));
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error('Error updating operation buttons:', error);
+                });
+        };
+    </script>
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function() { initDebugNavbar('plcregisters'); });</script>
+    </body>
+</html>

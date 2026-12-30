@@ -18,8 +18,8 @@
             } catch (e) { /* ignore */ }
         })();
         </script>
-        <script src="./v1-db-params.js?v=2026123003"></script>
-        <script src="./v1-static-api-mock.js?v=2026123003"></script>
+        <script src="./v1-db-params.js?v=2026123004"></script>
+        <script src="./v1-static-api-mock.js?v=2026123004"></script>
         <link href="./css/bootstrap.min.css" rel="stylesheet">
         <link href="./css/scada-gray.css" rel="stylesheet">
         <link href="./css/debug-navbar.css" rel="stylesheet">
@@ -1995,7 +1995,53 @@
             }
         }
 
-        function renderStaticSubPaneContent(pane, tabId, href) {
+        var REAL_DEVICE_VIEWS = {
+            debugmachineconfig: './debug-views/debugmachineconfig.html',
+            debugmachine: './debug-views/debugmachine.html',
+            plcstatus: './debug-views/v1_plcstatus.html',
+            debugalarms: './debug-views/debugalarms.html',
+            plctool: './debug-views/plctool.html',
+            plc: './debug-views/plc.html',
+            plcregisters: './debug-views/plcregisters.html',
+            debugcameratypes: './debug-views/debugcameratypes.html',
+            'camera-ikap': './debug-views/debugcameratypes.html?profile=ikap',
+            'camera-ikap2sp': './debug-views/debugcameratypes.html?profile=ikap2_sp',
+            'camera-doubleside': './debug-views/debugcameratypes.html?profile=ikap2_multi',
+            'camera-dalsa': './debug-views/debugcameratypes.html?profile=dalsa',
+            'camera-other': './debug-views/debugcameratypes.html?profile=other',
+            debugcameraarea: './debug-views/debugcameraarea.html',
+            debugdetector: './debug-views/debugdetector.html',
+            debugautobrightness: './debug-views/debugautobrightness.html',
+            debugedgedetect: './debug-views/debugedgedetect.html',
+            debuglight: './debug-views/debuglight.html',
+            debuglight3: './debug-views/debuglight3.html',
+            debugticket: './debug-views/debugticket.html',
+            debugnonstop: './debug-views/debugnonstop.html',
+            debuglightband: './debug-views/debuglightband.html',
+            debuglightband2: './debug-views/debuglightband2.html',
+            debugprinter: './debug-views/debugprinter.html',
+            debugZplPrinter: './debug-views/debugZplPrinter.html',
+            debugcolorreaderls: './debug-views/debugcolorreaderls.html',
+            debugcolorreaderble: './debug-views/debugcolorreaderble.html',
+            debugwidthsensor: './debug-views/debugwidthsensor.html',
+            fabricsensor: './debug-views/fabricsensor.html',
+            debugtouchpad: './debug-views/debugtouchpad.html'
+        };
+
+        function buildStaticDeviceUrl(relUrl) {
+            try {
+                var u = new URL(relUrl, window.location.href);
+                u.searchParams.set('embed', '1');
+                u.searchParams.set('hideNavbar', '1');
+                if (typeof getDebugNavLang === 'function') u.searchParams.set('lang', getDebugNavLang());
+                if (typeof getDebugNavTheme === 'function') u.searchParams.set('theme', getDebugNavTheme());
+                return u.pathname + u.search + u.hash;
+            } catch (e) {
+                return relUrl;
+            }
+        }
+
+        function renderStaticFallbackPane(pane, tabId, href) {
             var mock = window.__V1_STATIC_MOCK__;
             var allParams = mock ? mock.listParams() : [];
             var esc = function(s) {
@@ -2003,129 +2049,25 @@
             };
             var item = hubItemsByPage[tabId] || { label: tabId, href: href || '' };
             var title = (item.titleKey && typeof getDebugNavText === 'function' ? getDebugNavText(item.titleKey) : '') || item.label || tabId;
-
-            var FILTER_MAP = {
-                debugmachineconfig: /^(Machine|Layout|CameraDeviceType|LightMode|CheckDefectType|WeightMode|IsEnableTicket|IsEnableLightBand|IsEnableColorReader|IsEnableTouchPad|IsEnableESCPrinter|IsButtJointERP|SelectedCloth|CurrentLanguage|LengthUnit)/i,
-                debugmachine: /^(Machine|InstallDate|LastComputerBootTime|Company|Customer|ComputerLocation|MaxSpeed|MaxPosition)/i,
-                debugalarms: /(Alarm|Timeout|Warning|Buzzer|SoundAlarm|Disk)/i,
-                plctool: /^(PLC|ClothStopOffset|NewSheetStopOffset|NoCloth|CycleLength|MaxSpeed)/i,
-                plc: /^(PLC|ClothStopOffset|OnePulse|Encoder)/i,
-                plcregisters: /^(PLC|OnePulse|Encoder)/i,
-                debugplcregisters: /^(PLC|OnePulse|Encoder)/i,
-                debugencoder503: /(Encoder|Pulse|LengthToPixel)/i,
-                debugcameratypes: /^(Camera|IKap|HkCamera|Dahua|Exposure|ImageHeight|Compression|DualCamera)/i,
-                debugcameraarea: /^(IKapCamera2Area|Camera|Exposure)/i,
-                'camera-ikap': /^(IKap|Camera)/i,
-                'camera-ikap2sp': /^(IKapCamera2Sp|CameraSplit|CameraSignal|Camera\.CameraVersion|IsTestAlgo_Sp)/i,
-                'camera-doubleside': /^(Common\.Dual|IsDisableDetection|DualCamera|Camera)/i,
-                'camera-dalsa': /^(Camera|Exposure)/i,
-                'camera-other': /^(Camera|Dahua|HkCamera|Exposure)/i,
-                debugimg: /^(AllImg|ImgSave|ImageFolder|ImageQuality|ImageScan|FullImage|IsSave|GpuSave)/i,
-                debug_image: /^(ImgTemp|ImageFolder|IsSave|ImageQuality)/i,
-                debug_imgtemps: /^(ImgTemp|FullImage|AllImg|ImageFolder)/i,
-                debugadddefect: /^(ManualCheckBoard|MaunalCheckBoard|ConfirmDefect|MissedImg|IgnoreImg)/i,
-                debugdetector: /^(inference|model_path|ModelFile|confidenceThreshold|Detect|Common\.|IsEnableDetector|IsLintSense|bfsmV1)/i,
-                debugautobrightness: /^AutoAdjust(Brightness|Exposure)/i,
-                debugmodel: /^(inference|model_path|ModelFile|ClassNameFile|ConfigFile|DataFile|HierThresh|multi_model)/i,
-                debugyolo: /^(inference|model_path|ModelFile|confidenceThreshold|multi_model)/i,
-                debugdefectmerge: /^(LargeHoleMerge|Common\.CrossImageMerge|IsEnabledDefectMerge)/i,
-                debugdetectrange: /^(Distance|Edge|ClothBlack|IsEnableClothDetectSet|IsEnabledShowEdge)/i,
-                debugedgedetect: /^(DetectEdge|Common\.EdgeDetect|Distance|IsEnabledShowFabricEdge)/i,
-                debuglight: /^(Light|devlight|IsEnableLight|AutoAdjustLight|LastSaveBrightness)/i,
-                debuglight3: /^(Light3|AutoAdjustBrightness_(Back|Front)|CameraSplit)/i,
-                debug_stop_timeout_light: /^LightTimeoutTask/i,
-                debugticket: /^(Ticket|EdgeTicket|ClothStopOffset|MissTicket|AllowableTicket|Labelling|LabelGroup|LargeDefect|IsEnableTicket|IsEnabledTicket|IsEneabledMissTicket|IsPrintTickets|IsOnlySkipLabelling)/i,
-                debugnonstop: /^NonStopLabelling/i,
-                debugnonstop_keyence: /^NonStopLabelling\.Keyence/i,
-                debugdefectmap: /^(FrameXOffset|FrameYOffset|DefectDisplayMode|DefectCutArea|KiCutRatio)/i,
-                debuglightband: /^(LightBand|IsEnableLightBand|EnableLightBandSync)/i,
-                debuglightband2: /^(Lightband|LightBand)/i,
-                debugprinter: /^(IsEnableESCPrinter|IsEnablePrinterEndMark|IsPrintTickets|Printer)/i,
-                debugZplPrinter: /(Printer|Ticket|Zpl)/i,
-                colordiff: /^ColourDifference|^IsEnableColourDifference/i,
-                colordiffmanual: /^ColorDiffManual|^IsEnableColorDiffManualStop/i,
-                debugcolorreader: /^(ColorReader|IsEnableColorReader|ColourDifference)/i,
-                debugcolorreaderls: /^(ColorReaderLS|ColorReaderLs|IsEnableColorReaderLS)/i,
-                debugcolorreaderble: /^(ColorReaderBle|IsEnableColorReaderBle)/i,
-                debugwidthsensor: /^(ClothWidth|IsClothWidth|IsEnableImageWidth|IsEnableWidth|DoorWidthUnit|IsEnabledWidthSameWarning)/i,
-                fabricsensor: /^(NoCloth|IsEnableV1OnlineModeHasClothSensor|IsNoClothStop)/i,
-                debugclothwidths: /^(ClothWidth|ClothTension|DoorWidthUnit|IsEnableClothWidth)/i,
-                debugtouchpad: /^(IsEnableTouchPad|TouchPad|ManualCheckBoard)/i,
-                debug_mouse: /^(IsEnableTouchPad|ImageScan)/i,
-                debugtasks: /(Task|Interval|Timeout|AutoExport|ERPUpload|BullmerUpload|MidSample|WidthSample|ColorDiffManual)/i,
-                debuguisettings: /^(UI_ENABLE|Layout|CurrentLanguage|SkinType|Theme|IsEnableCEFUI|IsEnableAnimation|IsEnableDelete|IsShowCancle|ManualCheckBoard)/i,
-                debugstopsettings: /^(ButtJointConfig|CycleLength|MidSample|ColorDiffManual|WidthSample|NewSheetStop|FinishedLimit|IsAutoStop|IsEnableCycleLength|IsEnableNewSheetStop|IsOver)/i,
-                debugsheet: /^(Inspection|DefaultDefectLibrary|CheckDefectType|FourPoints|ForceSyncSaveSheet|IsAsyncSaveSheet|BH_EnableCustomHeader)/i,
-                debugreport: /^(AutoExport|FourPoints|IsSaveReportPdf|ForceSyncSaveSheet|Report|Approver|Auditor)/i,
-                erpinterface_files: /^(ERP|IsButtJointERP|IsUploadERP|IsErpFinishInput)/i,
-                debugerp: /^(ERP|Erp|IsButtJointERP|IsUploadERP|IsERPBackup|BullmerUpload)/i,
-                debugqueuemonitor: /(Queue|Backlog|MaxInFlight|WorkerCount|ThreadPool|DetectSkip)/i,
-                debugimagepool: /^(MemoryBufferPool|ImageObjectPool|MemTrigger|IsUseNoPool)/i,
-                debug_performance: /(PerfLog|GpuMonitor|ThreadPool|WorkerCount|MemoryBufferPool|DetectTimeThreshold)/i,
-                debugoperations: /(Password|Pwd|DefectsSetMode|IsProtected|UI_ENABLE_TECHNICIAN)/i,
-                debugsystem: /^(LastComputerBootTime|InstallDate|ImageFolder|MemTrigger|BackupTime|ClearOldData|IsNetworking)/i,
-                debugbfs: /^(bfsmV1|IsTestMode|IsTestAlgo|DetectSim|EnableSimDefectFilter|IsCanOfflineRunning)/i,
-                debugfieldtutorial: /^(AllowableTicketOffset|DetectEdge|EdgeTicketOffset|MissTicketOffset|ClothStopOffset|CameraPrecision)/i,
-                debugfieldtutorial_v1sp: /^(Camera\.CameraVersion|CameraSplit|CameraSignal|Light3|AutoAdjustBrightness_(Back|Front)|IsTestAlgo_Sp)/i,
-                debugdefectdefault: /^(CheckDefectType|DefectsSetMode|DefaultDefectLibrary|IsEnabledClothDefectSetting|IsEnabledDefectSizeSetting)/i,
-                custom_defects: /^(CheckDefectType|DefectDisplayMode|DefectsSetMode|DefaultDefectLibrary)/i,
-                defect_order: /^(CheckDefectType|DefectDisplayMode|DefectsSetMode)/i,
-                db_syssetvalue: /.*/
-            };
-
-            var bodyHtml = '';
-            if (tabId === 'plcstatus' && window.__V1_PLC_IO__) {
-                var io = window.__V1_PLC_IO__;
-                var renderIoCols = function(titleTxt, cols) {
-                    return '<div style="margin-bottom:14px;"><div style="font-weight:700;margin-bottom:6px;">' + esc(titleTxt) + '</div>' +
-                        '<div style="display:grid;grid-template-columns:repeat(' + cols.length + ',minmax(0,1fr));gap:6px;">' +
-                        cols.map(function(col) {
-                            return '<div style="display:flex;flex-direction:column;gap:3px;">' + col.map(function(pt) {
-                                var on = !!pt[2];
-                                return '<div style="display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:4px;border:1px solid var(--dbg-border-soft,#2A3140);font-size:11.5px;background:' + (on ? 'rgba(34,197,94,0.12)' : 'transparent') + ';">' +
-                                    '<span style="width:8px;height:8px;border-radius:50%;flex:none;background:' + (on ? '#22C55E' : '#E53935') + ';"></span>' +
-                                    '<code style="font-weight:700;min-width:28px;">' + esc(pt[0]) + '</code>' +
-                                    '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0.85;">' + esc(pt[1] || '备用') + '</span>' +
-                                '</div>';
-                            }).join('') + '</div>';
-                        }).join('') + '</div></div>';
-                };
-                bodyHtml = renderIoCols('1PLC (I0.0–I5.7 / Q0.0–Q3.7 · 80 点)', io.plc1) +
-                           renderIoCols('2PLC (I0.0–I1.7 / Q0.0–Q1.7 · 32 点)', io.plc2);
-            } else if ((tabId === 'debugdefectdefault' || tabId === 'custom_defects') && window.__V1_DEFECT_SETTINGS__) {
-                var ds = window.__V1_DEFECT_SETTINGS__;
-                var rows = ds.rowsByClothId[String(ds.selectedClothId)] || ds.rowsByClothId['0'] || [];
-                bodyHtml = '<div style="margin-bottom:8px;font-size:12px;opacity:0.8;">当前数据库布料 ClothID=' + ds.selectedClothId + ' · 共 ' + rows.length + ' 项开放疵点：</div>' +
-                    '<table class="table table-striped table-sm"><thead><tr><th>DefectID</th><th>疵点名称</th><th>原始名称</th><th>启用</th><th>精度%</th><th>X范围(mm)</th><th>Y范围(mm)</th><th>自动贴标</th></tr></thead><tbody>' +
-                    rows.map(function(r) {
-                        return '<tr><td><code>' + esc(r[0]) + '</code></td><td><strong>' + esc(r[2]) + '</strong></td><td>' + esc(r[3]) + '</td><td>' + (r[1] ? '是' : '否') + '</td><td>' + esc(r[6]) + '</td><td>' + esc(r[7]) + '~' + esc(r[8]) + '</td><td>' + esc(r[9]) + '~' + esc(r[10]) + '</td><td>' + (r[11] ? '是' : '否') + '</td></tr>';
-                    }).join('') + '</tbody></table>';
-            } else {
-                var re = FILTER_MAP[tabId] || new RegExp(tabId.replace(/^debug[_-]?/i, ''), 'i');
-                var matched = allParams.filter(function(p) { return re.test(p.key); });
-                if (!matched.length) matched = allParams.slice(0, 30);
-                var showSearch = tabId === 'db_syssetvalue' || matched.length > 15;
-                bodyHtml =
-                    (showSearch ? '<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;"><input type="text" class="form-control form-control-sm" data-static-filter placeholder="筛选参数 KeyName / 值 / 说明..." style="max-width:320px;" /><span style="font-size:12px;opacity:0.75;" data-static-cnt>共 ' + matched.length + ' 项</span></div>' : '<div style="margin-bottom:8px;font-size:12px;opacity:0.75;">关联数据库 <code>sys_SetValue</code> 实时参数（共 ' + matched.length + ' 项，支持在线修改并与主界面联动）：</div>') +
-                    '<div style="overflow:auto;"><table class="table table-striped table-sm"><thead><tr><th style="width:34%;">KeyName</th><th style="width:24%;">KeyValue（可编辑）</th><th>Remark</th></tr></thead><tbody data-static-tbody>' +
-                    matched.map(function(p) {
-                        return '<tr data-row-text="' + esc((p.key + ' ' + p.val + ' ' + p.remark).toLowerCase()) + '"><td><code>' + esc(p.key) + '</code></td><td><input class="form-control form-control-sm" data-static-key="' + esc(p.key) + '" value="' + esc(p.val) + '" /></td><td style="opacity:0.85;">' + esc(p.remark) + '</td></tr>';
-                    }).join('') +
-                    '</tbody></table></div>';
-            }
-
+            var re = tabId === 'db_syssetvalue' ? /.*/ : new RegExp(tabId.replace(/^debug[_-]?/i, ''), 'i');
+            var matched = allParams.filter(function(p) { return re.test(p.key); });
+            if (!matched.length) matched = allParams.slice(0, 30);
             pane.innerHTML =
                 '<div style="height:100%;overflow:auto;padding:16px 20px;box-sizing:border-box;">' +
                   '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--dbg-border-soft,#2A3140);">' +
-                    '<div><h5 style="margin:0;font-weight:700;">' + esc(title) + '</h5><div style="font-size:12px;opacity:0.7;margin-top:2px;">路由：<code>' + esc(href || tabId) + '</code> · 静态在线模拟视图</div></div>' +
+                    '<div><h5 style="margin:0;font-weight:700;">' + esc(title) + '</h5><div style="font-size:12px;opacity:0.7;margin-top:2px;">路由：<code>' + esc(href || tabId) + '</code> · 关联参数在线视图</div></div>' +
                     '<div style="display:flex;gap:6px;">' +
-                      '<button type="button" class="btn btn-sm btn-outline-primary" data-jump-main>切换到 变量与日志</button>' +
-                      '<a class="btn btn-sm btn-outline-secondary" href="./v1-help.html" target="_blank" rel="noopener">打开帮助文档</a>' +
+                      '<button type="button" class="btn btn-sm btn-outline-primary" data-jump-main>变量与日志</button>' +
+                      '<a class="btn btn-sm btn-outline-secondary" href="./v1-help.html" target="_blank" rel="noopener">帮助文档</a>' +
                     '</div>' +
                   '</div>' +
-                  bodyHtml +
+                  '<div style="margin-bottom:10px;display:flex;gap:8px;align-items:center;"><input type="text" class="form-control form-control-sm" data-static-filter placeholder="筛选参数 KeyName / 值 / 说明..." style="max-width:320px;" /><span style="font-size:12px;opacity:0.75;" data-static-cnt>共 ' + matched.length + ' 项</span></div>' +
+                  '<table class="table table-striped table-sm"><thead><tr><th style="width:34%;">KeyName</th><th style="width:24%;">KeyValue（可编辑）</th><th>Remark</th></tr></thead><tbody data-static-tbody>' +
+                  matched.map(function(p) {
+                      return '<tr data-row-text="' + esc((p.key + ' ' + p.val + ' ' + p.remark).toLowerCase()) + '"><td><code>' + esc(p.key) + '</code></td><td><input class="form-control form-control-sm" data-static-key="' + esc(p.key) + '" value="' + esc(p.val) + '" /></td><td style="opacity:0.85;">' + esc(p.remark) + '</td></tr>';
+                  }).join('') +
+                  '</tbody></table>' +
                 '</div>';
-
             var jumpBtn = pane.querySelector('[data-jump-main]');
             if (jumpBtn) jumpBtn.addEventListener('click', function() { activateHubTab('debug-main', { immediate: true }); });
             var filterInp = pane.querySelector('[data-static-filter]');
@@ -2157,14 +2099,30 @@
             var frames = document.getElementById('debugFrames');
             if (!frames) return null;
             var pane = frames.querySelector('[data-debug-pane="' + tabId + '"]');
+            var realUrl = REAL_DEVICE_VIEWS[tabId];
             if (!pane) {
                 pane = document.createElement('div');
                 pane.className = 'dbg-v3-pane';
                 pane.setAttribute('data-debug-pane', tabId);
                 pane.hidden = true;
+                if (realUrl) {
+                    var frame = document.createElement('iframe');
+                    frame.className = 'dbg-v3-frame';
+                    frame.title = tabId;
+                    frame.setAttribute('data-src', buildStaticDeviceUrl(realUrl));
+                    frame.addEventListener('load', function() {
+                        if (typeof getDebugNavTheme === 'function') syncIframeTheme(frame, getDebugNavTheme());
+                        if (typeof getDebugNavLang === 'function') syncIframeLang(frame, getDebugNavLang());
+                        frame.classList.add('is-ready');
+                    });
+                    pane.appendChild(frame);
+                } else {
+                    renderStaticFallbackPane(pane, tabId, href);
+                }
                 frames.appendChild(pane);
+            } else if (!realUrl) {
+                renderStaticFallbackPane(pane, tabId, href);
             }
-            renderStaticSubPaneContent(pane, tabId, href);
             return pane;
         }
 
@@ -2570,7 +2528,7 @@
             bindSidebarEvents();
             bindNavbarHubLinks();
             applyLanguage();
-            var initPage = 'debug-main';
+            var initPage = 'debugmachineconfig';
             try {
                 var p = resolveHubTabAlias(new URLSearchParams(window.location.search).get('page'));
                 if (p && (p === 'debug-main' || hubItemsByPage[p])) initPage = p;

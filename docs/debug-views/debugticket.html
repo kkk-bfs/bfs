@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - 贴标调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <script src="../js/api-config.js"></script>
+    <style>
+        .dt-preview-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 256px;
+            gap: 16px;
+            height: 100%;
+            min-height: 0;
+        }
+        @media (max-width: 1120px) {
+            .dt-preview-grid {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+        }
+        .dt-preview-left {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .dt-stage-wrap {
+            flex: 1 1 auto;
+            min-height: 220px;
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: auto;
+        }
+        #canvasStage {
+            position: relative;
+            width: 100%;
+            line-height: 0;
+            display: block;
+        }
+        #ticketImage {
+            display: block;
+            width: 100%;
+            height: auto;
+            user-select: none;
+            pointer-events: none;
+        }
+        #overlayCanvas {
+            position: absolute;
+            left: 0;
+            top: 0;
+            cursor: crosshair;
+        }
+        .dt-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted);
+        }
+        .dt-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .dt-swatch {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            display: inline-block;
+        }
+        .dt-side {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: transparent;
+            border: 0;
+            border-left: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 2px 0 2px 12px;
+        }
+        @media (max-width: 1120px) {
+            .dt-side {
+                border-left: 0;
+                border-top: 1px solid var(--dbg-border-soft);
+                padding: 10px 0 0;
+            }
+        }
+        .dt-side-h {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-text-strong, var(--dbg-text));
+            margin-bottom: 6px;
+        }
+        .dt-rect-list {
+            flex: 1 1 auto;
+            min-height: 120px;
+            max-height: 360px;
+            overflow: auto;
+            font-size: 12px;
+        }
+        .rect-item {
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 7px 8px;
+            margin-bottom: 0;
+            cursor: pointer;
+            background: transparent;
+            color: var(--dbg-text);
+        }
+        .rect-item:hover { background: var(--dbg-hover); }
+        .rect-item.selected {
+            border-bottom-color: var(--dbg-warn);
+            background: var(--dbg-warn-bg, rgba(154, 103, 0, 0.14));
+        }
+        .rect-item .kind {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted);
+        }
+        .dt-sel-detail {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--dbg-border-soft);
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted);
+            line-height: 1.5;
+        }
+        .dt-info-groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px 20px;
+            margin-bottom: 12px;
+        }
+        .dt-info-group {
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 8px 2px 4px;
+        }
+        .dt-info-title {
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-text-strong, var(--dbg-text));
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--dbg-border-soft);
+        }
+        .dt-info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            padding: 3px 0;
+            font-size: 12px;
+        }
+        .dt-info-row .k { color: var(--dbg-muted); }
+        .dt-info-row .v {
+            color: var(--dbg-text-strong, var(--dbg-text));
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            word-break: break-all;
+        }
+        .dt-info-row .sub {
+            display: block;
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted);
+        }
+        .dt-ro-input {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            background: var(--dbg-panel);
+            color: var(--dbg-text);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            font-size: var(--fs-sm, 13px);
+            height: 32px;
+            padding: 0 6px;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar" data-debug-active-page="debugticket"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">贴标调试</h1>
+                        <span class="ds-conn-state" id="dsConnState">加载中</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name">验布缓存帧</span>
+                        <span class="ds-dev-sub" id="dtPosSub">纵向 — · 状态 —</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn compact" id="btnRefresh">刷新</button>
+                        <button type="button" class="ds-btn compact" data-dt-act="setX">设置 X</button>
+                        <button type="button" class="ds-btn danger compact" data-dt-act="label">贴标测试</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用</button>
+                            <button type="button" data-ds-group="offset">偏移</button>
+                            <button type="button" data-ds-group="edge">布边</button>
+                            <button type="button" data-ds-group="butt">驳口</button>
+                            <button type="button" data-ds-group="xres">分辨率</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <!-- 启用 -->
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableTicket" data-desc="每次贴标循环读取，下一轮生效，不用重启；空或 0 为关闭。">
+                                        <td class="k">启用贴标</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableTicket" data-dd-remark="是否启用贴标" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="LabellingFlowVersion" data-desc="0 装配旧流程，2 装配 V2 流程，其它值按旧流程；不停机贴标为 1 时都不创建。改后需重启。">
+                                        <td class="k">贴标流程</td>
+                                        <td>
+                                            <select id="ddLabelFlow" data-dd-key="LabellingFlowVersion" data-dd-remark="贴标流程版本 0=旧流程 2=V2流程" data-dd-restart="1">
+                                                <option value="0" selected>0 旧流程</option>
+                                                <option value="2">2 V2 流程</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="IsOnlySkipLabelling" data-desc="确认疵点后跳过发标（仅记为跳过）。每次贴标读取，下一组生效。">
+                                        <td class="k">跳过贴标</td>
+                                        <td><input type="checkbox" data-dd-key="IsOnlySkipLabelling" data-dd-remark="确认疵点后跳过贴标" data-dd-default="0"></td>
+                                    </tr>
+
+                                    <!-- 偏移 -->
+                                    <tr data-ds-kv="offset" data-dbkey="TicketOffset" data-desc="偶数行（线0）贴标 X 偏移（mm），保存后立即进入内存。" hidden>
+                                        <td class="k" title="TicketOffset">左右偏移（线0）</td>
+                                        <td><input type="number" id="inputTicketOffset" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketOffset2" data-desc="奇数行（线1）贴标 X 偏移（mm），保存后立即进入内存。" hidden>
+                                        <td class="k" title="TicketOffset2">左右偏移（线1）</td>
+                                        <td><input type="number" id="inputTicketOffset2" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="AllowableTicketOffset" data-desc="贴标机前后允许范围（mm）；V2 当到位窗口，负数按 0。" hidden>
+                                        <td class="k">前后范围 mm</td>
+                                        <td><input type="number" id="inputAllowableTicketOffset" min="0" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketXMinLimit" data-desc="贴标 X 最小限位（mm，缺省 0）；检出超限滤除，停靠布边夹入区间。" hidden>
+                                        <td class="k">最小 X mm</td>
+                                        <td><input type="number" id="inputTicketXMin" step="1" value="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketXMaxLimit" data-desc="贴标 X 最大限位（mm，缺省 2100）；检出超限滤除，停靠布边夹入区间。" hidden>
+                                        <td class="k">最大 X mm</td>
+                                        <td><input type="number" id="inputTicketXMax" step="1" value="2100"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="ClothStopOffset" data-desc="偶数行（线0）停机 Y 偏移（mm）。" hidden>
+                                        <td class="k" title="ClothStopOffset">停机偏移（线0）</td>
+                                        <td><input type="number" id="inputClothStopOffset" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="ClothStopOffset2" data-desc="奇数行（线1）停机 Y 偏移（mm）。" hidden>
+                                        <td class="k" title="ClothStopOffset2">停机偏移（线1）</td>
+                                        <td><input type="number" id="inputClothStopOffset2" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="bfsmv1spOnline.LabelMinY" data-desc="贴标 Y 最小行程（mm，缺省 0），写 Y 时超限直接拒绝。" hidden>
+                                        <td class="k">Y 最小行程 mm</td>
+                                        <td><input type="number" id="inputLabelMinY" step="1" value="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="bfsmv1spOnline.LabelMaxY" data-desc="贴标 Y 最大行程（mm，缺省 4000），写 Y 时超限直接拒绝。" hidden>
+                                        <td class="k">Y 最大行程 mm</td>
+                                        <td><input type="number" id="inputLabelMaxY" step="1" value="4000"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketLabelCorner" data-desc="贴标角点模式（缺省 1 左下）；影响疵点贴标 X 锚点与试打公式。" hidden>
+                                        <td class="k">贴标角点</td>
+                                        <td>
+                                            <select id="inputTicketLabelCorner">
+                                                <option value="0">0 左上</option>
+                                                <option value="1" selected>1 左下</option>
+                                                <option value="2">2 右上</option>
+                                                <option value="3">3 右下</option>
+                                                <option value="4">4 中心</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketLabelAnchorOffsetX" data-desc="贴标锚点相对角点 X 偏移（mm）。" hidden>
+                                        <td class="k">锚点偏移 X mm</td>
+                                        <td><input type="number" id="inputAnchorOffsetX" step="1" value="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="offset" data-dbkey="TicketLabelAnchorOffsetY" data-desc="贴标锚点相对角点 Y 偏移（mm）。" hidden>
+                                        <td class="k">锚点偏移 Y mm</td>
+                                        <td><input type="number" id="inputAnchorOffsetY" step="1" value="0"></td>
+                                    </tr>
+
+                                    <!-- 布边 -->
+                                    <tr data-ds-kv="edge" data-dbkey="EdgeTicketOffset" data-desc="布边贴标向布内偏移量（mm），按绝对值加减左右布边坐标。" hidden>
+                                        <td class="k" title="EdgeTicketOffset">布边偏移</td>
+                                        <td><input type="number" id="inputEdgeTicketOffset" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="EdgeTicketMode" data-desc="布边贴标模式：0/3 只贴疵点，1/2 先疵点后左/右边，4 划线，11/12 只贴左/右边。" hidden>
+                                        <td class="k">布边模式</td>
+                                        <td>
+                                            <select id="inputEdgeTicketMode">
+                                                <option value="0">0 只贴疵点</option>
+                                                <option value="1">1 疵点+左边</option>
+                                                <option value="2">2 疵点+右边</option>
+                                                <option value="3">3 只贴疵点</option>
+                                                <option value="4">4 划线贴标</option>
+                                                <option value="11">11 只贴左边</option>
+                                                <option value="12">12 只贴右边</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="EdgeTicketYMinRange" data-desc="仅旧流程使用：同一组 Y 窗口为该值两倍（缺省 10 mm，下一组生效）。" hidden>
+                                        <td class="k">Y 分组间距 mm</td>
+                                        <td><input type="number" id="inputEdgeYMin" min="0" step="1" value="10"></td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="LabelGroupOrderMode" data-desc="仅旧流程组内排序：0 跟随布边，1 从左到右，2 从右到左，3 就近。" hidden>
+                                        <td class="k">组内顺序</td>
+                                        <td>
+                                            <select id="inputLabelOrder">
+                                                <option value="0" selected>0 跟随布边</option>
+                                                <option value="1">1 从左到右</option>
+                                                <option value="2">2 从右到左</option>
+                                                <option value="3">3 就近</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="IsEnableLargeDefectMultiTicket" data-desc="大疵点按宽度多贴开关（0 贴一次，1 按宽度拆多张）；划线/只贴布边不生效。" hidden>
+                                        <td class="k">大疵点多贴</td>
+                                        <td>
+                                            <select id="inputLargeDefect">
+                                                <option value="0" selected>0 单张</option>
+                                                <option value="1">1 拆成多张</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="LargeDefectTicketMode" data-desc="大疵点拆分方式：0 左/中/右，1 固定间距。" hidden>
+                                        <td class="k">拆分方式</td>
+                                        <td>
+                                            <select id="inputLargeDefectMode">
+                                                <option value="0" selected>0 左/中/右</option>
+                                                <option value="1">1 固定间距</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="LargeDefectTicketIntervalMm" data-desc="大疵点固定间距模式下的 X 方向间距（mm，≤0 仍贴一张）。" hidden>
+                                        <td class="k">多贴间距 mm</td>
+                                        <td><input type="number" id="inputLargeDefectInterval" min="0" step="1" value="200"></td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="LargeDefectMinWidthMm" data-desc="触发多贴的最小疵点宽度（mm，缺省 200）。" hidden>
+                                        <td class="k">最小宽度 mm</td>
+                                        <td><input type="number" id="inputLargeDefectMinWidth" min="0" step="1" value="200"></td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="TicketFinishMoveToEdgeEnable" data-desc="仅旧流程且本组贴过后生效：贴完后是否停到布边外。" hidden>
+                                        <td class="k">贴完停布边</td>
+                                        <td>
+                                            <select id="inputFinishMoveEnable">
+                                                <option value="0" selected>0 不停靠</option>
+                                                <option value="1">1 停到布边外</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="TicketFinishMoveDistance" data-desc="停靠到布边外的距离（mm，缺省 200）。" hidden>
+                                        <td class="k">布边外距离 mm</td>
+                                        <td><input type="number" id="inputFinishMoveDistance" min="0" step="1" value="200"></td>
+                                    </tr>
+                                    <tr data-ds-kv="edge" data-dbkey="TicketXArriveTolerance" data-desc="仅 PLC 走 X 时检查：到位完成信号后 CurrentX 偏差容差（mm，缺省 5）。" hidden>
+                                        <td class="k">X 到位容差 mm</td>
+                                        <td><input type="number" id="inputArriveTolerance" min="0" step="0.1" value="5"></td>
+                                    </tr>
+
+                                    <!-- 驳口 -->
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.label" data-desc="驳口疵点标签（仅旧流程 TryLabelling 启动时读取，改后需重启）。" hidden>
+                                        <td class="k">驳口疵点号</td>
+                                        <td><input type="text" value="K8-7" data-dd-key="ButtJointConfig.label" data-dd-remark="驳口标签" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.distanceBetweenButtJoint" data-desc="驳口间距（mm），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">驳口间距 mm</td>
+                                        <td><input type="number" min="0" step="1" value="1000" data-dd-key="ButtJointConfig.distanceBetweenButtJoint" data-dd-remark="驳口间距 单位mm" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.buttJointMaxHeight" data-desc="驳口最大高度（mm），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">最大高度 mm</td>
+                                        <td><input type="number" min="0" step="1" value="300" data-dd-key="ButtJointConfig.buttJointMaxHeight" data-dd-remark="驳口最大高度 单位mm" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.ignoreDist" data-desc="驳口附近不检测区域（mm），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">附近不检测 mm</td>
+                                        <td><input type="number" min="0" step="1" value="100" data-dd-key="ButtJointConfig.ignoreDist" data-dd-remark="驳口附近不检测区域，单位mm" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.BuildOrderSafeTime" data-desc="驳口自动建单保护时间（ms），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">建单保护 ms</td>
+                                        <td><input type="number" min="0" step="1" value="1000" data-dd-key="ButtJointConfig.BuildOrderSafeTime" data-dd-remark="驳口自动建单保护时间，单位ms" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.buzzerTimeout" data-desc="驳口/连续疵点蜂鸣器持续时间（ms），改后需重启。" hidden>
+                                        <td class="k">蜂鸣时间 ms</td>
+                                        <td><input type="number" min="0" step="1" value="3000" data-dd-key="ButtJointConfig.buzzerTimeout" data-dd-remark="蜂鸣器持续时间 单位ms" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.continuousDefectLimit" data-desc="连续疵点报警数量阈值（0 则不报警），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">连续疵点数</td>
+                                        <td><input type="number" min="0" step="1" value="3" data-dd-key="ButtJointConfig.continuousDefectLimit" data-dd-remark="连续疵点报警数量阈值,大于等于该值时报警" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.continuousDefectRange" data-desc="连续疵点统计范围（mm，0 则不报警），旧流程启动读取，改后需重启。" hidden>
+                                        <td class="k">统计范围 mm</td>
+                                        <td><input type="number" min="0" step="1" value="10000" data-dd-key="ButtJointConfig.continuousDefectRange" data-dd-remark="连续疵点统计范围,单位mm" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="butt" data-dbkey="ButtJointConfig.IsContinuousDefectKeepAlarmEnabled" data-desc="连续疵点长时报警使能（1 开启，0 关闭），改后需重启。" hidden>
+                                        <td class="k">长时报警</td>
+                                        <td>
+                                            <select data-dd-key="ButtJointConfig.IsContinuousDefectKeepAlarmEnabled" data-dd-remark="连续疵点长时报警使能 1：开启 0：关闭" data-dd-restart="1" data-dd-default="1">
+                                                <option value="0">0 关</option>
+                                                <option value="1" selected>1 开</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+
+                                    <!-- 分辨率 -->
+                                    <tr data-ds-kv="xres" data-dbkey="CameraPrecisionX" data-desc="当前 X 分辨率（mm/px，只读）；在「实时坐标与标定」Tab 点「应用标定」写入。" hidden>
+                                        <td class="k">当前 X 分辨率</td>
+                                        <td><input type="text" class="dt-ro-input" id="inputCurrentXres" readonly></td>
+                                    </tr>
+                                    <tr data-ds-kv="xres" data-dbkey="CameraPrecisionY" data-desc="当前 Y 分辨率（mm/px，只读）；点「把当前 X 写入 Y」同步写入。" hidden>
+                                        <td class="k">当前 Y 分辨率</td>
+                                        <td><input type="text" class="dt-ro-input" id="inputCurrentYres" readonly></td>
+                                    </tr>
+                                    <tr data-ds-kv="xres" data-desc="标定用布边像素宽（可手动修改，不要求等于右布边减左布边）。" hidden>
+                                        <td class="k">布边像素宽</td>
+                                        <td><input type="number" id="inputClothPixelWidth" step="1" min="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="xres" data-desc="实际幅宽（mm）；可点右侧 PLC 按钮自动将 PLC 幅宽（cm×10）填入。" hidden>
+                                        <td class="k">实际幅宽 mm</td>
+                                        <td>
+                                            <span class="ds-kvctl">
+                                                <input type="number" id="inputFabricWidthMm" step="0.1" min="0">
+                                                <button type="button" class="ds-btn compact" id="btnUsePlcWidth" title="填入 PLC 幅宽">PLC</button>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="xres" data-desc="实际幅宽 ÷ 布边像素宽（保留 6 位小数，只读预览）。" hidden>
+                                        <td class="k">计算 X 分辨率</td>
+                                        <td><input type="text" class="dt-ro-input" id="inputCalcXres" readonly></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <label class="ds-field">
+                        <span>贴标 X (mm)</span>
+                        <input type="number" id="inputLabelX" step="0.1" style="width:96px;">
+                    </label>
+                    <button type="button" class="ds-btn compact" id="btnSetX">设置 X</button>
+                    <button type="button" class="ds-btn danger compact" id="btnLabel">贴标测试</button>
+                    <button type="button" class="ds-btn primary compact" id="btnTestDefectLabel" disabled>疵点贴标</button>
+                    <button type="button" class="ds-btn compact" id="btnTestEdgeLeftLabel" disabled>左布边贴标</button>
+                    <button type="button" class="ds-btn compact" id="btnTestEdgeRightLabel" disabled>右布边贴标</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="preview">当前帧预览</button>
+                        <button type="button" data-ds-tab="info">实时坐标与标定</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>启用与流程版本</h3>
+                                <ul>
+                                    <li title="IsEnableTicket / LabellingFlowVersion">贴标开关每次循环都读，下一轮生效。流程版本 0 是旧流程，2 是新流程，改完要重启。不停机贴标是 1 时，这两种流程都不创建。</li>
+                                    <li title="IsOnlySkipLabelling / ButtJointConfig / TryLabelling">只跳过发标在确认后生效。接头参数只在旧流程启动时读取。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>贴标测试与横向、纵向限位</h3>
+                                <ul>
+                                    <li><strong>设置 X</strong> 只写 PLC 贴标 X；<strong>贴标测试</strong> 再发命令（PLC 通知贴标，灯带 2 按 X 贴一张且不自动归零，不看启用开关与限位）。</li>
+                                    <li title="TicketXMinLimit / TicketXMaxLimit / LabelMinY / LabelMaxY">横向限位默认 0 到 2100。检出超限会滤掉，停靠布边时夹进范围内。纵向限位默认 0 到 4000，写纵向位置时超限会拒绝。</li>
+                                    <li>偶数行（线0）用左右偏移和停机偏移，奇数行（线1）用带 2 的那一组。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>布边、角点、多贴与横向分辨率</h3>
+                                <ul>
+                                    <li title="DetectEdgeLeft / DetectEdgeRight / xres / EdgeTicketOffset / TicketOffset">试打位置 = 角点 + 锚点横向偏移 + 该线的左右偏移。左、右布边试打用像素布边乘横向分辨率，再加减布边偏移的绝对值，再加上左右偏移。</li>
+                                    <li title="CameraPrecisionX">横向分辨率标定只写：实际幅宽（毫米）除以像素宽，保留 6 位小数。纵向分辨率不自动改。需要对齐时，到实时坐标页点「把当前横向写入纵向」。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="preview">
+                        <div class="dt-preview-grid">
+                            <div class="dt-preview-left">
+                                <div class="dt-stage-wrap" id="viewerWrap">
+                                    <div id="canvasStage">
+                                        <img id="ticketImage" alt="ticket frame" draggable="false">
+                                        <canvas id="overlayCanvas"></canvas>
+                                    </div>
+                                </div>
+                                <div class="dt-legend">
+                                    <span><i class="dt-swatch" style="background:#00e5ff;border:1px solid #00e5ff"></i>布边</span>
+                                    <span><i class="dt-swatch" style="background:#ff9800;border:1px solid #ff9800"></i>布边抓取</span>
+                                    <span><i class="dt-swatch" style="background:#f44336;border:1px solid #f44336"></i>疵点</span>
+                                    <span><i class="dt-swatch" style="background:rgba(76,175,80,.35);border:1px solid #4caf50"></i>布幅区域</span>
+                                    <span><i class="dt-swatch" style="background:rgba(255,193,7,.5);border:2px solid #ffc107"></i>选中</span>
+                                </div>
+                                <div class="ds-hint" id="defectLabelFormula">—</div>
+                                <div class="ds-hint" id="edgeLabelFormula">—</div>
+                            </div>
+
+                            <aside class="dt-side">
+                                <div class="dt-side-h">
+                                    <span>矩形列表</span>
+                                    <span id="rectCount">0</span>
+                                </div>
+                                <div class="dt-rect-list" id="rectList"></div>
+                                <div class="dt-sel-detail" id="selectionDetail">点击左侧画面或列表选中矩形</div>
+                            </aside>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="info" hidden>
+                        <div class="dt-info-groups" id="infoGroups"></div>
+                        <div class="ds-subpanel">
+                            <h3>计算贴标横向位置与横向分辨率</h3>
+                            <div class="ds-grid" style="margin-bottom:8px;">
+                                <div class="ds-card"><div class="k">选中疵点贴标 X (mm)</div><div class="v"><input type="text" class="dt-ro-input" id="inputCalcDefectLabelX" readonly placeholder="选择疵点矩形"></div></div>
+                                <div class="ds-card"><div class="k">左布边贴标 X (mm)</div><div class="v"><input type="text" class="dt-ro-input" id="inputCalcEdgeLeftLabelX" readonly></div></div>
+                                <div class="ds-card"><div class="k">右布边贴标 X (mm)</div><div class="v"><input type="text" class="dt-ro-input" id="inputCalcEdgeRightLabelX" readonly></div></div>
+                            </div>
+                            <div class="ds-hint" id="detectEdgeHint" style="margin-bottom:8px;">布边: — / —</div>
+                            <div class="ds-actions">
+                                <button type="button" class="ds-btn compact" id="btnCalcXres">计算 X 分辨率</button>
+                                <button type="button" class="ds-btn ok compact" id="btnApplyXres">应用标定</button>
+                                <button type="button" class="ds-btn compact" id="btnCopyYres" title="CameraPrecisionX → CameraPrecisionY">把当前横向写入纵向</button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <select id="dtPoll" aria-label="轮询">
+                                <option value="0">暂停</option>
+                                <option value="1000" selected>1s</option>
+                                <option value="2000">2s</option>
+                                <option value="5000">5s</option>
+                            </select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            const COLORS = {
+                edge: { stroke: '#00e5ff', fill: 'rgba(0, 229, 255, 0.08)', width: 2 },
+                'edge-grab': { stroke: '#ff9800', fill: 'rgba(255, 152, 0, 0.12)', width: 2 },
+                defect: { stroke: '#f44336', fill: 'rgba(244, 67, 54, 0.15)', width: 2 },
+                cloth: { stroke: '#4caf50', fill: 'rgba(76, 175, 80, 0.08)', width: 1 },
+                selected: { stroke: '#ffc107', fill: 'rgba(255, 193, 7, 0.2)', width: 3 }
+            };
+
+            let shell = null;
+            let frameData = null;
+            let rects = [];
+            let selectedId = null;
+            let labelXPinned = false;
+            let xresParamsPinned = false;
+
+            const canvasStage = document.getElementById('canvasStage');
+            const imgEl = document.getElementById('ticketImage');
+            const canvas = document.getElementById('overlayCanvas');
+            const ctx = canvas.getContext('2d');
+            const inputLabelX = document.getElementById('inputLabelX');
+            const inputCurrentXres = document.getElementById('inputCurrentXres');
+            const inputCurrentYres = document.getElementById('inputCurrentYres');
+            const inputClothPixelWidth = document.getElementById('inputClothPixelWidth');
+            const inputFabricWidthMm = document.getElementById('inputFabricWidthMm');
+            const inputCalcXres = document.getElementById('inputCalcXres');
+            const inputTicketOffset = document.getElementById('inputTicketOffset');
+            const inputTicketOffset2 = document.getElementById('inputTicketOffset2');
+            const inputAllowableTicketOffset = document.getElementById('inputAllowableTicketOffset');
+            const inputTicketXMin = document.getElementById('inputTicketXMin');
+            const inputTicketXMax = document.getElementById('inputTicketXMax');
+            const inputClothStopOffset = document.getElementById('inputClothStopOffset');
+            const inputClothStopOffset2 = document.getElementById('inputClothStopOffset2');
+            const inputTicketLabelCorner = document.getElementById('inputTicketLabelCorner');
+            const inputAnchorOffsetX = document.getElementById('inputAnchorOffsetX');
+            const inputAnchorOffsetY = document.getElementById('inputAnchorOffsetY');
+            const inputEdgeTicketOffset = document.getElementById('inputEdgeTicketOffset');
+            const inputEdgeTicketMode = document.getElementById('inputEdgeTicketMode');
+            const inputCalcDefectLabelX = document.getElementById('inputCalcDefectLabelX');
+            const inputCalcEdgeLeftLabelX = document.getElementById('inputCalcEdgeLeftLabelX');
+            const inputCalcEdgeRightLabelX = document.getElementById('inputCalcEdgeRightLabelX');
+            const btnTestDefectLabel = document.getElementById('btnTestDefectLabel');
+            const btnTestEdgeLeftLabel = document.getElementById('btnTestEdgeLeftLabel');
+            const btnTestEdgeRightLabel = document.getElementById('btnTestEdgeRightLabel');
+
+            function api(path) {
+                return getApiUrl(path);
+            }
+
+            function isEditingParamInput(el) {
+                return document.activeElement === el;
+            }
+
+            function setIfNotEditing(el, value) {
+                if (!el || isEditingParamInput(el)) return;
+                if (value != null && value !== '') el.value = value;
+            }
+
+            function calcXresPreview() {
+                const clothPx = parseInt(inputClothPixelWidth.value, 10);
+                const fabricMm = parseFloat(inputFabricWidthMm.value);
+                if (!Number.isFinite(clothPx) || clothPx <= 0 || !Number.isFinite(fabricMm) || fabricMm <= 0) {
+                    inputCalcXres.value = '';
+                    return null;
+                }
+                const v = Math.round(fabricMm / clothPx * 1000000) / 1000000;
+                inputCalcXres.value = String(v);
+                return v;
+            }
+
+            function syncSettingsFromFrame(data, forceSync) {
+                inputCurrentXres.value = data.xres != null ? Number(data.xres).toFixed(6) : '';
+                inputCurrentYres.value = data.yres != null ? Number(data.yres).toFixed(6) : '';
+                document.getElementById('detectEdgeHint').textContent =
+                    '布边: ' + (data.detectEdgeLeft || 0) + ' / ' + (data.detectEdgeRight || 0) +
+                    (data.clothPixelWidth > 0 ? ' → 宽 ' + data.clothPixelWidth + ' px' : '');
+
+                if (forceSync || !xresParamsPinned) {
+                    if (!isEditingParamInput(inputClothPixelWidth)) {
+                        inputClothPixelWidth.value = data.clothPixelWidth > 0 ? String(data.clothPixelWidth) : '';
+                    }
+                    if (!isEditingParamInput(inputFabricWidthMm)) {
+                        const mm = data.fabricWidthMm != null ? Number(data.fabricWidthMm) :
+                            (data.fabricWidth != null ? Number(data.fabricWidth) * 10 : null);
+                        inputFabricWidthMm.value = mm != null && mm > 0 ? Number(mm).toFixed(1) : '';
+                    }
+                }
+
+                setIfNotEditing(inputTicketOffset, data.ticketOffset != null ? String(data.ticketOffset) : '');
+                setIfNotEditing(inputTicketOffset2, data.ticketOffset2 != null ? String(data.ticketOffset2) : '');
+                setIfNotEditing(inputAllowableTicketOffset, data.allowableTicketOffset != null ? String(data.allowableTicketOffset) : '');
+                setIfNotEditing(inputClothStopOffset, data.clothStopOffset != null ? String(data.clothStopOffset) : '');
+                setIfNotEditing(inputClothStopOffset2, data.clothStopOffset2 != null ? String(data.clothStopOffset2) : '');
+                setIfNotEditing(inputEdgeTicketOffset, data.edgeTicketOffset != null ? String(data.edgeTicketOffset) : '');
+                if (!isEditingParamInput(inputEdgeTicketMode) && data.edgeTicketMode != null) {
+                    inputEdgeTicketMode.value = String(data.edgeTicketMode);
+                }
+                if (!xresParamsPinned && data.calcXres != null && !isEditingParamInput(inputCalcXres)) {
+                    inputCalcXres.value = Number(data.calcXres).toFixed(6);
+                } else {
+                    calcXresPreview();
+                }
+                updateLabelCalcPreview();
+            }
+
+            function getXres() {
+                const v = parseFloat(inputCurrentXres.value);
+                if (Number.isFinite(v) && v > 0) return v;
+                if (frameData && frameData.xres != null) return Number(frameData.xres);
+                return 0;
+            }
+
+            function getAnchorOffsetX() {
+                const v = parseFloat(inputAnchorOffsetX.value);
+                return Number.isFinite(v) ? v : 0;
+            }
+
+            function getTicketOffsetForLine(line) {
+                const l = Number(line) || 0;
+                const off0 = parseFloat(inputTicketOffset.value);
+                const off1 = parseFloat(inputTicketOffset2.value);
+                return (l % 2 === 0 ? off0 : off1) || 0;
+            }
+
+            function getSelectedRect() {
+                if (!selectedId) return null;
+                return rects.find(function (r) { return r.id === selectedId; }) || null;
+            }
+
+            function getLabelLineHint() {
+                const r = getSelectedRect();
+                return r && r.line != null ? r.line : 0;
+            }
+
+            function cornerAnchorX(xMm, widthMm) {
+                const c = parseInt(inputTicketLabelCorner.value, 10);
+                const mode = (!Number.isFinite(c) || c < 0 || c > 4) ? 1 : c;
+                const w = Number.isFinite(widthMm) ? widthMm : 0;
+                if (mode === 2 || mode === 3) return xMm + w;
+                if (mode === 4) return xMm + w * 0.5;
+                return xMm;
+            }
+
+            function calcDefectLabelX(r) {
+                if (!r || r.kind !== 'defect') return null;
+                const xMm = r.xMm != null ? Number(r.xMm) : null;
+                if (xMm == null || !Number.isFinite(xMm)) return null;
+                const line = r.line != null ? r.line : 0;
+                const ax = cornerAnchorX(xMm, Number(r.widthMm));
+                return Math.round((ax + getAnchorOffsetX() + getTicketOffsetForLine(line)) * 10) / 10;
+            }
+
+            function calcEdgeLeftLabelX(line) {
+                if (!frameData) return null;
+                const left = Number(frameData.detectEdgeLeft) || 0;
+                if (left <= 0) return null;
+                const xres = getXres();
+                if (xres <= 0) return null;
+                const edgeOff = Math.abs(parseFloat(inputEdgeTicketOffset.value) || 0);
+                return Math.round((left * xres + edgeOff + getTicketOffsetForLine(line)) * 10) / 10;
+            }
+
+            function calcEdgeRightLabelX(line) {
+                if (!frameData) return null;
+                const right = Number(frameData.detectEdgeRight) || 0;
+                if (right <= 0) return null;
+                const xres = getXres();
+                if (xres <= 0) return null;
+                const edgeOff = Math.abs(parseFloat(inputEdgeTicketOffset.value) || 0);
+                return Math.round((right * xres - edgeOff + getTicketOffsetForLine(line)) * 10) / 10;
+            }
+
+            function updateLabelCalcPreview() {
+                const r = getSelectedRect();
+                const line = getLabelLineHint();
+                const defectX = r && r.kind === 'defect' ? calcDefectLabelX(r) : null;
+                const leftX = calcEdgeLeftLabelX(line);
+                const rightX = calcEdgeRightLabelX(line);
+                const toff = getTicketOffsetForLine(line);
+                const anchorX = getAnchorOffsetX();
+
+                inputCalcDefectLabelX.value = defectX != null ? defectX.toFixed(1) : '';
+                inputCalcEdgeLeftLabelX.value = leftX != null ? leftX.toFixed(1) : '';
+                inputCalcEdgeRightLabelX.value = rightX != null ? rightX.toFixed(1) : '';
+
+                const defectFormulaEl = document.getElementById('defectLabelFormula');
+                if (r && r.kind === 'defect' && r.xMm != null && defectX != null) {
+                    const ax = cornerAnchorX(Number(r.xMm), Number(r.widthMm));
+                    defectFormulaEl.textContent =
+                        '试打位置 = 角点 ' + ax.toFixed(1) + ' + 锚点 ' + anchorX + ' + 左右偏移 ' + toff + '（线' + line + '）= ' + defectX.toFixed(1) + ' mm';
+                } else {
+                    defectFormulaEl.textContent = '试打位置 = 疵点横向位置 + 锚点横向偏移 + 左右偏移' + (line % 2 ? '（线1）' : '（线0）');
+                }
+
+                const edgeOff = Math.abs(parseFloat(inputEdgeTicketOffset.value) || 0);
+                const xres = getXres();
+                const leftPx = frameData ? (Number(frameData.detectEdgeLeft) || 0) : 0;
+                const rightPx = frameData ? (Number(frameData.detectEdgeRight) || 0) : 0;
+                document.getElementById('edgeLabelFormula').textContent =
+                    '试打只用像素布边。左: ' + leftPx + '×' + xres + ' + ' + edgeOff + ' + ' + toff +
+                    (leftX != null ? ' = ' + leftX.toFixed(1) : '（左布边为 0，不发）') +
+                    ' | 右: ' + rightPx + '×' + xres + ' − ' + edgeOff + ' + ' + toff +
+                    (rightX != null ? ' = ' + rightX.toFixed(1) : '（右布边为 0，不发）') +
+                    '。生产贴标在未显示布边时改用到布边距离。';
+
+                btnTestDefectLabel.disabled = defectX == null;
+                btnTestEdgeLeftLabel.disabled = leftX == null;
+                btnTestEdgeRightLabel.disabled = rightX == null;
+            }
+
+            async function saveSystemParam(key, val, remark) {
+                const params = new URLSearchParams({
+                    key: key,
+                    val: String(val),
+                    remark: remark,
+                    source: 'debugticket'
+                });
+                const res = await fetch(api('/settings/advanced/set') + '?' + params.toString(), { method: 'POST' });
+                const text = await res.text();
+                let data;
+                try { data = JSON.parse(text); } catch (e) { data = { success: res.ok, message: text }; }
+                if (!res.ok || data.success === false) {
+                    throw new Error(key + ': ' + (data.error || data.message || '保存失败'));
+                }
+                return true;
+            }
+
+            async function saveAllTicketParams() {
+                const v0 = inputTicketOffset.value.trim();
+                const v1 = inputTicketOffset2.value.trim();
+                const allowable = inputAllowableTicketOffset.value.trim();
+                const y0 = inputClothStopOffset.value.trim();
+                const y1 = inputClothStopOffset2.value.trim();
+                const ax = inputAnchorOffsetX.value.trim();
+                const ay = inputAnchorOffsetY.value.trim();
+                const xmin = inputTicketXMin.value.trim();
+                const xmax = inputTicketXMax.value.trim();
+                const ymin = document.getElementById('inputLabelMinY').value.trim();
+                const ymax = document.getElementById('inputLabelMaxY').value.trim();
+                const offset = inputEdgeTicketOffset.value.trim();
+                const mode = inputEdgeTicketMode.value;
+                const moveEnable = document.getElementById('inputFinishMoveEnable').value;
+                const moveDist = document.getElementById('inputFinishMoveDistance').value.trim();
+                const arriveTol = document.getElementById('inputArriveTolerance').value.trim();
+                const edgeYMin = document.getElementById('inputEdgeYMin').value.trim();
+                const largeInterval = document.getElementById('inputLargeDefectInterval').value.trim();
+                const largeMinWidth = document.getElementById('inputLargeDefectMinWidth').value.trim();
+
+                if (xmin !== '' && xmax !== '' && Number(xmin) > Number(xmax)) {
+                    throw new Error('最小 X 不能大于最大 X');
+                }
+                if (ymin !== '' && ymax !== '' && Number(ymin) > Number(ymax)) {
+                    throw new Error('最小 Y 不能大于最大 Y');
+                }
+                if (moveDist !== '' && Number(moveDist) < 0) {
+                    throw new Error('布边外距离不能为负');
+                }
+                if (arriveTol !== '' && Number(arriveTol) < 0) {
+                    throw new Error('到位容差不能为负');
+                }
+                if (edgeYMin !== '' && Number(edgeYMin) < 0) {
+                    throw new Error('Y 分组间距不能为负');
+                }
+                if ((largeInterval !== '' && Number(largeInterval) < 0) || (largeMinWidth !== '' && Number(largeMinWidth) < 0)) {
+                    throw new Error('大疵点间距和最小宽度不能为负');
+                }
+
+                const ddRes = await DebugShell.saveAllDdKeys(document.getElementById('dsApp'), { reload: false });
+                if (!ddRes.ok) {
+                    throw new Error(ddRes.errors.join('；'));
+                }
+
+                const pairs = [];
+                if (v0 !== '') pairs.push(['TicketOffset', v0, '贴标X距离(mm)']);
+                if (v1 !== '') pairs.push(['TicketOffset2', v1, '贴标X距离2(mm)']);
+                if (allowable !== '') pairs.push(['AllowableTicketOffset', allowable, '贴标机前后贴标范围 mm']);
+                if (y0 !== '') pairs.push(['ClothStopOffset', y0, '贴标Y距离(mm)']);
+                if (y1 !== '') pairs.push(['ClothStopOffset2', y1, '贴标Y距离2(mm)']);
+                if (ax !== '') pairs.push(['TicketLabelAnchorOffsetX', ax, '贴标锚点相对角点X偏移(mm)']);
+                if (ay !== '') pairs.push(['TicketLabelAnchorOffsetY', ay, '贴标锚点相对角点Y偏移(mm)']);
+                if (xmin !== '') pairs.push(['TicketXMinLimit', xmin, '贴标X最小限制(mm)']);
+                if (xmax !== '') pairs.push(['TicketXMaxLimit', xmax, '贴标X最大限制(mm)']);
+                if (ymin !== '') pairs.push(['bfsmv1spOnline.LabelMinY', ymin, '贴标机Y最小行程，单位mm']);
+                if (ymax !== '') pairs.push(['bfsmv1spOnline.LabelMaxY', ymax, '贴标机Y最大行程，单位mm']);
+                pairs.push(['TicketLabelCorner', inputTicketLabelCorner.value, '贴标角点模式 0:左上 1:左下(默认) 2:右上 3:右下 4:中心']);
+
+                if (offset !== '') pairs.push(['EdgeTicketOffset', offset, '布边贴标偏移量mm']);
+                pairs.push(['EdgeTicketMode', mode, '布边贴标模式']);
+                if (edgeYMin !== '') pairs.push(['EdgeTicketYMinRange', edgeYMin, '布边贴标Y最小间距 单位mm']);
+                pairs.push(['LabelGroupOrderMode', document.getElementById('inputLabelOrder').value, '组内贴标排序 0跟随布边 1从左到右 2从右到左 3就近']);
+                pairs.push(['IsEnableLargeDefectMultiTicket', document.getElementById('inputLargeDefect').value, '大疵点X方向间隔贴标']);
+                pairs.push(['LargeDefectTicketMode', document.getElementById('inputLargeDefectMode').value, '大疵点贴标模式:0-左中右,1-固定间距']);
+                if (largeInterval !== '') pairs.push(['LargeDefectTicketIntervalMm', largeInterval, '大疵点X方向贴标间隔mm']);
+                if (largeMinWidth !== '') pairs.push(['LargeDefectMinWidthMm', largeMinWidth, '大疵点最小宽度mm']);
+                pairs.push(['TicketFinishMoveToEdgeEnable', moveEnable, '贴标完成移动到布边启用']);
+                if (moveDist !== '') pairs.push(['TicketFinishMoveDistance', moveDist, '贴标移动到布边外距离']);
+                if (arriveTol !== '') pairs.push(['TicketXArriveTolerance', arriveTol, '贴标X到位容差(mm)']);
+
+                await Promise.all(pairs.map(function (p) { return saveSystemParam(p[0], p[1], p[2]); }));
+                await DebugShell.reloadSettings();
+                if (shell) {
+                    shell.log('参数已保存（系统开关/驳口 ' + ddRes.count + ' 项 + 偏移/布边 ' + pairs.length + ' 项）', 'ok');
+                    shell.toast('参数已保存');
+                }
+                loadFrame(false);
+            }
+
+            async function applyXresCalib() {
+                const fabricMm = parseFloat(inputFabricWidthMm.value);
+                const clothPx = parseInt(inputClothPixelWidth.value, 10);
+                if (!Number.isFinite(fabricMm) || fabricMm <= 0) {
+                    shell.log('X 标定失败：请输入有效幅宽 (mm)', 'err');
+                    shell.toast('请输入有效幅宽 (mm)');
+                    return;
+                }
+                if (!Number.isFinite(clothPx) || clothPx <= 0) {
+                    shell.log('X 标定失败：请输入有效布边像素宽', 'err');
+                    shell.toast('请输入有效布边像素宽');
+                    return;
+                }
+                try {
+                    const params = new URLSearchParams({
+                        clothwidth: String(fabricMm),
+                        pixelwidth: String(clothPx)
+                    });
+                    const res = await fetch(api('/debug/calib/xresolution/docalib') + '?' + params.toString());
+                    const data = await res.json();
+                    if (data.success) {
+                        inputCurrentXres.value = data.xresolution || '';
+                        inputCalcXres.value = data.xresolution || '';
+                        if (data.pixelwidth != null) inputClothPixelWidth.value = String(Math.round(data.pixelwidth));
+                        xresParamsPinned = false;
+                        const okMsg = 'X 分辨率标定成功: ' + (data.oldxresolution || '?') + ' → ' + (data.xresolution || '?') + ' mm/px（Y 未改）';
+                        shell.log(okMsg, 'ok');
+                        shell.toast('标定成功');
+                        loadFrame(false);
+                    } else {
+                        const errMsg = data.error || data.message || '标定失败';
+                        shell.log('X 标定失败: ' + errMsg, 'err');
+                        shell.toast(errMsg);
+                    }
+                } catch (e) {
+                    shell.log('标定请求失败: ' + e.message, 'err');
+                    shell.toast(e.message);
+                }
+            }
+
+            function syncCanvasLayout() {
+                const nw = imgEl.naturalWidth;
+                const nh = imgEl.naturalHeight;
+                if (!nw || !nh) return false;
+                const stageRect = canvasStage.getBoundingClientRect();
+                const imgRect = imgEl.getBoundingClientRect();
+                const displayW = imgRect.width;
+                const displayH = imgRect.height;
+                if (displayW <= 0 || displayH <= 0) return false;
+                canvas.width = nw;
+                canvas.height = nh;
+                canvas.style.left = (imgRect.left - stageRect.left) + 'px';
+                canvas.style.top = (imgRect.top - stageRect.top) + 'px';
+                canvas.style.width = displayW + 'px';
+                canvas.style.height = displayH + 'px';
+                return true;
+            }
+
+            function clientToImagePx(clientX, clientY) {
+                const rect = imgEl.getBoundingClientRect();
+                if (rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
+                return {
+                    x: (clientX - rect.left) * (canvas.width / rect.width),
+                    y: (clientY - rect.top) * (canvas.height / rect.height)
+                };
+            }
+
+            function normalizeRect(r) {
+                return {
+                    id: r.id,
+                    kind: r.kind || 'defect',
+                    x: Number(r.x) || 0,
+                    y: Number(r.y) || 0,
+                    w: Math.max(Number(r.w) || 0, 1),
+                    h: Math.max(Number(r.h) || 0, 1),
+                    label: r.label || r.id,
+                    txMm: r.txMm != null ? Number(r.txMm) : null,
+                    tx: r.tx != null ? Number(r.tx) : null,
+                    ty: r.ty != null ? Number(r.ty) : null,
+                    typeName: r.typeName || '',
+                    defectid: r.defectid || '',
+                    xMm: r.xMm != null ? Number(r.xMm) : null,
+                    yMm: r.yMm != null ? Number(r.yMm) : null,
+                    widthMm: r.widthMm != null ? Number(r.widthMm) : null,
+                    fullPx: r.fullPx != null ? Number(r.fullPx) : null,
+                    line: r.line != null ? Number(r.line) : null,
+                    edgeSide: r.edgeSide || null
+                };
+            }
+
+            function buildRects(data) {
+                const list = [];
+                const seen = new Set();
+                (data.overlayRects || []).forEach(function (r) {
+                    list.push(normalizeRect(r));
+                    seen.add(r.id);
+                });
+                (data.defects || []).forEach(function (d) {
+                    if (d.rectPx && !seen.has(d.rectPx.id)) {
+                        const r = normalizeRect(d.rectPx);
+                        r.tx = d.tx;
+                        r.ty = d.ty;
+                        r.typeName = d.type;
+                        r.defectid = d.defectid;
+                        r.score = d.score;
+                        r.xMm = d.x;
+                        r.yMm = d.y;
+                        r.widthMm = d.width;
+                        r.heightMm = d.height;
+                        r.line = d.line != null ? Number(d.line) : 0;
+                        list.push(r);
+                    }
+                });
+                return list;
+            }
+
+            function hitTest(px, py) {
+                for (let i = rects.length - 1; i >= 0; i--) {
+                    const r = rects[i];
+                    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return r;
+                }
+                return null;
+            }
+
+            function escapeHtml(s) {
+                return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            }
+
+            function fmt(v) {
+                if (v == null || v === '') return '-';
+                const n = Number(v);
+                return Number.isFinite(n) ? n.toFixed(4).replace(/\.?0+$/, '') : String(v);
+            }
+
+            function fmtMm(v) {
+                return fmt(v) + ' mm';
+            }
+
+            function fmtPx(v) {
+                if (v == null || v === '') return '-';
+                const n = Number(v);
+                return Number.isFinite(n) ? (Math.round(n) + ' px') : String(v);
+            }
+
+            function selectRect(r) {
+                selectedId = r ? r.id : null;
+                if (r) {
+                    let calcX = null;
+                    if (r.kind === 'defect') {
+                        calcX = calcDefectLabelX(r);
+                    } else if (r.kind === 'edge') {
+                        const line = r.line != null ? r.line : 0;
+                        calcX = r.edgeSide === 'right' || r.id === 'edge-right'
+                            ? calcEdgeRightLabelX(line)
+                            : calcEdgeLeftLabelX(line);
+                    }
+                    if (calcX != null && !Number.isNaN(calcX)) {
+                        inputLabelX.value = calcX.toFixed(1);
+                        labelXPinned = true;
+                    } else {
+                        const tx = r.tx != null ? r.tx : (r.txMm != null ? r.txMm : r.xMm);
+                        if (tx != null && !Number.isNaN(tx)) {
+                            inputLabelX.value = Number(tx).toFixed(1);
+                            labelXPinned = true;
+                        }
+                    }
+                    const lineText = r.line != null ? (' · 线' + r.line) : '';
+                    document.getElementById('selectionDetail').innerHTML =
+                        '<strong>' + escapeHtml(r.label || r.id) + '</strong><br>' +
+                        '类型: ' + escapeHtml(r.kind) + lineText +
+                        (r.typeName ? '<br>疵点: ' + escapeHtml(r.typeName) : '') +
+                        (r.xMm != null ? '<br>疵点 X: ' + Number(r.xMm).toFixed(1) + ' mm' : '') +
+                        (r.tx != null ? '<br>tx: ' + r.tx.toFixed(1) + ' mm' : '') +
+                        (r.ty != null ? '<br>ty: ' + r.ty.toFixed(1) + ' mm' : '') +
+                        '<br>像素: (' + r.x.toFixed(0) + ', ' + r.y.toFixed(0) + ') ' +
+                        r.w.toFixed(0) + '×' + r.h.toFixed(0);
+                } else {
+                    document.getElementById('selectionDetail').textContent = '未选中';
+                }
+                updateLabelCalcPreview();
+                renderRectList();
+                drawOverlay();
+            }
+
+            function drawOverlay() {
+                if (!frameData || !imgEl.naturalWidth) return;
+                if (!syncCanvasLayout()) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                rects.forEach(function (r) {
+                    const style = r.id === selectedId ? COLORS.selected : (COLORS[r.kind] || COLORS.defect);
+                    const lineW = Math.max(style.width, 1);
+                    const x = Math.round(r.x);
+                    const y = Math.round(r.y);
+                    const w = Math.max(1, Math.round(r.w));
+                    const h = Math.max(1, Math.round(r.h));
+                    ctx.lineWidth = lineW;
+                    ctx.strokeStyle = style.stroke;
+                    ctx.fillStyle = style.fill;
+                    ctx.fillRect(x, y, w, h);
+                    ctx.strokeRect(x + 0.5, y + 0.5, Math.max(0, w - 1), Math.max(0, h - 1));
+                    if (r.label) {
+                        ctx.font = '12px sans-serif';
+                        ctx.fillStyle = style.stroke;
+                        ctx.fillText(r.label, x + 2, Math.max(y + 14, 14));
+                    }
+                });
+            }
+
+            function scheduleDrawOverlay() {
+                requestAnimationFrame(function () {
+                    drawOverlay();
+                });
+            }
+
+            function infoRow(label, value, sub) {
+                let html = '<div class="dt-info-row"><span class="k">' + escapeHtml(label);
+                if (sub) html += '<span class="sub">' + escapeHtml(sub) + '</span>';
+                html += '</span><span class="v">' + escapeHtml(String(value)) + '</span></div>';
+                return html;
+            }
+
+            function renderInfo(data) {
+                const fabricMm = data.fabricWidthMm != null ? fmt(data.fabricWidthMm) :
+                    (data.fabricWidth != null ? fmt(Number(data.fabricWidth) * 10) : '-');
+                const plcMm = data.plcFabricWidth != null ? fmt(Number(data.plcFabricWidth) * 10) : '-';
+                const clothPx = data.clothPixelWidth > 0 ? String(data.clothPixelWidth) : '-';
+                const clothPx2 = data.clothPixelWidth2 > 0 ? String(data.clothPixelWidth2) : '-';
+
+                const groups = [
+                    {
+                        title: 'Y 轴 / 位置',
+                        rows: [
+                            infoRow('CY', fmtMm(data.cy)),
+                            infoRow('画面停机参考', fmtMm(data.ty), '当前 Y 减 ClothStopOffset，用于取图'),
+                            infoRow('ClothStopOffset', fmtMm(data.clothStopOffset)),
+                            infoRow('ClothStopOffset2', fmtMm(data.clothStopOffset2)),
+                            infoRow('图片 Y', fmtMm(data.imageY))
+                        ]
+                    },
+                    {
+                        title: '贴标坐标',
+                        rows: [
+                            infoRow('贴标 X', fmtMm(data.labelX)),
+                            infoRow('贴标 Y', fmtMm(data.labelY)),
+                            infoRow('当前 X', fmtMm(data.currentX)),
+                            infoRow('当前 Y', fmtMm(data.currentY)),
+                            infoRow('贴标状态', data.labelState != null ? String(data.labelState) : '-')
+                        ]
+                    },
+                    {
+                        title: '图片 / 坐标',
+                        rows: [
+                            infoRow('预览宽', (data.imageWidth || 0) + ' px'),
+                            infoRow('预览高', (data.imageHeight || 0) + ' px'),
+                            infoRow('原图宽', (data.sourceWidth != null ? data.sourceWidth : '-') + (data.sourceWidth ? ' px' : '')),
+                            infoRow('原图高', (data.sourceHeight != null ? data.sourceHeight : '-') + (data.sourceHeight ? ' px' : '')),
+                            infoRow('scaleX', fmt(data.scaleX)),
+                            infoRow('scaleY', fmt(data.scaleY))
+                        ]
+                    },
+                    {
+                        title: '分辨率',
+                        rows: [
+                            infoRow('X 分辨率', fmt(data.xres) + ' mm/px'),
+                            infoRow('Y 分辨率', fmt(data.yres) + ' mm/px'),
+                            infoRow('计算 X', data.calcXres != null ? fmt(data.calcXres) + ' mm/px' : '-', '幅宽÷布边像素')
+                        ]
+                    },
+                    {
+                        title: '幅宽 / 布边',
+                        rows: [
+                            infoRow('布幅', fabricMm + ' mm'),
+                            infoRow('PLC 幅宽', plcMm + ' mm'),
+                            infoRow('布边左', fmtPx(data.detectEdgeLeft)),
+                            infoRow('布边右', fmtPx(data.detectEdgeRight)),
+                            infoRow('布边像素宽', clothPx !== '-' ? clothPx + ' px' : '-', '右 − 左'),
+                            infoRow('第二组左', fmtPx(data.detectEdgeLeft2)),
+                            infoRow('第二组右', fmtPx(data.detectEdgeRight2)),
+                            infoRow('第二组像素宽', clothPx2 !== '-' ? clothPx2 + ' px' : '-', '线1 右 − 左')
+                        ]
+                    },
+                    {
+                        title: '检测',
+                        rows: [
+                            infoRow('检测队列', String(data.queueSize != null ? data.queueSize : 0)),
+                            infoRow('允许偏差', fmtMm(data.allowableTicketOffset))
+                        ]
+                    }
+                ];
+
+                document.getElementById('infoGroups').innerHTML = groups.map(function (g) {
+                    return '<div class="dt-info-group"><div class="dt-info-title">' + escapeHtml(g.title) + '</div>' +
+                        g.rows.join('') + '</div>';
+                }).join('');
+            }
+
+            function renderRectList() {
+                const el = document.getElementById('rectList');
+                document.getElementById('rectCount').textContent = String(rects.length);
+                if (!rects.length) {
+                    el.innerHTML = '<div style="color:var(--dbg-muted);">暂无矩形</div>';
+                    return;
+                }
+                el.innerHTML = rects.map(function (r) {
+                    const tx = r.tx != null ? r.tx : r.txMm;
+                    return '<div class="rect-item' + (r.id === selectedId ? ' selected' : '') + '" data-id="' + escapeHtml(r.id) + '">' +
+                        '<div><strong>' + escapeHtml(r.label || r.id) + '</strong></div>' +
+                        '<div class="kind">' + escapeHtml(r.kind) +
+                        (tx != null ? ' · tx=' + Number(tx).toFixed(1) + 'mm' : '') +
+                        ' · (' + r.x.toFixed(0) + ',' + r.y.toFixed(0) + ')' +
+                        '</div></div>';
+                }).join('');
+                el.querySelectorAll('.rect-item').forEach(function (node) {
+                    node.addEventListener('click', function () {
+                        const id = node.getAttribute('data-id');
+                        const r = rects.find(function (x) { return x.id === id; });
+                        selectRect(r || null);
+                    });
+                });
+            }
+
+            function onImageReady() {
+                scheduleDrawOverlay();
+            }
+
+            function applyFrame(data, syncFromServer) {
+                frameData = data;
+                rects = buildRects(data);
+                renderInfo(data);
+                renderRectList();
+                syncSettingsFromFrame(data, !!syncFromServer);
+                if (syncFromServer || (!labelXPinned && !isEditingParamInput(inputLabelX))) {
+                    if (data.labelX != null) inputLabelX.value = Number(data.labelX).toFixed(1);
+                }
+
+                document.getElementById('dtPosSub').textContent =
+                    '纵向 ' + fmt(data.ty) + ' · 状态 ' + (data.labelState != null ? String(data.labelState) : '-');
+                const sum = '横向 ' + fmt(data.currentX) + ' · 纵向 ' + fmt(data.currentY) +
+                    ' · 队列 ' + (data.queueSize != null ? data.queueSize : 0) +
+                    ' · 矩形 ' + rects.length;
+
+                if (!data.image) {
+                    imgEl.removeAttribute('src');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    if (shell) {
+                        shell.setConn('', '无缓存图', sum);
+                        shell.setUpdated();
+                    }
+                    return;
+                }
+                if (shell) {
+                    shell.setConn('ok', '已加载', sum);
+                    shell.setUpdated();
+                }
+                imgEl.onload = onImageReady;
+                if (imgEl.src !== 'data:image/jpeg;base64,' + data.image) {
+                    imgEl.src = 'data:image/jpeg;base64,' + data.image;
+                } else if (imgEl.complete) {
+                    onImageReady();
+                }
+            }
+
+            async function loadFrame(syncLabelXFromServer, manual) {
+                try {
+                    const res = await fetch(api('/debug/ticket/frame'));
+                    const data = await res.json();
+                    if (!data.success) {
+                        if (shell) {
+                            shell.setConn('err', '失败', data.error || '帧接口返回失败');
+                            if (manual) shell.log('加载帧失败：' + (data.error || 'unknown'), 'err');
+                        }
+                        return;
+                    }
+                    applyFrame(data, !!syncLabelXFromServer);
+                    if (manual && shell) shell.log('已刷新当前帧（矩形 ' + rects.length + '）', 'ok');
+                } catch (e) {
+                    if (shell) {
+                        shell.setConn('err', '失败', '请求失败: ' + e.message);
+                        if (manual) shell.log('加载帧失败：' + e.message, 'err');
+                    }
+                }
+            }
+
+            async function setLabelX(trigger, xOverride, statusPrefix) {
+                const x = xOverride != null ? Number(xOverride) : parseFloat(inputLabelX.value);
+                if (!Number.isFinite(x)) {
+                    shell.log('请输入有效 X 坐标 (mm)', 'err');
+                    shell.toast('请输入有效 X 坐标 (mm)');
+                    return;
+                }
+                try {
+                    const url = api('/debug/ticket/label') + '?x=' + encodeURIComponent(x) + (trigger ? '&trigger=true' : '');
+                    const res = await fetch(url, { method: 'POST' });
+                    const data = await res.json();
+                    if (data.success) {
+                        labelXPinned = true;
+                        inputLabelX.value = x.toFixed(1);
+                        const prefix = statusPrefix || (trigger ? '贴标测试' : '已设置贴标 X');
+                        const msg = prefix + ': X=' + x.toFixed(1) + ' mm' + (trigger ? '，已触发 Labelling' : '');
+                        shell.log(msg, 'ok');
+                        shell.toast(prefix + ' X=' + x.toFixed(1));
+                        loadFrame(false, false);
+                    } else {
+                        const err = data.error || '操作失败';
+                        shell.log(err, 'err');
+                        shell.toast(err);
+                    }
+                } catch (e) {
+                    shell.log('贴标操作失败: ' + e.message, 'err');
+                    shell.toast(e.message);
+                }
+            }
+
+            async function loadAnchorOffsets() {
+                const pairs = [
+                    ['TicketLabelCorner', inputTicketLabelCorner],
+                    ['TicketLabelAnchorOffsetX', inputAnchorOffsetX],
+                    ['TicketLabelAnchorOffsetY', inputAnchorOffsetY],
+                    ['TicketXMinLimit', inputTicketXMin],
+                    ['TicketXMaxLimit', inputTicketXMax],
+                    ['TicketFinishMoveToEdgeEnable', document.getElementById('inputFinishMoveEnable')],
+                    ['TicketFinishMoveDistance', document.getElementById('inputFinishMoveDistance')],
+                    ['TicketXArriveTolerance', document.getElementById('inputArriveTolerance')],
+                    ['LabelGroupOrderMode', document.getElementById('inputLabelOrder')],
+                    ['EdgeTicketYMinRange', document.getElementById('inputEdgeYMin')],
+                    ['bfsmv1spOnline.LabelMinY', document.getElementById('inputLabelMinY')],
+                    ['bfsmv1spOnline.LabelMaxY', document.getElementById('inputLabelMaxY')],
+                    ['IsEnableLargeDefectMultiTicket', document.getElementById('inputLargeDefect')],
+                    ['LargeDefectTicketMode', document.getElementById('inputLargeDefectMode')],
+                    ['LargeDefectTicketIntervalMm', document.getElementById('inputLargeDefectInterval')],
+                    ['LargeDefectMinWidthMm', document.getElementById('inputLargeDefectMinWidth')]
+                ];
+                await Promise.all(pairs.map(async function (p) {
+                    try {
+                        const res = await fetch(api('/settings/advanced/get') + '?key=' + encodeURIComponent(p[0]));
+                        const data = await res.json();
+                        const raw = data && data.KeyValue != null ? String(data.KeyValue).trim() : '';
+                        if (raw !== '' && !isEditingParamInput(p[1])) p[1].value = raw;
+                    } catch (e) { /* ignore */ }
+                }));
+                updateLabelCalcPreview();
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                initDebugNavbar('debugticket');
+                const app = document.getElementById('dsApp');
+                shell = DebugShell.init(app, {
+                    onSaveParams: saveAllTicketParams,
+                    onTabChange: function (name) {
+                        if (name === 'preview' && imgEl.naturalWidth) {
+                            scheduleDrawOverlay();
+                        }
+                    }
+                });
+
+                canvas.addEventListener('click', function (ev) {
+                    const p = clientToImagePx(ev.clientX, ev.clientY);
+                    selectRect(hitTest(p.x, p.y));
+                });
+
+                inputLabelX.addEventListener('input', function () { labelXPinned = true; });
+
+                document.getElementById('btnRefresh').addEventListener('click', function () {
+                    labelXPinned = false;
+                    xresParamsPinned = false;
+                    loadFrame(true, true);
+                });
+                document.getElementById('btnSetX').addEventListener('click', function () { setLabelX(false); });
+                document.getElementById('btnLabel').addEventListener('click', function () { setLabelX(true); });
+                document.querySelector('[data-dt-act="setX"]').addEventListener('click', function () { setLabelX(false); });
+                document.querySelector('[data-dt-act="label"]').addEventListener('click', function () { setLabelX(true); });
+
+                btnTestDefectLabel.addEventListener('click', function () {
+                    const r = getSelectedRect();
+                    const x = calcDefectLabelX(r);
+                    if (x == null) {
+                        shell.log('请先选择疵点矩形', 'err');
+                        shell.toast('请先选择疵点矩形');
+                        return;
+                    }
+                    setLabelX(true, x, '疵点贴标测试');
+                });
+                btnTestEdgeLeftLabel.addEventListener('click', function () {
+                    const x = calcEdgeLeftLabelX(getLabelLineHint());
+                    if (x == null) {
+                        shell.log('无法计算左布边贴标 X（检查左布边）', 'err');
+                        return;
+                    }
+                    setLabelX(true, x, '左布边贴标测试');
+                });
+                btnTestEdgeRightLabel.addEventListener('click', function () {
+                    const x = calcEdgeRightLabelX(getLabelLineHint());
+                    if (x == null) {
+                        shell.log('无法计算右布边贴标 X（检查右布边）', 'err');
+                        return;
+                    }
+                    setLabelX(true, x, '右布边贴标测试');
+                });
+
+                [inputTicketOffset, inputTicketOffset2, inputEdgeTicketOffset, inputAnchorOffsetX].forEach(function (el) {
+                    el.addEventListener('input', updateLabelCalcPreview);
+                });
+                inputTicketLabelCorner.addEventListener('change', updateLabelCalcPreview);
+
+                document.getElementById('btnCalcXres').addEventListener('click', function () {
+                    const v = calcXresPreview();
+                    if (v != null) {
+                        shell.log('计算 X 分辨率: ' + v + ' mm/px', 'ok');
+                        shell.toast('计算结果: ' + v);
+                    } else {
+                        shell.log('无法计算 X 分辨率，请检查幅宽与布边像素', 'err');
+                        shell.toast('请检查幅宽与布边像素');
+                    }
+                });
+                document.getElementById('btnApplyXres').addEventListener('click', applyXresCalib);
+                document.getElementById('btnCopyYres').addEventListener('click', async function () {
+                    const x = (inputCurrentXres.value || '').trim();
+                    if (!(parseFloat(x) > 0)) {
+                        shell.log('当前 X 分辨率无效', 'err');
+                        shell.toast('当前 X 分辨率无效');
+                        return;
+                    }
+                    try {
+                        await saveSystemParam('CameraPrecisionY', x, 'Y分辨率 mm/px');
+                        await DebugShell.reloadSettings();
+                        shell.log('已将当前横向分辨率写入纵向 ' + x, 'ok');
+                        shell.toast('CameraPrecisionY 已保存');
+                        loadFrame(false, false);
+                    } catch (e) {
+                        shell.log(e.message, 'err');
+                        shell.toast(e.message);
+                    }
+                });
+
+                inputFabricWidthMm.addEventListener('input', function () {
+                    xresParamsPinned = true;
+                    calcXresPreview();
+                });
+                inputClothPixelWidth.addEventListener('input', function () {
+                    xresParamsPinned = true;
+                    calcXresPreview();
+                });
+                document.getElementById('btnUsePlcWidth').addEventListener('click', function () {
+                    if (!frameData) return;
+                    const mm = frameData.plcFabricWidth != null ? Number(frameData.plcFabricWidth) * 10 :
+                        (frameData.fabricWidthMm != null ? Number(frameData.fabricWidthMm) : null);
+                    if (mm != null && mm > 0) {
+                        inputFabricWidthMm.value = Number(mm).toFixed(1);
+                        xresParamsPinned = true;
+                        calcXresPreview();
+                        shell.log('已填入 PLC 幅宽 ' + inputFabricWidthMm.value + ' mm', 'info');
+                    }
+                });
+
+                if (typeof ResizeObserver !== 'undefined') {
+                    new ResizeObserver(function () {
+                        if (imgEl.naturalWidth) scheduleDrawOverlay();
+                    }).observe(canvasStage);
+                } else {
+                    window.addEventListener('resize', function () {
+                        if (imgEl.naturalWidth) scheduleDrawOverlay();
+                    });
+                }
+
+                loadAnchorOffsets();
+                DebugShell.startPoll(function () { return loadFrame(false, false); }, document.getElementById('dtPoll'), 1000);
+            });
+        })();
+    </script>
+</body>
+</html>

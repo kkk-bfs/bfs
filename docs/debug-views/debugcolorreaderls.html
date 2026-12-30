@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试 - LS色差HID</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .log-content {
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+        }
+        .flash-new { animation: flashRow 0.6s ease; }
+        @keyframes flashRow { from { background-color: var(--dbg-warn-bg); } to { background-color: transparent; } }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">LS色差HID</h1>
+                        <span class="ds-conn-state" id="dsConnState">未知</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="ColorHazeMeter">LS 色差仪</span>
+                        <span class="ds-dev-sub" id="vidPid">0x2047:0x0301</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" onclick="connectDevice()">连接</button>
+                        <button type="button" class="ds-btn danger compact" onclick="disconnectDevice()">断开</button>
+                        <button type="button" class="ds-btn compact" onclick="checkPresent()">检测 USB</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用</button>
+                            <button type="button" data-ds-group="mode">模式</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableColorReaderLS" data-desc="是否启用 LS 色差雾度仪（启动时装配，修改后需重启）。">
+                                        <td class="k">启用雾度仪</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableColorReaderLS" data-dd-remark="是否启用LS色差雾度仪" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="mode" data-dbkey="ColorReaderLSMeasureMode" data-desc="测量模式：pc（0 PC 主动读取 AB44）或 device（1 设备按键上报，连接时轮询）。仪器仅初始化时读取。" hidden>
+                                        <td class="k">测量模式</td>
+                                        <td>
+                                            <select id="lsModeSelect">
+                                                <option value="pc">0 PC 主动读取</option>
+                                                <option value="device">1 设备按键上报</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" onclick="measureOnce()" title="AB44">电脑读取一次</button>
+                    <button type="button" class="ds-btn compact" onclick="readLast()">最近一次</button>
+                    <button type="button" class="ds-btn compact" onclick="readInfo()">读设备信息</button>
+                    <button type="button" class="ds-btn compact" onclick="refreshStatus(true)">刷新状态</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="measure">测量与历史</button>
+                        <button type="button" data-ds-tab="raw">接口报文</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>HID 连接说明</h3>
+                                <ul>
+                                    <li title="0x2047:0x0301">LS 是 HID 设备，没有串口号。连接成功表示已经找到并打开这台设备，或者本来就连着。</li>
+                                    <li>断开时只要设备对象还在，就返回成功并清掉连接标志。本来就断开也返回成功。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>测量模式说明</h3>
+                                <ul>
+                                    <li title="ColorReaderLSMeasureMode">切换模式不给仪器发命令，只写入测量模式。仪器只在第一次初始化时读取。不是 1 时按电脑模式处理。</li>
+                                    <li title="AB44">只有值为 1 并且已经连接时，才轮询按键上报。其他值由「电脑读取一次」主动发读取命令。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="measure">
+                        <div class="ds-subpanel">
+                            <div style="font-size:12px;color:var(--dbg-muted);margin-bottom:8px;">
+                                序列号 <strong id="infoSn">-</strong> · 表号 <strong id="infoMeter">-</strong> ·
+                                功能码 <strong id="infoFunction">-</strong> · 版本 <strong id="infoVersion">-</strong> · 来源 <strong id="infoSource">-</strong>
+                            </div>
+                            <div class="ds-grid">
+                                <div class="ds-card"><div class="k">L* / a* / b*</div><div class="v"><span id="measureL">-</span> / <span id="measureA">-</span> / <span id="measureB">-</span></div></div>
+                                <div class="ds-card"><div class="k">雾度 / 透光率</div><div class="v"><span id="measureHaze">-</span> / <span id="measureT">-</span></div></div>
+                                <div class="ds-card"><div class="k">Y / RGB</div><div class="v"><span id="measureY">-</span> · <span id="measureRgb">-</span></div></div>
+                                <div class="ds-card"><div class="k">来源 / 时间</div><div class="v" style="font-size:12px;"><span id="measureSource">-</span> · <span id="measureTimestamp">-</span></div></div>
+                            </div>
+                            <div class="ds-hint">Luv <span id="measureLuv">-</span> · LCH <span id="measureLch">-</span> · xy <span id="measureXy">-</span></div>
+                            <div class="ds-hint">raw: <code id="measureRaw">-</code></div>
+                        </div>
+
+                        <div class="ds-table-wrap">
+                            <table class="ds-table">
+                                <thead>
+                                    <tr><th>时间</th><th>来源</th><th>L*</th><th>a*</th><th>b*</th><th>雾度</th><th>透光率</th></tr>
+                                </thead>
+                                <tbody id="historyBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="raw" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">接口返回报文</h3>
+                                <button type="button" class="ds-btn compact" onclick="clearLog()">清空报文</button>
+                            </div>
+                            <div class="log-content" id="responseLog">暂无请求...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <select id="lsPoll" aria-label="轮询"><option value="0">暂停</option><option value="1500" selected>1.5s</option><option value="3000">3s</option></select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        const API = '/api/v0/devices/colorreaderls';
+        let lastTs = 0;
+        let history = [];
+        let controlsHydrated = false;
+        let shell = null;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debugcolorreaderls');
+            const app = document.getElementById('dsApp');
+            shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    const r = await DebugShell.saveAllDdKeys(app, { reload: false });
+                    const mode = document.getElementById('lsModeSelect').value;
+                    await setMode(mode, true);
+                    shell.log(r.ok ? '参数与测量模式已保存' : '部分参数保存失败', r.ok ? 'ok' : 'err');
+                    shell.toast(r.ok ? '参数已保存' : '部分参数保存失败');
+                }
+            });
+            document.getElementById('lsModeSelect').addEventListener('change', function () {
+                setMode(this.value, false);
+            });
+            DebugShell.startPoll(function () { return refreshStatus(false); }, document.getElementById('lsPoll'), 1500);
+        });
+
+        function logResponse(endpoint, method, response, level) {
+            const log = document.getElementById('responseLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = '[' + timestamp + '] ' + method + ' ' + endpoint + '\n' + JSON.stringify(response, null, 2) + '\n\n';
+            log.textContent = logEntry + log.textContent;
+            if (shell && level) {
+                shell.log(method + ' ' + endpoint, level);
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('responseLog').textContent = '已清空...\n';
+        }
+
+        function fmt(v, digits) {
+            if (v === undefined || v === null || Number.isNaN(Number(v))) return '-';
+            return Number(v).toFixed(digits == null ? 2 : digits);
+        }
+
+        function showDeviceInfo(info) {
+            if (!info) return;
+            document.getElementById('infoSn').textContent = info.sn || info.serialNumber || '-';
+            document.getElementById('infoMeter').textContent = info.meter || info.meterNumber || '-';
+            document.getElementById('infoFunction').textContent =
+                (info.functionCode != null ? info.functionCode : '-') +
+                (info.softwareCategory != null ? ('/' + info.softwareCategory) : '');
+            document.getElementById('infoVersion').textContent =
+                info.version || (info.firmwareVersion != null ? fmt(info.firmwareVersion) : '-');
+            document.getElementById('infoSource').textContent = info.source || '-';
+        }
+
+        function showMeasurement(data, pushHistory) {
+            if (!data) return;
+            document.getElementById('measureL').textContent = fmt(data.L);
+            document.getElementById('measureA').textContent = fmt(data.a);
+            document.getElementById('measureB').textContent = fmt(data.b);
+            document.getElementById('measureHaze').textContent = fmt(data.haze);
+            document.getElementById('measureT').textContent = fmt(data.transmittance);
+            document.getElementById('measureY').textContent = fmt(data.Y);
+            document.getElementById('measureSource').textContent = data.source || '-';
+            document.getElementById('measureRgb').textContent =
+                (data.rgbR != null ? data.rgbR : '-') + ',' +
+                (data.rgbG != null ? data.rgbG : '-') + ',' +
+                (data.rgbB != null ? data.rgbB : '-');
+            document.getElementById('measureLuv').textContent = fmt(data.luv_L) + ' / ' + fmt(data.u) + ' / ' + fmt(data.v);
+            document.getElementById('measureLch').textContent = fmt(data.lch_L) + ' / ' + fmt(data.C) + ' / ' + fmt(data.h);
+            document.getElementById('measureXy').textContent = fmt(data.x, 4) + ' / ' + fmt(data.y, 4);
+            const ts = data.timestampMs || 0;
+            document.getElementById('measureTimestamp').textContent = ts ? new Date(ts).toLocaleString() : '-';
+            document.getElementById('measureRaw').textContent = data.rawReply || '-';
+
+            if (pushHistory && ts && ts !== lastTs) {
+                lastTs = ts;
+                history.unshift({
+                    time: new Date(ts).toLocaleTimeString(),
+                    source: data.source || '-',
+                    L: fmt(data.L), a: fmt(data.a), b: fmt(data.b),
+                    haze: fmt(data.haze), T: fmt(data.transmittance)
+                });
+                if (history.length > 50) history.pop();
+                renderHistory();
+            }
+        }
+
+        function renderHistory() {
+            document.getElementById('historyBody').innerHTML = history.map(function (r, i) {
+                return '<tr class="' + (i === 0 ? 'flash-new' : '') + '">' +
+                    '<td>' + r.time + '</td><td>' + r.source + '</td>' +
+                    '<td>' + r.L + '</td><td>' + r.a + '</td><td>' + r.b + '</td>' +
+                    '<td>' + r.haze + '</td><td>' + r.T + '</td></tr>';
+            }).join('');
+        }
+
+        async function refreshStatus(logIt) {
+            try {
+                const response = await fetch(API + '/status');
+                const data = await response.json();
+                if (logIt) logResponse(API + '/status', 'GET', data, 'ok');
+
+                if (data.error || data.message === 'error' || (data.code && data.code !== 0 && data.initialized === undefined)) {
+                    const err = data.error || data.message || JSON.stringify(data);
+                    if (shell) shell.setConn('err', '未创建设备', err);
+                    return;
+                }
+
+                document.getElementById('vidPid').textContent = (data.vid || '-') + ' / ' + (data.pid || '-');
+                if (!controlsHydrated) {
+                    const modeSel = document.getElementById('lsModeSelect');
+                    if (modeSel) modeSel.value = data.mode === 'device' ? 'device' : 'pc';
+                    controlsHydrated = true;
+                }
+                const sum = [
+                    data.present ? 'USB 在线' : 'USB 离线',
+                    data.modeText || data.mode || 'pc',
+                    data.lastError || ''
+                ].filter(Boolean).join(' · ');
+                if (shell) {
+                    shell.setConn(data.connected ? 'ok' : (data.lastError ? 'err' : ''), data.connected ? '已连接' : '未连接', sum);
+                    shell.setUpdated();
+                }
+                showDeviceInfo(data.deviceInfo);
+                if (data.last && data.last.timestampMs) showMeasurement(data.last, true);
+            } catch (error) {
+                if (logIt) logResponse(API + '/status', 'GET', { error: error.message }, 'err');
+            }
+        }
+
+        async function checkPresent() {
+            try {
+                const response = await fetch(API + '/present');
+                const data = await response.json();
+                logResponse(API + '/present', 'GET', data, data.present ? 'ok' : 'info');
+                shell.toast(data.present ? '检测到 LS HID 设备' : '未检测到设备');
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('检测失败：' + error.message, 'err');
+            }
+        }
+
+        async function connectDevice() {
+            try {
+                const response = await fetch(API + '/connect');
+                const data = await response.json();
+                logResponse(API + '/connect', 'GET', data, data.success ? 'ok' : 'err');
+                shell.toast(data.success ? 'HID 已连接' : ('连接失败：' + (data.error || '未知')));
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('连接失败：' + error.message, 'err');
+            }
+        }
+
+        async function disconnectDevice() {
+            try {
+                const response = await fetch(API + '/disconnect');
+                const data = await response.json();
+                logResponse(API + '/disconnect', 'GET', data, data.success ? 'ok' : 'err');
+                shell.toast(data.success ? '已断开' : '断开失败');
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('断开失败：' + error.message, 'err');
+            }
+        }
+
+        async function setMode(mode, quiet) {
+            try {
+                const response = await fetch(API + '/setmode?mode=' + encodeURIComponent(mode));
+                const data = await response.json();
+                logResponse(API + '/setmode?mode=' + mode, 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success && window.DeviceDebug) {
+                    await DeviceDebug.setAdv('ColorReaderLSMeasureMode', mode === 'device' ? '1' : '0', 'LS色差仪测量模式0PC1设备按键');
+                }
+                if (!quiet && !data.success) shell.toast('切换失败：' + (data.error || data.message || 'unknown'));
+                refreshStatus(false);
+            } catch (error) {
+                if (!quiet) shell.log('切换失败：' + error.message, 'err');
+            }
+        }
+
+        async function measureOnce() {
+            try {
+                const response = await fetch(API + '/measure');
+                const data = await response.json();
+                logResponse(API + '/measure', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showMeasurement(data.data || data, true);
+                    shell.showTab('measure');
+                } else {
+                    shell.toast('测量失败：' + (data.error || data.message || 'unknown'));
+                }
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('测量失败：' + error.message, 'err');
+            }
+        }
+
+        async function readLast() {
+            try {
+                const response = await fetch(API + '/last');
+                const data = await response.json();
+                logResponse(API + '/last', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showMeasurement(data.data || data, false);
+                    shell.showTab('measure');
+                } else {
+                    shell.toast('没有最近一次测量');
+                }
+            } catch (error) {
+                shell.log('读取最近一次失败：' + error.message, 'err');
+            }
+        }
+
+        async function readInfo() {
+            try {
+                const response = await fetch(API + '/info');
+                const data = await response.json();
+                logResponse(API + '/info', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showDeviceInfo(data.data || data);
+                    shell.showTab('measure');
+                } else {
+                    shell.toast('读取设备信息失败');
+                }
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('读取设备信息失败：' + error.message, 'err');
+            }
+        }
+    </script>
+</body>
+</html>

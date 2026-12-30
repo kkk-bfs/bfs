@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>相机调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        /* 仅独立直开无 ?profile= 时显示的极简类型切换器 */
+        .cam-standalone-sel {
+            height: 24px;
+            max-width: 132px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            background: var(--dbg-input-bg, #fff);
+            color: var(--dbg-text, #1f2328);
+            font-size: 12px;
+            padding: 0 4px;
+            margin-left: 4px;
+        }
+        .cam-standalone-sel[hidden] { display: none !important; }
+
+        /* 继承 debug-shell.css 统一 396px 左栏与 98px 分组栏 */
+        .cam-shell .ds-groups button {
+            white-space: nowrap;
+            font-size: 12px;
+            padding: 6px 8px;
+        }
+        .cam-shell .ds-kvtable td.k {
+            width: 48%;
+            font-size: 12px;
+            white-space: normal;
+            line-height: 1.35;
+        }
+        .cam-shell .ds-conn-summary {
+            white-space: normal;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
+        }
+        @media (max-width: 900px) {
+            .cam-shell {
+                overflow: auto;
+            }
+            .cam-shell .ds-col {
+                width: 100%;
+                flex: 0 0 auto;
+                max-height: none;
+            }
+            .cam-shell .ds-props {
+                min-height: 220px;
+            }
+            .cam-shell .ds-main {
+                flex: 0 0 auto;
+                min-height: 420px;
+            }
+        }
+
+        /* 左上曝光紧凑条（去盒化贴细线） */
+        .cam-exp-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 8px 0 6px;
+            padding: 6px 0;
+            background: transparent;
+            border: none;
+            border-top: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            border-radius: 0;
+            font-size: 12px;
+        }
+        .cam-exp-row > span:first-child {
+            color: var(--dbg-muted, #96a0b5);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .cam-exp-row input[type="range"] {
+            flex: 1 1 auto;
+            min-width: 60px;
+            accent-color: var(--dbg-accent, #6b9aff);
+        }
+        .cam-exp-row input[type="number"] {
+            width: 72px;
+            height: 32px;
+            padding: 0 6px;
+            font-size: 12px;
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            border-radius: 5px;
+            background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+            color: var(--dbg-text, #c9d0dc);
+        }
+        .cam-ro-tag {
+            font-size: 12px;
+            color: var(--dbg-subtle, #5c6570);
+            white-space: nowrap;
+        }
+
+        .cam-toolbar-sep {
+            width: 1px;
+            height: 20px;
+            background: var(--dbg-border, #c5cad0);
+            margin: 0 2px;
+        }
+        .cam-file-tag {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background: var(--dbg-panel, #f4f5f7);
+            border: 1px solid var(--dbg-border, #c5cad0);
+            color: var(--dbg-muted, #4b5563);
+        }
+
+        /* 图像预览 Tab 内的 Y 偏移快捷条（无框细线） */
+        .cam-yoff-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 0 0 10px;
+            margin-bottom: 12px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            border-radius: 0;
+            font-size: 12px;
+        }
+        .cam-yoff-bar[hidden] { display: none !important; }
+        .cam-yoff-title {
+            font-weight: 700;
+            color: var(--dbg-text, #1f2328);
+            white-space: nowrap;
+        }
+        .cam-yoff-bar select {
+            height: 26px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            padding: 0 6px;
+            font-size: 12px;
+            background: var(--dbg-input-bg, #fff);
+            color: var(--dbg-text, #1f2328);
+        }
+        .cam-yoff-inputs {
+            display: inline-flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1 1 auto;
+            min-width: 140px;
+        }
+        .cam-yoff-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 6px;
+            background: var(--dbg-surface, #fff);
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            margin: 0;
+        }
+        .cam-yoff-item span {
+            max-width: 110px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .cam-yoff-item input[type="number"] {
+            width: 58px;
+            height: 22px;
+            padding: 0 4px;
+            font-size: 12px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 3px;
+            background: var(--dbg-input-bg, #fff);
+            color: var(--dbg-text, #1f2328);
+        }
+
+        /* 分组与 JSON 编辑区（极简工具栏 + 更多折叠菜单） */
+        .cam-json-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+        }
+        .cam-more-menu {
+            position: relative;
+            margin-left: auto;
+        }
+        .cam-more-menu > summary {
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+        }
+        .cam-more-menu > summary::-webkit-details-marker { display: none; }
+        .cam-more-pop {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 4px);
+            min-width: 132px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 6px;
+            background: var(--dbg-panel, #0d1016);
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.14));
+            border-radius: 6px;
+            z-index: 40;
+        }
+        .cam-more-pop .ds-btn {
+            justify-content: flex-start;
+            border-color: transparent;
+            background: transparent;
+        }
+        .cam-more-pop .ds-btn:hover {
+            background: var(--dbg-hover, rgba(201, 208, 220, 0.06));
+        }
+        .cam-groups-head {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .cam-group-tabs {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1 1 auto;
+        }
+        .cam-group-tabs .ds-btn.on,
+        .cam-mode-btn.on {
+            background: var(--dbg-accent, #4b5563);
+            border-color: var(--dbg-accent, #4b5563);
+            color: var(--dbg-accent-contrast, #f5f5f5);
+        }
+        .cam-tab-cnt {
+            margin-left: 3px;
+            font-size: 12px;
+            opacity: 0.8;
+            font-family: var(--font-mono);
+        }
+        .cam-devtype-ctl {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .cam-cur-devtype {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--dbg-muted, #4b5563);
+            white-space: nowrap;
+        }
+        .cam-devtype-ctl .ds-btn.on {
+            background: var(--dbg-accent, #4b5563);
+            border-color: var(--dbg-accent, #4b5563);
+            color: var(--dbg-accent-contrast, #f5f5f5);
+        }
+        .cam-group-head {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px 14px;
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            border-radius: 0;
+            padding: 4px 0 12px;
+            margin-bottom: 10px;
+        }
+        .cam-group-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--dbg-muted, #96a0b5);
+        }
+        .cam-group-field input[type="text"],
+        .cam-group-field select {
+            height: 34px;
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            border-radius: 5px;
+            background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+            color: var(--dbg-text, #c9d0dc);
+            font-size: var(--fs-sm, 13px);
+            padding: 0 8px;
+        }
+        .cam-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--dbg-muted, #4b5563);
+            margin: 0;
+            white-space: nowrap;
+        }
+        .cam-check input {
+            accent-color: var(--dbg-accent, #4b5563);
+        }
+        .cam-split-fold {
+            margin-bottom: 8px;
+            padding: 6px 0;
+            border: none;
+            border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+            border-radius: 0;
+            background: transparent;
+            font-size: 12px;
+        }
+        .cam-split-fold summary {
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--dbg-muted, #96a0b5);
+        }
+        .cam-table input[type="text"],
+        .cam-table input[type="number"],
+        .cam-table select {
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            border-radius: 4px;
+            background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+            color: var(--dbg-text, #c9d0dc);
+            font-size: 12px;
+            height: 32px;
+            padding: 0 6px;
+            box-sizing: border-box;
+        }
+        .cam-table th,
+        .cam-table td {
+            padding: 4px 5px;
+        }
+        .cam-table input[type="number"] { width: 54px; }
+        .cam-table input[data-user] { width: 112px; }
+        .cam-table input[data-config] { width: 108px; }
+        .cam-row-btn {
+            min-height: 24px !important;
+            padding: 2px 6px !important;
+            font-size: 12px !important;
+        }
+        .cam-empty-box {
+            padding: 18px;
+            border: 1px dashed var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            background: var(--dbg-panel, #f4f5f7);
+            color: var(--dbg-muted, #4b5563);
+            font-size: 12px;
+            text-align: center;
+        }
+        .cam-json-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 240px;
+        }
+        .cam-json-ta {
+            width: 100%;
+            min-height: 260px;
+            box-sizing: border-box;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.45;
+            padding: 8px 10px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 6px;
+            background: var(--dbg-panel, #f4f5f7);
+            color: var(--dbg-text, #1f2328);
+            resize: vertical;
+        }
+
+        /* 图像预览 */
+        .cam-preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .cam-preview-grid.cols-1 {
+            grid-template-columns: 1fr;
+        }
+        .cam-preview-grid.cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        @media (max-width: 1280px) {
+            .cam-preview-grid.cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 900px) {
+            .cam-preview-grid,
+            .cam-preview-grid.cols-3 { grid-template-columns: 1fr; }
+        }
+        .cam-preview-box {
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 0;
+        }
+        .cam-preview-box[hidden] { display: none !important; }
+        .cam-preview-box h3 {
+            margin: 0 0 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--dbg-muted, #96a0b5);
+        }
+        .cam-preview-box .ds-preview-dark {
+            min-height: 220px;
+            padding: 8px;
+        }
+        .cam-preview-box .ds-preview-dark img {
+            cursor: zoom-in;
+        }
+        .cam-placeholder {
+            color: #d5d8dc;
+            font-size: 12px;
+        }
+
+        /* 标定 */
+        .cam-calib-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 8px 12px;
+            margin-bottom: 8px;
+        }
+        .cam-calib-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12px;
+            color: var(--dbg-muted, #4b5563);
+        }
+        .cam-calib-field input {
+            height: 34px;
+            border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+            border-radius: 5px;
+            padding: 0 9px;
+            font-size: var(--fs-sm, 13px);
+            background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+            color: var(--dbg-text, #c9d0dc);
+        }
+        .cam-calib-field input[readonly] {
+            background: var(--dbg-panel-alt, #eef0f3);
+        }
+
+        /* 调试步骤 */
+        .cam-steps {
+            margin: 6px 0 0;
+            padding-left: 20px;
+            font-size: var(--fs-sm, 13px);
+            line-height: 1.75;
+            color: var(--dbg-text, #1f2328);
+        }
+        .cam-steps li {
+            margin-bottom: 2px;
+        }
+
+        .cam-fullscreen {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.88);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            cursor: zoom-out;
+        }
+        .cam-fullscreen.active { display: flex; }
+        .cam-fullscreen img {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell cam-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title" id="profileTitle">相机调试</h1>
+                        <select id="standaloneProfileSelect" class="cam-standalone-sel" hidden aria-label="选择相机类型"></select>
+                        <span class="ds-conn-state" id="dsConnState">加载中</span>
+                    </div>
+                    <div class="ds-tree" id="camTree" role="tree">
+                        <div class="ds-tree-empty">正在加载相机列表…</div>
+                    </div>
+                    <div class="cam-exp-row">
+                        <span>曝光</span>
+                        <input type="range" id="exposureRange" min="10" max="20000" step="10" value="1000">
+                        <input type="number" id="exposureInput" min="1" step="1" placeholder="us" title="ExposureTime (us)">
+                        <button type="button" class="ds-btn compact" id="btnSetExposure">下发</button>
+                        <span class="cam-ro-tag" id="exposureReadonlyTag" hidden>只读</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" id="btnOpenCameras">打开全部</button>
+                        <button type="button" class="ds-btn danger compact" id="btnCloseCameras">关闭全部</button>
+                        <button type="button" class="ds-btn compact" id="btnRefreshCameras">刷新</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>内部参数</span>
+                        <div class="ds-actions" style="gap:4px;">
+                            <button type="button" class="ds-btn compact" id="btnReloadGroup">重读</button>
+                            <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                        </div>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups" id="typeGroups"></nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody id="kvBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <!-- 单行精简预览栏 -->
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" id="btnPreviewCache">获取缓存图</button>
+                    <button type="button" class="ds-btn ok compact" id="btnPreviewRealtime">实时最新图</button>
+                    <button type="button" class="ds-btn compact" id="btnPreviewImgtemp">落盘图</button>
+                    <label class="ds-field"><input type="checkbox" id="autoRealtime"> <span>1s 自动</span></label>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="preview">图像预览</button>
+                        <button type="button" data-ds-tab="groups" id="tabGroupsBtn">分组与拼接配置</button>
+                        <button type="button" data-ds-tab="calib">X 分辨率标定</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <!-- 分组与 JSON 配置（高频留主行，低频收纳进「更多」） -->
+                    <div class="ds-panel" data-ds-panel="groups" hidden>
+                        <div class="cam-json-toolbar" id="jsonToolbar">
+                            <span class="cam-file-tag" id="jsonTargetFile">configs/ikapcamera2.json</span>
+                            <button type="button" class="ds-btn compact" id="btnJsonLoad">加载</button>
+                            <button type="button" class="ds-btn primary compact" id="btnJsonSave">保存 JSON</button>
+                            <span class="cam-toolbar-sep"></span>
+                            <button type="button" class="ds-btn compact cam-mode-btn on" id="btnJsonModeTable">表格</button>
+                            <button type="button" class="ds-btn compact cam-mode-btn" id="btnJsonModeRaw">源码</button>
+                            <details class="cam-more-menu">
+                                <summary class="ds-btn compact">更多 ▾</summary>
+                                <div class="cam-more-pop">
+                                    <button type="button" class="ds-btn compact" id="btnJsonDefault">查询默认</button>
+                                    <button type="button" class="ds-btn compact" id="btnJsonRefresh">刷新设置</button>
+                                    <button type="button" class="ds-btn compact" id="btnDownloadJson">导出 JSON</button>
+                                    <label class="ds-btn compact" style="margin:0;">
+                                        导入 JSON
+                                        <input id="fileImportJson" type="file" accept=".json,application/json" hidden>
+                                    </label>
+                                </div>
+                            </details>
+                        </div>
+
+                        <div class="cam-groups-head">
+                            <div class="cam-group-tabs" id="groupTabs"></div>
+                            <button type="button" class="ds-btn compact" id="btnAddDoublesideGroups" hidden>建双面 0/1 组</button>
+                            <button type="button" class="ds-btn compact" id="btnAddGroup">+ 添加组</button>
+                            <button type="button" class="ds-btn danger compact" id="btnDelGroup">删组</button>
+                        </div>
+
+                        <div id="jsonTableWrap">
+                            <div id="groupEditor"></div>
+                            <p class="ds-hint" style="margin:6px 0 0;" id="groupHintText">
+                                改动 <code class="ds-code">user_name</code> 需重启；翻转/裁剪/yoffset 保存后自动通知全部相机重读。
+                            </p>
+                        </div>
+
+                        <div id="jsonRawWrap" class="cam-json-wrap" hidden>
+                            <div class="ds-actions">
+                                <button type="button" class="ds-btn compact" id="btnFormToJson">表单生成 JSON</button>
+                                <button type="button" class="ds-btn primary compact" id="btnJsonToForm">JSON 应用到表单</button>
+                            </div>
+                            <textarea class="cam-json-ta" id="jsonText" spellcheck="false"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 图像预览（默认首 Tab，打开即可取图看图） -->
+                    <div class="ds-panel" data-ds-panel="preview">
+                        <div class="cam-yoff-bar" id="yoffsetBar" hidden>
+                            <span class="cam-yoff-title">Y 偏移行对齐</span>
+                            <select id="yoffGroupSelect" title="切换相机组"></select>
+                            <select id="yoffStitchSelect" title="CameraStitchUseTransform">
+                                <option value="0">0 — 直接绘制</option>
+                                <option value="1">1 — 按 yoffset 变换绘制</option>
+                            </select>
+                            <div class="cam-yoff-inputs" id="yoffInputs"></div>
+                            <button type="button" class="ds-btn ok compact" id="btnApplyYoffset">应用 yoffset 并预览</button>
+                        </div>
+
+                        <div class="cam-preview-grid" id="previewGrid">
+                            <div class="cam-preview-box" id="previewBeforeBox" hidden>
+                                <h3>调整前（上次预览）</h3>
+                                <div class="ds-preview-dark" id="previewBefore">
+                                    <div class="cam-placeholder">获取缓存图后，此处保留上一帧用于对比</div>
+                                </div>
+                            </div>
+                            <div class="cam-preview-box" id="previewCacheBox">
+                                <h3 id="previewCacheTitle">设备缓存图</h3>
+                                <div class="ds-preview-dark" id="previewCache">
+                                    <div class="cam-placeholder">点击上方「获取缓存图」</div>
+                                </div>
+                            </div>
+                            <div class="cam-preview-box">
+                                <h3>实时最新图 / 落盘图</h3>
+                                <div class="ds-preview-dark" id="previewRealtime">
+                                    <div class="cam-placeholder">点击上方「实时最新图」或「落盘图」</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- X 分辨率标定 -->
+                    <div class="ds-panel" data-ds-panel="calib" hidden>
+                        <div class="ds-subpanel">
+                            <h3>标定计算 <code class="ds-code">GET /api/v0/debug/calib/xresolution/docalib</code></h3>
+                            <p class="ds-hint" style="margin:0 0 8px;">
+                                填了像素宽就是实际幅宽(mm) ÷ 像素宽（保留 6 位小数）。幅宽留空用 PLC <code class="ds-code">FabricWidth × 10</code>；像素宽留空对最后一张缓存图卷积估边。
+                            </p>
+                            <div class="cam-calib-grid">
+                                <label class="cam-calib-field">
+                                    <span>实际幅宽 (mm) <code class="ds-code">clothwidth</code></span>
+                                    <input id="xr-clothwidth" type="number" min="1" step="0.1" placeholder="留空则用 PLC 幅宽">
+                                </label>
+                                <label class="cam-calib-field">
+                                    <span>布边像素宽（可选） <code class="ds-code">pixelwidth</code></span>
+                                    <input id="xr-pixelwidth" type="number" min="1" step="1" placeholder="留空则从缓存图检测">
+                                </label>
+                                <label class="cam-calib-field">
+                                    <span>计算预览 X 分辨率 <code class="ds-code">CameraPrecisionX</code></span>
+                                    <input id="xr-calc-preview" type="text" readonly>
+                                </label>
+                            </div>
+                            <div class="ds-actions">
+                                <button type="button" class="ds-btn compact" id="btnXrPreview">计算预览</button>
+                                <button type="button" class="ds-btn primary compact" id="btnXrRun">执行 X 分辨率标定</button>
+                                <button type="button" class="ds-btn compact" id="btnXrUseCacheHint">先取缓存图</button>
+                            </div>
+                            <div class="ds-msg" id="xr-calib-action-msg"></div>
+                        </div>
+
+                        <div class="ds-subpanel">
+                            <h3>标定参数读写</h3>
+                            <div class="cam-calib-grid">
+                                <label class="cam-calib-field">
+                                    <span>X 方向分辨率（mm/px） <code class="ds-code">CameraPrecisionX</code></span>
+                                    <input id="xr-CameraPrecisionX" type="number" min="0.0001" step="0.000001">
+                                </label>
+                                <label class="cam-calib-field">
+                                    <span>Y 方向分辨率（mm/px） <code class="ds-code">CameraPrecisionY</code></span>
+                                    <input id="xr-CameraPrecisionY" type="number" min="0.0001" step="0.000001">
+                                </label>
+                            </div>
+                            <div class="ds-actions">
+                                <button type="button" class="ds-btn compact" id="btnXrSyncY">同步到 Y 分辨率</button>
+                                <button type="button" class="ds-btn ok compact" id="btnXrSave">保存分辨率参数</button>
+                                <button type="button" class="ds-btn compact" id="btnXrReload">重新加载</button>
+                            </div>
+                            <div class="ds-msg" id="xr-calib-params-msg"></div>
+                        </div>
+                    </div>
+
+                    <!-- 调试说明（仅当前相机类型） -->
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3 id="activeProfileTitle">当前相机类型</h3>
+                                <p class="ds-hint" id="activeProfileSummary">—</p>
+                                <div class="ds-actions" id="activeProfileLinks" style="margin-top:8px;"></div>
+                            </div>
+
+                            <div class="ds-notes-sec">
+                                <h3>现场调试步骤</h3>
+                                <ol class="cam-steps" id="activeProfileSteps"></ol>
+                            </div>
+
+                            <div class="ds-notes-sec" id="enumSection" hidden>
+                                <h3>JSON 字段说明</h3>
+                                <div class="ds-table-wrap" style="margin-top:6px;">
+                                    <table class="ds-table">
+                                        <thead><tr><th>字段</th><th>范围</th><th>说明</th></tr></thead>
+                                        <tbody id="enumBody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta"><span id="dsLastUpdate">—</span></span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <div class="cam-fullscreen" id="fullscreenOverlay">
+        <img id="fullscreenImage" src="" alt="Fullscreen">
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script src="../js/debug-camera-center.js"></script>
+</body>
+</html>

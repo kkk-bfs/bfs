@@ -1,0 +1,3739 @@
+{
+  "registerCount": 220,
+  "registers": [
+    {
+      "index": 1,
+      "address": "0",
+      "name": "encoder",
+      "type": "REGI",
+      "description": "编码器当前累计数 高16位 32位双字",
+      "plcAddress": "(VD0)",
+      "access": "R"
+    },
+    {
+      "index": 2,
+      "address": "1",
+      "name": "REG",
+      "type": "400002",
+      "description": "编码器当前累计数 低16位",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 3,
+      "address": "2",
+      "name": "tensionpos",
+      "type": "REGI",
+      "description": "1、张力器当前实际位置(范围：0-100，百分比表示；\n2、双线检测值； 为张力器时，占用1个寄存器。为双线检测值时，占用2个寄存器。",
+      "plcAddress": "(VW4)",
+      "access": "R"
+    },
+    {
+      "index": 4,
+      "address": "3",
+      "name": "REG",
+      "type": "400004",
+      "description": "",
+      "plcAddress": "(VW6)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "(V6.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "(V6.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "(V6.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "(V6.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "(V6.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "(V6.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "",
+          "plcAddress": "(V6.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "",
+          "plcAddress": "(V6.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "（V7.7）",
+          "plcAddress": "(V7.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "（V7.6）",
+          "plcAddress": "(V7.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "（V7.5）",
+          "plcAddress": "(V7.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "（V7.4）",
+          "plcAddress": "(V7.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "收卷纠偏响应超时报警",
+          "plcAddress": "(V7.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "放卷纠偏响应超时报警",
+          "plcAddress": "(V7.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "收卷纠偏到极限",
+          "plcAddress": "(V7.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "放卷纠偏到极限",
+          "plcAddress": "(V7.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "address": "4",
+      "name": "diticket贴标故障",
+      "type": "REG",
+      "description": "贴标故障",
+      "plcAddress": "(VW8)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "气缸未到位",
+          "plcAddress": "(V8.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "吸嘴未取到标",
+          "plcAddress": "(V8.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "吸嘴有异物",
+          "plcAddress": "(V8.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "卷标未到位",
+          "plcAddress": "(V8.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "未选择自动",
+          "plcAddress": "(V8.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "X轴未回原点",
+          "plcAddress": "(V8.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "Z轴未回原点",
+          "plcAddress": "(V8.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "气缸未到位",
+          "plcAddress": "(V8.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "保留",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "保留",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "吸标失败",
+          "plcAddress": "(V9.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "开启手动禁止贴标 将工作模式改为自动模式即可",
+          "plcAddress": "(V9.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "气缸推出超时 检查进气压是否满足工作要求，或是气缸伸出传感器没有正确触发。",
+          "plcAddress": "(V9.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "气缸回缩超时 检查进气压是否满足工作要求，或是气缸回缩传感器没有正确触发。",
+          "plcAddress": "(V9.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "卷标超时 贴标时，观察卷标机是否运转，听到哒哒声但是卷标机不运转则是卡标签纸，检测标签纸整个收卷状态。如果卷标机正常运转，则是光纤传感器没有正确触发，需要重新标定光纤传感器。",
+          "plcAddress": "(V9.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "PLC开机未归零或贴标超时 按下归零按钮清理所有贴标报警状态",
+          "plcAddress": "(V9.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "address": "5",
+      "name": "diroller电机状态",
+      "type": "REG",
+      "description": "电机状态 VW10=VB10+VB11",
+      "plcAddress": "(VW10)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "收卷B轴手动状态",
+          "plcAddress": "(V10.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "收卷A轴手动状态",
+          "plcAddress": "(V10.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "放卷B轴手动状态",
+          "plcAddress": "(V10.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "收卷摆杆角度过低",
+          "plcAddress": "(V10.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "收卷摆杆角度过大",
+          "plcAddress": "(V10.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "验布区张力过大",
+          "plcAddress": "(V10.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "放卷摆杆角度过大",
+          "plcAddress": "(V10.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "吸标失败",
+          "plcAddress": "(V10.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "（V11.7）",
+          "plcAddress": "(V11.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "（V11.6）",
+          "plcAddress": "(V11.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "(V11.5）",
+          "plcAddress": "(V11.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "(V11.4)",
+          "plcAddress": "(V11.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "收卷纠偏响应超时报警",
+          "plcAddress": "(V11.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "放卷纠偏响应超时报警",
+          "plcAddress": "(V11.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "收卷纠偏到极限",
+          "plcAddress": "(V11.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "放卷纠偏到极限",
+          "plcAddress": "(V11.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "address": "6",
+      "name": "machineauto",
+      "type": "REG",
+      "description": "工作状态 0 进入自动工作模式\n1 进入手动工作模式",
+      "plcAddress": "(VW12)",
+      "access": "R"
+    },
+    {
+      "index": 8,
+      "address": "7",
+      "name": "machineready",
+      "type": "REG",
+      "description": "准备完成 1 回原点完成\n2 气缸在伸出位\n3 变频器无故障",
+      "plcAddress": "(VW14)",
+      "access": "R"
+    },
+    {
+      "index": 9,
+      "address": "8",
+      "name": "dimach报警故障输出",
+      "type": "REG",
+      "description": "报警 故障输出 16.7->16.0 17.7->17.0",
+      "plcAddress": "(VW16)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "报警输出-叠布站叠布轴",
+          "plcAddress": "(V16.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "报警输出-放卷站放卷轴",
+          "plcAddress": "(V16.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "报警输出-收卷站分丝轴",
+          "plcAddress": "(V16.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "报警输出-收卷站收卷轴",
+          "plcAddress": "(V16.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "报警输出-进布站分丝轴",
+          "plcAddress": "(V16.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "报警输出-进布站进布轴",
+          "plcAddress": "(V16.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "报警输出-验布站张力轴",
+          "plcAddress": "(V16.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "报警输出-验布站主动轴",
+          "plcAddress": "(V16.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "称重位置物料没有清空",
+          "plcAddress": "(V17.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "报警输出-收卷纠偏伺服",
+          "plcAddress": "(V17.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "报警输出-放卷纠偏伺服",
+          "plcAddress": "(V17.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "变频器故障",
+          "plcAddress": "(V17.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "卷标失败",
+          "plcAddress": "(V17.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "上位机急停输入",
+          "plcAddress": "(V17.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "放卷检测到无布",
+          "plcAddress": "(V17.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "急停输入",
+          "plcAddress": "(V17.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "address": "9",
+      "name": "set_ticketfinsih",
+      "type": "REG",
+      "description": "贴标完成 1",
+      "plcAddress": "(VW18)",
+      "access": "R"
+    },
+    {
+      "index": 11,
+      "address": "A",
+      "name": "machinerunning",
+      "type": "REG",
+      "description": "系统启动/停止状态 ：=1 启动，  =0 停止",
+      "plcAddress": "(VW20)",
+      "access": "R"
+    },
+    {
+      "index": 12,
+      "address": "B",
+      "name": "weight_act",
+      "type": "REGF",
+      "description": "称重传感器重量(实时) 称重传感器重量，单位g 浮点数（实时）",
+      "plcAddress": "(VD22)",
+      "access": "R"
+    },
+    {
+      "index": 13,
+      "address": "C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 14,
+      "address": "D",
+      "name": "weight_last",
+      "type": "REGF",
+      "description": "称重传感器最后称重值 单位g，浮点数，按下称重按钮后变送值",
+      "plcAddress": "(VD26)",
+      "access": "R"
+    },
+    {
+      "index": 15,
+      "address": "E",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 16,
+      "address": "F",
+      "name": "op_testrun",
+      "type": "REG",
+      "description": "保留",
+      "plcAddress": "(VW30)",
+      "access": "W"
+    },
+    {
+      "index": 17,
+      "address": "10",
+      "name": "set_roller1_axis",
+      "type": "REG",
+      "description": "收卷轴（皮革机型使用） 0：A轴 1：B轴",
+      "plcAddress": "(VW32)",
+      "access": "W"
+    },
+    {
+      "index": 18,
+      "address": "11",
+      "name": "set_roller1_type",
+      "type": "REG",
+      "description": "0:皮革 1：基布 无",
+      "plcAddress": "(VW34)",
+      "access": "W"
+    },
+    {
+      "index": 19,
+      "address": "12",
+      "name": "set_rollerm_vf",
+      "type": "REGF",
+      "description": "设定牵引电机速度 32位浮点 范围：0.0-0.5 米/S",
+      "plcAddress": "(VD36)",
+      "access": "W"
+    },
+    {
+      "index": 20,
+      "address": "13",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 21,
+      "address": "14",
+      "name": "set_rollert_vf",
+      "type": "REGF",
+      "description": "设定张力电机速度系数 32位浮点 范围：0.0-2.0",
+      "plcAddress": "(VD40)",
+      "access": "W"
+    },
+    {
+      "index": 22,
+      "address": "15",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 23,
+      "address": "16",
+      "name": "set_rollert_tensionpos",
+      "type": "REG",
+      "description": "设定张力位置",
+      "plcAddress": "(VW44)",
+      "access": "W"
+    },
+    {
+      "index": 24,
+      "address": "17",
+      "name": "set_roller0_vf",
+      "type": "REGF",
+      "description": "设定放卷电机速度系数 32位浮点 范围：0.0-2.0",
+      "plcAddress": "(VD46)",
+      "access": "W"
+    },
+    {
+      "index": 25,
+      "address": "18",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 26,
+      "address": "19",
+      "name": "cur_ticket_x",
+      "type": "REGF",
+      "description": "贴标参数：X轴当前位置 X轴当前位置 浮点数",
+      "plcAddress": "(VD50)",
+      "access": "W"
+    },
+    {
+      "index": 27,
+      "address": "1A",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 28,
+      "address": "1B",
+      "name": "cur_ticket_z",
+      "type": "REGF",
+      "description": "贴标参数：Y轴当前位置 主轴当前位置 浮点数",
+      "plcAddress": "(VD58)",
+      "access": "W"
+    },
+    {
+      "index": 29,
+      "address": "1C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 30,
+      "address": "1D",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 31,
+      "address": "1E",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 32,
+      "address": "1F",
+      "name": "op_emg",
+      "type": "REG",
+      "description": "急停输入",
+      "plcAddress": "(VW62)",
+      "access": "W"
+    },
+    {
+      "index": 33,
+      "address": "20",
+      "name": "op_reset",
+      "type": "REG",
+      "description": "复位输入",
+      "plcAddress": "(VW64)",
+      "access": "W"
+    },
+    {
+      "index": 34,
+      "address": "21",
+      "name": "op_enc_reset",
+      "type": "REG",
+      "description": "给编码器累计器清零",
+      "plcAddress": "(VW66)",
+      "access": "W"
+    },
+    {
+      "index": 35,
+      "address": "22",
+      "name": "op_start",
+      "type": "REG",
+      "description": "系统启动/停止",
+      "plcAddress": "(VW68)",
+      "access": "W"
+    },
+    {
+      "index": 36,
+      "address": "23",
+      "name": "set_ticket_ready",
+      "type": "REG",
+      "description": "通知贴标 1=贴标 2=X移动",
+      "plcAddress": "(VW70)",
+      "access": "W"
+    },
+    {
+      "index": 37,
+      "address": "24",
+      "name": "set_ticket_tx",
+      "type": "REGF",
+      "description": "贴标X 坐标值",
+      "plcAddress": "(VD72)",
+      "access": "W"
+    },
+    {
+      "index": 38,
+      "address": "25",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 39,
+      "address": "26",
+      "name": "set_ticket_ty",
+      "type": "REGF",
+      "description": "贴标Y 坐标值 区域停机贴标停机Y坐标",
+      "plcAddress": "(VD76)",
+      "access": "W"
+    },
+    {
+      "index": 40,
+      "address": "27",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 41,
+      "address": "28",
+      "name": "op_buzzer",
+      "type": "REG",
+      "description": "PC 开关蜂鸣器",
+      "plcAddress": "(VW80)",
+      "access": "W"
+    },
+    {
+      "index": 42,
+      "address": "29",
+      "name": "set_roller_mode",
+      "type": "REG",
+      "description": "进卷/退卷模式",
+      "plcAddress": "(VW82)",
+      "access": "W"
+    },
+    {
+      "index": 43,
+      "address": "2A",
+      "name": "set_roller0_axis",
+      "type": "REG",
+      "description": "放卷轴控制 围巾:围巾缝隙检测状态",
+      "plcAddress": "(VW84)",
+      "access": "W"
+    },
+    {
+      "index": 44,
+      "address": "2B",
+      "name": "set_ticket_start",
+      "type": "REG",
+      "description": "发现缺陷，准备贴标 机器停机",
+      "plcAddress": "(VW86)",
+      "access": "W"
+    },
+    {
+      "index": 45,
+      "address": "2C",
+      "name": "op_manual",
+      "type": "REG",
+      "description": "手动/自动 1：手动 0：自动",
+      "plcAddress": "(VW88)",
+      "access": "W"
+    },
+    {
+      "index": 46,
+      "address": "2D",
+      "name": "do手动功能状态",
+      "type": "REG",
+      "description": "手动功能状态 用于上位机手动操作",
+      "plcAddress": "(VW90)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "整体正转=0反转 华夏皮革",
+          "plcAddress": "(V90.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "开卷反转",
+          "plcAddress": "(V90.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "开卷正转",
+          "plcAddress": "(V90.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "摆布或收卷反转",
+          "plcAddress": "(V90.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "摆布或收卷正转",
+          "plcAddress": "(V90.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "0/1 卷标电机停止/启动",
+          "plcAddress": "(V90.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "0/1 真空阀关/开 )",
+          "plcAddress": "(V90.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "0/1 气缸伸出/后退 )",
+          "plcAddress": "(V90.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "0/1 直流分边电机停止",
+          "plcAddress": "(V91.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "0/1 直流分边电机启动",
+          "plcAddress": "(V91.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "0/1 放卷电机反转后退 停止/启动",
+          "plcAddress": "(V91.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "0/1 放卷电机正转前进 停止/启动",
+          "plcAddress": "(V91.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "0/1 张力电机反转后退 停止/启动",
+          "plcAddress": "(V91.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "0/1 张力电机正转前进 停止/启动",
+          "plcAddress": "(V91.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "0/1 主 电机反转后退 停止/启动",
+          "plcAddress": "(V91.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "0/1 主 电机正转前进 停止/启动",
+          "plcAddress": "(V91.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 47,
+      "address": "2E",
+      "name": "do手动功能状态",
+      "type": "REG",
+      "description": "手动功能状态（贴标机） 用于上位机手动操作",
+      "plcAddress": "(VW92)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "(V92.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "(V92.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "(V92.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "(V92.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "(V92.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "(V92.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": ")",
+          "plcAddress": "(V92.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": ")",
+          "plcAddress": "(V92.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "/0 按下Z轴下移 松开停止",
+          "plcAddress": "(V93.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "/0 按下Z轴上移 松开停止",
+          "plcAddress": "(V93.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "上升沿 Z轴停止",
+          "plcAddress": "(V93.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "上升沿 Z轴回原点",
+          "plcAddress": "(V93.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "/0 按下X轴1#相机运动 松开停止",
+          "plcAddress": "(V93.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "/0 按下X轴2#相机运动 松开停止",
+          "plcAddress": "(V93.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "上升沿 X轴停止",
+          "plcAddress": "(V93.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "上升沿 X轴回原点",
+          "plcAddress": "(V93.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 48,
+      "address": "2F",
+      "name": "do蜂鸣器等控制",
+      "type": "REG",
+      "description": "灯/蜂鸣器等控制",
+      "plcAddress": "(VW94)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "(V94.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "(V94.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "(V94.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "(V94.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "(V94.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "(V94.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": ")",
+          "plcAddress": "(V94.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": ")",
+          "plcAddress": "(V94.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "贴标机归零",
+          "plcAddress": "(V95.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "全部归零",
+          "plcAddress": "(V95.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "蜂鸣器",
+          "plcAddress": "(V95.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "黄",
+          "plcAddress": "(V95.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "红",
+          "plcAddress": "(V95.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "绿",
+          "plcAddress": "(V95.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 49,
+      "address": "30",
+      "name": "motionfeedback",
+      "type": "REG",
+      "description": "运动反馈 正反转模式，=1反转模式，=0正转模式",
+      "plcAddress": "(VW96)",
+      "access": "W"
+    },
+    {
+      "index": 50,
+      "address": "31",
+      "name": "set_mtype_protect",
+      "type": "REG",
+      "description": "皮革机型：保护膜",
+      "plcAddress": "(VW98)",
+      "access": "W"
+    },
+    {
+      "index": 51,
+      "address": "32",
+      "name": "set_rollert_vd",
+      "type": "REGF",
+      "description": "叠布电机速度系数",
+      "plcAddress": "(VD100)",
+      "access": "W"
+    },
+    {
+      "index": 52,
+      "address": "33",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 53,
+      "address": "34",
+      "name": "set_roller1_vd",
+      "type": "REGF",
+      "description": "收卷差速度，单位m/s",
+      "plcAddress": "(VD104)",
+      "access": "W"
+    },
+    {
+      "index": 54,
+      "address": "35",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 55,
+      "address": "36",
+      "name": "set_ticket_tz",
+      "type": "REGF",
+      "description": "贴标下降高度,单位mm",
+      "plcAddress": "(VD108)",
+      "access": "W"
+    },
+    {
+      "index": 56,
+      "address": "37",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 57,
+      "address": "38",
+      "name": "rollerm_speed",
+      "type": "REGF",
+      "description": "主速度m/s",
+      "plcAddress": "(VD112)",
+      "access": "R"
+    },
+    {
+      "index": 58,
+      "address": "39",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 59,
+      "address": "3A",
+      "name": "en屏蔽设置",
+      "type": "REG",
+      "description": "屏蔽设置",
+      "plcAddress": "(VW116)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "屏蔽归零完成",
+          "plcAddress": "(V117.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "屏蔽放卷或上布架无布检测",
+          "plcAddress": "(V117.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "屏蔽无布检测 2空跑测试",
+          "plcAddress": "(V117.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "屏蔽机械启动按钮",
+          "plcAddress": "(V117.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 60,
+      "address": "3B",
+      "name": "REG",
+      "type": "400060",
+      "description": "保留",
+      "plcAddress": "(VW118)",
+      "access": "W"
+    },
+    {
+      "index": 61,
+      "address": "3C",
+      "name": "SetFabricTensionSetValue",
+      "type": "REGF",
+      "description": "恒张力验布PID给定值 ,单位N 张力轴PID",
+      "plcAddress": "(VD120)",
+      "access": "W"
+    },
+    {
+      "index": 62,
+      "address": "3D",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 63,
+      "address": "3E",
+      "name": "rollert_pid_act",
+      "type": "REGF",
+      "description": "恒张力验布PID反馈值 ,单位N",
+      "plcAddress": "(VD124)",
+      "access": "R"
+    },
+    {
+      "index": 64,
+      "address": "3F",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 65,
+      "address": "40",
+      "name": "SetRollTensionSetValue",
+      "type": "REGF",
+      "description": "恒张力收卷PID给定值 ,单位N 收卷PID相关",
+      "plcAddress": "(VD128)",
+      "access": "W"
+    },
+    {
+      "index": 66,
+      "address": "41",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 67,
+      "address": "42",
+      "name": "roller1_pid_act",
+      "type": "REGF",
+      "description": "恒张力收卷PID反馈值 ,单位N",
+      "plcAddress": "(VD132)",
+      "access": "R"
+    },
+    {
+      "index": 68,
+      "address": "43",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 69,
+      "address": "44",
+      "name": "skip_label",
+      "type": "REG",
+      "description": "跳过/贴标状态 只读。bit0跳过 bit1贴标",
+      "plcAddress": "(VW136)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "01",
+          "description": "贴标",
+          "plcAddress": "(V137.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "跳过",
+          "plcAddress": "(V137.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 70,
+      "address": "45",
+      "name": "set_dust_fan_freq",
+      "type": "REG",
+      "description": "除尘风机频率设置",
+      "plcAddress": "(vw138)",
+      "access": "W"
+    },
+    {
+      "index": 71,
+      "address": "46",
+      "name": "rollerm_width",
+      "type": "REGF",
+      "description": "幅宽 幅宽测量值",
+      "plcAddress": "(VD140)",
+      "access": "W"
+    },
+    {
+      "index": 72,
+      "address": "47",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 73,
+      "address": "48",
+      "name": "set_encoder_pulsewidth",
+      "type": "REGF",
+      "description": "编码器脉冲长度 默认0.05",
+      "plcAddress": "(VD144)",
+      "access": "W"
+    },
+    {
+      "index": 74,
+      "address": "49",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 75,
+      "address": "4A",
+      "name": "area_light_switch",
+      "type": "REG",
+      "description": "面阵光源开关控制（0=关，1=开）",
+      "plcAddress": "(VW148)",
+      "access": "W"
+    },
+    {
+      "index": 76,
+      "address": "4B",
+      "name": "di1PLCI显示",
+      "type": "REG",
+      "description": "1PLCI显示",
+      "plcAddress": "(VW150)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "编码器A相",
+          "plcAddress": "I0.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "编码器B相",
+          "plcAddress": "I0.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "X轴正限位",
+          "plcAddress": "I0.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "X轴负限位",
+          "plcAddress": "I0.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "X轴原点",
+          "plcAddress": "I0.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "放卷纠偏传感器1-1",
+          "plcAddress": "I0.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "放卷纠偏传感器1-2",
+          "plcAddress": "I0.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "I0.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "",
+          "plcAddress": "I1.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "称重按钮",
+          "plcAddress": "I1.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "I1.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "紧急停止",
+          "plcAddress": "I1.3",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "启动",
+          "plcAddress": "I1.4",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "停止",
+          "plcAddress": "I1.5",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "归零",
+          "plcAddress": "I1.6",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "放卷处无布检测",
+          "plcAddress": "I1.7",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 77,
+      "address": "4C",
+      "name": "di",
+      "type": "REG",
+      "description": "1PLCI显示",
+      "plcAddress": "(VW152)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "放卷处下限检测",
+          "plcAddress": "I2.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "",
+          "plcAddress": "I2.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "",
+          "plcAddress": "I2.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "",
+          "plcAddress": "I2.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "正反转设定旋钮",
+          "plcAddress": "I2.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "",
+          "plcAddress": "I2.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "复位",
+          "plcAddress": "I2.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "I2.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "验布站主动辊变频器报警",
+          "plcAddress": "I3.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "验布站张力辊变频器报警",
+          "plcAddress": "I3.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "进布站进布辊变频器报警",
+          "plcAddress": "I3.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "进布站分丝辊变频器报警",
+          "plcAddress": "I3.3",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "收卷站收卷辊变频器报警",
+          "plcAddress": "I3.4",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "收卷站分丝辊变频器报警",
+          "plcAddress": "I3.5",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "I3.6",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "I3.7",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 78,
+      "address": "4D",
+      "name": "di1PLCI显示",
+      "type": "REG",
+      "description": "1PLCI显示",
+      "plcAddress": "(VW154)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "放卷纠偏伺服报警",
+          "plcAddress": "I4.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "收卷纠偏伺服报警",
+          "plcAddress": "I4.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "主轴伺服报警",
+          "plcAddress": "I4.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "张力伺服报警",
+          "plcAddress": "I4.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "真空检测",
+          "plcAddress": "I2.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "",
+          "plcAddress": "I2.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "I2.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "I2.3",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 79,
+      "address": "4E",
+      "name": "di",
+      "type": "REG",
+      "description": "2PLCI显示",
+      "plcAddress": "(VW156)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "贴标X轴正限位",
+          "plcAddress": "I0.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "贴标X轴负限位",
+          "plcAddress": "I0.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "贴标X轴原点",
+          "plcAddress": "I0.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "收卷纠偏正极限",
+          "plcAddress": "I0.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "收卷纠偏负极限",
+          "plcAddress": "I0.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "收卷纠偏原点",
+          "plcAddress": "I0.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "贴标Z轴正限位",
+          "plcAddress": "I0.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "贴标Z轴负限位",
+          "plcAddress": "I0.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "贴标Z轴原点",
+          "plcAddress": "I1.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "收卷纠偏传感器1-1",
+          "plcAddress": "I1.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "收卷纠偏传感器1-2",
+          "plcAddress": "I1.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "对中启停",
+          "plcAddress": "I1.3",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "伺服归零",
+          "plcAddress": "I1.4",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "卷标到位传感器",
+          "plcAddress": "I1.5",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "伸出气缸前限位",
+          "plcAddress": "I1.6",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "伸出气缸后限位",
+          "plcAddress": "I1.7",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 80,
+      "address": "4F",
+      "name": "di",
+      "type": "REG",
+      "description": "1PLCQ显示",
+      "plcAddress": "(VW158)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "放卷纠偏脉冲",
+          "plcAddress": "Q0.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "张力伺服脉冲",
+          "plcAddress": "Q0.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "放卷纠偏方向",
+          "plcAddress": "Q0.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "主轴伺服脉冲",
+          "plcAddress": "Q0.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "",
+          "plcAddress": "Q0.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "",
+          "plcAddress": "Q0.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "",
+          "plcAddress": "Q0.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "张力伺服方向",
+          "plcAddress": "Q0.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "主轴伺服方向",
+          "plcAddress": "Q1.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "三色灯-绿",
+          "plcAddress": "Q1.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "三色灯-黄",
+          "plcAddress": "Q1.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "三色灯-红",
+          "plcAddress": "Q1.3",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "三色灯-蜂鸣",
+          "plcAddress": "Q1.4",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "Q1.5",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "Q1.6",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "Q1.7",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 81,
+      "address": "50",
+      "name": "di",
+      "type": "REG",
+      "description": "1PLCQ显示",
+      "plcAddress": "(VW160)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "",
+          "plcAddress": "Q2.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "相机电源",
+          "plcAddress": "Q2.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "正反转互锁",
+          "plcAddress": "Q2.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "复位输出",
+          "plcAddress": "Q2.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "纠偏器自动",
+          "plcAddress": "Q2.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "纠偏器回中",
+          "plcAddress": "Q2.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "变频正转",
+          "plcAddress": "Q2.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "变频反转",
+          "plcAddress": "Q2.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 82,
+      "address": "51",
+      "name": "di2PLCQ显示",
+      "type": "REG",
+      "description": "2PLCQ显示",
+      "plcAddress": "(VW162)",
+      "access": "R",
+      "bits": [
+        {
+          "bit": "00",
+          "description": "贴标X轴脉冲",
+          "plcAddress": "Q0.0",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "收卷纠偏脉冲",
+          "plcAddress": "Q0.1",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "贴标X轴方向",
+          "plcAddress": "Q0.2",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "贴标Z轴脉冲",
+          "plcAddress": "Q0.3",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "贴标X轴使能",
+          "plcAddress": "Q0.4",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "",
+          "plcAddress": "Q0.5",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "贴标Z轴使能",
+          "plcAddress": "Q0.6",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "收卷纠偏方向",
+          "plcAddress": "Q0.7",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "贴标Z轴方向",
+          "plcAddress": "Q1.0",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "真空电磁阀",
+          "plcAddress": "Q1.1",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "气缸电磁阀",
+          "plcAddress": "Q1.2",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "卷标电机轴使能",
+          "plcAddress": "Q1.3",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 83,
+      "address": "52",
+      "name": "EncoderValueSet",
+      "type": "REGI",
+      "description": "设置编码器的值",
+      "plcAddress": "(VD164)",
+      "access": "W"
+    },
+    {
+      "index": 84,
+      "address": "53",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 85,
+      "address": "54",
+      "name": "保留",
+      "type": "REG",
+      "description": "保留",
+      "plcAddress": "(VW168)",
+      "access": "W"
+    },
+    {
+      "index": 86,
+      "address": "55",
+      "name": "设定张力电机反转速度系数",
+      "type": "REGF",
+      "description": "设定张力电机反转速度系数 32位浮点 范围：0.0-2.0",
+      "plcAddress": "(VD170)",
+      "access": "W"
+    },
+    {
+      "index": 87,
+      "address": "56",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 88,
+      "address": "57",
+      "name": "细张力调节范围-",
+      "type": "REGI",
+      "description": "细张力调节范围- 放卷电机反转速度系数",
+      "plcAddress": "(VD174)",
+      "access": "W"
+    },
+    {
+      "index": 89,
+      "address": "58",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 90,
+      "address": "59",
+      "name": "反转张力补偿",
+      "type": "REGI",
+      "description": "反转张力补偿 反转时，张力轴速度补偿时使用",
+      "plcAddress": "(VD178)",
+      "access": "W"
+    },
+    {
+      "index": 91,
+      "address": "5A",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 92,
+      "address": "5B",
+      "name": "收卷差速度，单位m/s",
+      "type": "REGI",
+      "description": "收卷差速度，单位m/s 反转时收卷差速度设定",
+      "plcAddress": "(VD182)",
+      "access": "W"
+    },
+    {
+      "index": 93,
+      "address": "5C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 94,
+      "address": "5D",
+      "name": "放卷摆杆的模拟量转换实际值",
+      "type": "REGI",
+      "description": "放卷摆杆的模拟量转换实际值 放卷PID相关",
+      "plcAddress": "(VD186)",
+      "access": "W"
+    },
+    {
+      "index": 95,
+      "address": "5E",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 96,
+      "address": "5F",
+      "name": "放卷摆杆的设定值",
+      "type": "REGI",
+      "description": "放卷摆杆的设定值 比例阀压力设定0-0.5MPa",
+      "plcAddress": "(VD190)",
+      "access": "W"
+    },
+    {
+      "index": 97,
+      "address": "60",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 98,
+      "address": "61",
+      "name": "粗张力调节幅度+",
+      "type": "REGI",
+      "description": "粗张力调节幅度+ 门幅左侧未被档数值",
+      "plcAddress": "(VD194)",
+      "access": "W"
+    },
+    {
+      "index": 99,
+      "address": "62",
+      "name": "REG",
+      "type": "400099",
+      "description": "华夏皮革待完善测试",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 100,
+      "address": "63",
+      "name": "粗张力调节幅度-",
+      "type": "REGI",
+      "description": "粗张力调节幅度- 门幅右侧未被档数值",
+      "plcAddress": "(VD198)",
+      "access": "W"
+    },
+    {
+      "index": 101,
+      "address": "64",
+      "name": "REG",
+      "type": "400101",
+      "description": "华夏皮革待完善测试",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 102,
+      "address": "65",
+      "name": "set_roller2_vf",
+      "type": "REGF",
+      "description": "放卷电机2正转速度系数",
+      "plcAddress": "(VD202)",
+      "access": "W"
+    },
+    {
+      "index": 103,
+      "address": "66",
+      "name": "REG",
+      "type": "400103",
+      "description": "放卷电机2正转速度系数 低16位",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 104,
+      "address": "67",
+      "name": "set_roller2_vr",
+      "type": "REGF",
+      "description": "放卷电机2反转速度系数",
+      "plcAddress": "(VD206)",
+      "access": "W"
+    },
+    {
+      "index": 105,
+      "address": "68",
+      "name": "REG",
+      "type": "400105",
+      "description": "放卷电机2反转速度系数 低16位",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 106,
+      "address": "69",
+      "name": "REG",
+      "type": "REGI",
+      "description": "",
+      "plcAddress": "(VD210)",
+      "access": "W"
+    },
+    {
+      "index": 107,
+      "address": "6A",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 108,
+      "address": "6B",
+      "name": "REG",
+      "type": "400108",
+      "description": "",
+      "plcAddress": "(VD214)",
+      "access": "W"
+    },
+    {
+      "index": 109,
+      "address": "6C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 110,
+      "address": "6D",
+      "name": "dust_cleaner",
+      "type": "REG",
+      "description": "除尘装置 软件打开写1，软件关闭写0（远东）",
+      "plcAddress": "(VW218)",
+      "access": "W"
+    },
+    {
+      "index": 111,
+      "address": "6E",
+      "name": "REG",
+      "type": "REG",
+      "description": "机型功能配置（默认放卷摆杆）",
+      "plcAddress": "(VW220)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "保留",
+          "plcAddress": "(V220.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "保留",
+          "plcAddress": "(V220.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "保留",
+          "plcAddress": "(V220.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "保留",
+          "plcAddress": "(V220.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "保留",
+          "plcAddress": "(V220.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "保留",
+          "plcAddress": "(V220.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": "保留",
+          "plcAddress": "(V220.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": "保留",
+          "plcAddress": "(V220.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "0：普通放卷 1：双电机放卷",
+          "plcAddress": "(V221.7)",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "0：普通叠布 1：带蒸汽叠布",
+          "plcAddress": "(V221.6)",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "0：放卷 1：进布架",
+          "plcAddress": "(V221.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "0：不启用 1：启用 称重是否启用",
+          "plcAddress": "(V221.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "0：无摆杆 1：有摆杆 收卷摆杆是否启用",
+          "plcAddress": "(V221.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "0：不启用 1：启用 收卷纠偏是否启用",
+          "plcAddress": "(V221.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "0：电缸 1：齿轮齿条 收卷纠偏方式",
+          "plcAddress": "(V221.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "0：电缸 1：齿轮齿条 放卷纠偏方式",
+          "plcAddress": "(V221.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 112,
+      "address": "6F",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷摆杆设定下限",
+      "plcAddress": "(VW222)",
+      "access": "W"
+    },
+    {
+      "index": 113,
+      "address": "70",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷摆杆设定上限",
+      "plcAddress": "(VW224)",
+      "access": "W"
+    },
+    {
+      "index": 114,
+      "address": "71",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷摆杆反馈实时值",
+      "plcAddress": "(VW226)",
+      "access": "W"
+    },
+    {
+      "index": 115,
+      "address": "72",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷摆杆设定下限",
+      "plcAddress": "(VW228)",
+      "access": "W"
+    },
+    {
+      "index": 116,
+      "address": "73",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷摆杆设定上限",
+      "plcAddress": "(VW230)",
+      "access": "W"
+    },
+    {
+      "index": 117,
+      "address": "74",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷摆杆反馈实时值",
+      "plcAddress": "(VW232)",
+      "access": "W"
+    },
+    {
+      "index": 118,
+      "address": "75",
+      "name": "weight_cal_min",
+      "type": "400118",
+      "description": "称重标定设定下限",
+      "plcAddress": "(VW234)",
+      "access": "W"
+    },
+    {
+      "index": 119,
+      "address": "76",
+      "name": "weight_cal_max",
+      "type": "400119",
+      "description": "称重标定设定上限",
+      "plcAddress": "(VW236)",
+      "access": "W"
+    },
+    {
+      "index": 120,
+      "address": "77",
+      "name": "weight_meter_fb",
+      "type": "400120",
+      "description": "称重仪表反馈值",
+      "plcAddress": "(VW238)",
+      "access": "R"
+    },
+    {
+      "index": 121,
+      "address": "78",
+      "name": "REG",
+      "type": "REG",
+      "description": "用来设置停机过冲，提前停的值",
+      "plcAddress": "(vd240)",
+      "access": "W"
+    },
+    {
+      "index": 122,
+      "address": "79",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 123,
+      "address": "7A",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "(VW244)",
+      "access": "W"
+    },
+    {
+      "index": 124,
+      "address": "7B",
+      "name": "REG",
+      "type": "REG",
+      "description": "设置多少个脉冲拍一张照",
+      "plcAddress": "(vd246)",
+      "access": "W"
+    },
+    {
+      "index": 125,
+      "address": "7C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 126,
+      "address": "7D",
+      "name": "REG",
+      "type": "REGI",
+      "description": "触发相机拍照的门槛值",
+      "plcAddress": "(VD250)",
+      "access": "W"
+    },
+    {
+      "index": 127,
+      "address": "7E",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 128,
+      "address": "7F",
+      "name": "REG",
+      "type": "400128",
+      "description": "放卷正转加速设置",
+      "plcAddress": "(vw254)",
+      "access": "W"
+    },
+    {
+      "index": 129,
+      "address": "80",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷正转减速设置",
+      "plcAddress": "(vw256)",
+      "access": "W"
+    },
+    {
+      "index": 130,
+      "address": "81",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷反转加速设置",
+      "plcAddress": "(vw258)",
+      "access": "W"
+    },
+    {
+      "index": 131,
+      "address": "82",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷反转减速设置",
+      "plcAddress": "(vw260)",
+      "access": "W"
+    },
+    {
+      "index": 132,
+      "address": "83",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷正转加速设置",
+      "plcAddress": "(vw262)",
+      "access": "W"
+    },
+    {
+      "index": 133,
+      "address": "84",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷正转减速设置",
+      "plcAddress": "(vw264)",
+      "access": "W"
+    },
+    {
+      "index": 134,
+      "address": "85",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷反转加速设置",
+      "plcAddress": "(vw266)",
+      "access": "W"
+    },
+    {
+      "index": 135,
+      "address": "86",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷反转减速设置",
+      "plcAddress": "(vw268)",
+      "access": "W"
+    },
+    {
+      "index": 136,
+      "address": "87",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷启动X1延时设置",
+      "plcAddress": "(vw270)",
+      "access": "W"
+    },
+    {
+      "index": 137,
+      "address": "88",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷启动X2延时设置",
+      "plcAddress": "(vw272)",
+      "access": "W"
+    },
+    {
+      "index": 138,
+      "address": "89",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷停止X1延时设置",
+      "plcAddress": "(vw274)",
+      "access": "W"
+    },
+    {
+      "index": 139,
+      "address": "8A",
+      "name": "REG",
+      "type": "REG",
+      "description": "放卷停止X2延时设置",
+      "plcAddress": "(vw276)",
+      "access": "W"
+    },
+    {
+      "index": 140,
+      "address": "8B",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷启动X1延时设置",
+      "plcAddress": "(vw278)",
+      "access": "W"
+    },
+    {
+      "index": 141,
+      "address": "8C",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷启动X2延时设置",
+      "plcAddress": "(vw280)",
+      "access": "W"
+    },
+    {
+      "index": 142,
+      "address": "8D",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷停止X1延时设置",
+      "plcAddress": "(vw282)",
+      "access": "W"
+    },
+    {
+      "index": 143,
+      "address": "8E",
+      "name": "REG",
+      "type": "REG",
+      "description": "收卷停止X2延时设置",
+      "plcAddress": "(vw284)",
+      "access": "W"
+    },
+    {
+      "index": 144,
+      "address": "8F",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 145,
+      "address": "90",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "(VW288)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "(V288.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "(V288.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "(V288.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "(V288.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "(V288.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "(V288.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": ")",
+          "plcAddress": "(V288.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": ")",
+          "plcAddress": "(V288.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "贴标机归零",
+          "plcAddress": "(V289.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "全部归零",
+          "plcAddress": "(V289.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "蜂鸣器",
+          "plcAddress": "(V289.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "黄",
+          "plcAddress": "(V289.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "红",
+          "plcAddress": "(V289.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "绿",
+          "plcAddress": "(V289.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 146,
+      "address": "91",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "(VW290)",
+      "access": "W",
+      "bits": [
+        {
+          "bit": "15",
+          "description": "",
+          "plcAddress": "(V290.7)",
+          "access": "1"
+        },
+        {
+          "bit": "14",
+          "description": "",
+          "plcAddress": "(V290.6)",
+          "access": "1"
+        },
+        {
+          "bit": "13",
+          "description": "",
+          "plcAddress": "(V290.5)",
+          "access": "1"
+        },
+        {
+          "bit": "12",
+          "description": "",
+          "plcAddress": "(V290.4)",
+          "access": "1"
+        },
+        {
+          "bit": "11",
+          "description": "",
+          "plcAddress": "(V290.3)",
+          "access": "1"
+        },
+        {
+          "bit": "10",
+          "description": "",
+          "plcAddress": "(V290.2)",
+          "access": "1"
+        },
+        {
+          "bit": "09",
+          "description": ")",
+          "plcAddress": "(V290.1)",
+          "access": "1"
+        },
+        {
+          "bit": "08",
+          "description": ")",
+          "plcAddress": "(V290.0)",
+          "access": "1"
+        },
+        {
+          "bit": "07",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "06",
+          "description": "",
+          "plcAddress": "",
+          "access": "1"
+        },
+        {
+          "bit": "05",
+          "description": "",
+          "plcAddress": "(V291.5)",
+          "access": "1"
+        },
+        {
+          "bit": "04",
+          "description": "",
+          "plcAddress": "(V291.4)",
+          "access": "1"
+        },
+        {
+          "bit": "03",
+          "description": "收卷纠偏反转向左动",
+          "plcAddress": "(V291.3)",
+          "access": "1"
+        },
+        {
+          "bit": "02",
+          "description": "收卷纠偏正转向右动",
+          "plcAddress": "(V291.2)",
+          "access": "1"
+        },
+        {
+          "bit": "01",
+          "description": "放卷纠偏反转向左动",
+          "plcAddress": "(V291.1)",
+          "access": "1"
+        },
+        {
+          "bit": "00",
+          "description": "放卷纠偏正转向右动",
+          "plcAddress": "(V291.0)",
+          "access": "1"
+        }
+      ]
+    },
+    {
+      "index": 147,
+      "address": "92",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 148,
+      "address": "93",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 149,
+      "address": "94",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 150,
+      "address": "95",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 151,
+      "address": "96",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 152,
+      "address": "97",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 153,
+      "address": "98",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 154,
+      "address": "99",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 155,
+      "address": "9A",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 156,
+      "address": "9B",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 157,
+      "address": "9C",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 158,
+      "address": "9D",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 159,
+      "address": "9E",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 160,
+      "address": "9F",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 161,
+      "address": "A0",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 162,
+      "address": "A1",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 163,
+      "address": "A2",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 164,
+      "address": "A3",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 165,
+      "address": "A4",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 166,
+      "address": "A5",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 167,
+      "address": "A6",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 168,
+      "address": "A7",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 169,
+      "address": "A8",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 170,
+      "address": "A9",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 171,
+      "address": "AA",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 172,
+      "address": "AB",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 173,
+      "address": "AC",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 174,
+      "address": "AD",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 175,
+      "address": "AE",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 176,
+      "address": "AF",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 177,
+      "address": "B0",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 178,
+      "address": "B1",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 179,
+      "address": "B2",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 180,
+      "address": "B3",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 181,
+      "address": "B4",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 182,
+      "address": "B5",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 183,
+      "address": "B6",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 184,
+      "address": "B7",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 185,
+      "address": "B8",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 186,
+      "address": "B9",
+      "name": "REG",
+      "type": "REGI",
+      "description": "放卷轴正转模式下，PID2控制时，PID结果值",
+      "plcAddress": "(VD370)",
+      "access": "W"
+    },
+    {
+      "index": 187,
+      "address": "BA",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 188,
+      "address": "BB",
+      "name": "REG",
+      "type": "400188",
+      "description": "放卷轴反转模式下，PID5自动控制时，PID结果值",
+      "plcAddress": "(VD374)",
+      "access": "W"
+    },
+    {
+      "index": 189,
+      "address": "BC",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 190,
+      "address": "BD",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 191,
+      "address": "BE",
+      "name": "REG",
+      "type": "REGI",
+      "description": "张力伺服轴正转模式下，PID0控制时，PID结果值",
+      "plcAddress": "(VD380)",
+      "access": "W"
+    },
+    {
+      "index": 192,
+      "address": "BF",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 193,
+      "address": "C0",
+      "name": "REG",
+      "type": "400193",
+      "description": "张力伺服轴反转模式下，PID3自动控制时，PID结果值",
+      "plcAddress": "(VD384)",
+      "access": "W"
+    },
+    {
+      "index": 194,
+      "address": "C1",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 195,
+      "address": "C2",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 196,
+      "address": "C3",
+      "name": "REG",
+      "type": "REGI",
+      "description": "收卷轴正转模式下，PID1控制时，PID结果值",
+      "plcAddress": "(VD390)",
+      "access": "W"
+    },
+    {
+      "index": 197,
+      "address": "C4",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 198,
+      "address": "C5",
+      "name": "REG",
+      "type": "400198",
+      "description": "收卷轴反转模式下，PID4自动控制时，PID结果值",
+      "plcAddress": "(VD394)",
+      "access": "W"
+    },
+    {
+      "index": 199,
+      "address": "C6",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 200,
+      "address": "C7",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 201,
+      "address": "C8",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 202,
+      "address": "C9",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 203,
+      "address": "CA",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 204,
+      "address": "CB",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 205,
+      "address": "CC",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 206,
+      "address": "CD",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 207,
+      "address": "CE",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 208,
+      "address": "CF",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 209,
+      "address": "D0",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 210,
+      "address": "D1",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 211,
+      "address": "D2",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 212,
+      "address": "D3",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 213,
+      "address": "D4",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 214,
+      "address": "D5",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 215,
+      "address": "D6",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 216,
+      "address": "D7",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 217,
+      "address": "D8",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 218,
+      "address": "D9",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 219,
+      "address": "DA",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    },
+    {
+      "index": 220,
+      "address": "DB",
+      "name": "REG",
+      "type": "REG",
+      "description": "",
+      "plcAddress": "",
+      "access": "W"
+    }
+  ]
+}

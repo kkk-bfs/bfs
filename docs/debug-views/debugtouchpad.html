@@ -1,0 +1,2207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>触摸板调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <link href="../css/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .log-content {
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+        }
+        #padCanvas {
+            width: 100%;
+            max-width: 640px;
+            height: 210px;
+            background: var(--dbg-input-bg);
+            border-radius: 4px;
+            border: 1px solid var(--dbg-border-soft);
+            display: block;
+        }
+        #padCanvas.calib-armed {
+            outline: 2px solid var(--dbg-accent);
+            cursor: crosshair;
+        }
+        .flash-new { animation: flashRow 0.6s ease; }
+        @keyframes flashRow { from { background-color: var(--dbg-warn-bg); } to { background-color: transparent; } }
+        .raw-line { font-family: var(--font-mono); word-break: break-all; }
+        #offsetMsg.ok { color: var(--dbg-ok); }
+        #offsetMsg.err { color: var(--dbg-err); }
+        .calib-step {
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 10px 2px;
+            background: transparent;
+            margin-bottom: 10px;
+        }
+        .calib-step.active { border-top-color: var(--dbg-accent); background: var(--dbg-panel); padding: 10px 10px; border-radius: 4px; }
+        .calib-step .step-title { font-weight: 600; margin-bottom: 6px; font-size: 13px; color: var(--dbg-text-strong, var(--dbg-text)); }
+        .step-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: var(--dbg-accent); color: var(--dbg-accent-contrast); font-size: var(--fs-xs, 12px); margin-right: 6px;
+        }
+        #calibWaitBadge.waiting { background: var(--dbg-warn-bg); color: var(--dbg-warn); border: 1px solid var(--dbg-warn-border); }
+        #calibWaitBadge.ok { background: var(--dbg-ok-bg); color: var(--dbg-ok); border: 1px solid var(--dbg-ok-border); }
+        #mosaicWrap {
+            position: relative;
+            width: 100%;
+            height: 360px;
+            background: var(--dbg-input-bg);
+            border-radius: 4px;
+            overflow: hidden;
+            cursor: crosshair;
+            border: 1px solid var(--dbg-border-soft);
+        }
+        #mosaicCanvas { width: 100%; height: 100%; display: block; }
+        #mosaicOverlay {
+            position: absolute; left: 10px; bottom: 8px; right: 10px;
+            pointer-events: none; color: var(--dbg-accent-contrast); font-size: 12px; text-shadow: 0 1px 2px #000;
+        }
+        #mosaicType0.active, #mosaicType1.active {
+            background: var(--dbg-accent); color: var(--dbg-accent-contrast); border-color: var(--dbg-accent);
+        }
+        .nine-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-width: 520px;
+        }
+        .nine-cell {
+            border: 1px solid var(--dbg-border-soft); border-radius: 4px; padding: 6px; min-height: 64px;
+            cursor: pointer; background: var(--dbg-panel); text-align: center;
+        }
+        .nine-cell.active { border-color: var(--dbg-accent); box-shadow: none; }
+        .nine-cell.filled { background: var(--dbg-ok-bg); border-color: var(--dbg-ok-border, var(--dbg-ok)); }
+        .nine-cell .nine-name { font-weight: 600; font-size: 12px; }
+        .nine-cell .nine-meta { font-size: var(--fs-xs, 12px); color: var(--dbg-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .affine-editor { background: transparent; border: 0; border-top: 1px solid var(--dbg-border-soft); border-radius: 0; padding: 10px 2px; }
+        .affine-formula { font-family: var(--font-mono); font-size: 12px; color: var(--dbg-muted); }
+        .affine-table-wrap { overflow-x: auto; }
+        .affine-table { border-collapse: separate; border-spacing: 6px 4px; }
+        .affine-table th { font-size: var(--fs-xs, 12px); color: var(--dbg-muted); text-align: center; white-space: nowrap; }
+        .affine-table th.affine-row-label { text-align: right; font-family: var(--font-mono); color: var(--dbg-text); }
+        .affine-cell { display: flex; flex-direction: column; gap: 2px; min-width: 96px; font-family: var(--font-mono); font-size: var(--fs-xs, 12px); color: var(--dbg-muted); }
+        .affine-cell input { font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; font-weight: 600; min-height: 32px; }
+        .affine-trans input { background: var(--dbg-hover); border-color: var(--dbg-accent); }
+        .single-points-table { font-size: 12px; max-height: 180px; overflow: auto; }
+    </style>
+</head>
+
+<body class="ds-body">
+    <div id="debug-navbar" data-debug-active-page="debugtouchpad" data-debug-own-title="1"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title" data-i18n="pageTitle">触摸板调试</h1>
+                        <span class="ds-conn-state" id="dsConnState">未知</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="TouchPad">触摸板 · 串口</span>
+                        <span class="ds-dev-sub"><span id="currentPort">-</span> · <span id="currentBaud">-</span></span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" onclick="openPort()"><span data-i18n="open">打开</span></button>
+                        <button type="button" class="ds-btn danger compact" onclick="closePort()"><span data-i18n="close">关闭</span></button>
+                        <button type="button" class="ds-btn compact" onclick="reconnectPort()"><span data-i18n="reconnect">重连</span></button>
+                        <button type="button" class="ds-btn compact" onclick="refreshPorts()"><span data-i18n="refresh">刷口</span></button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                    <span hidden><span id="openIndicator"></span><span id="openText"></span><span id="initializedText"></span><span id="lastError"></span></span>
+                </section>
+
+                <section class="ds-props" id="calibStep4">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用</button>
+                            <button type="button" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="calib">标定</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableTouchPad" data-desc="键不存在按 0（缺省关）；仅正好为 1 时创建串口，改成 0 后加疵点接口立即停用，串口需重启才关。">
+                                        <td class="k">启用触摸板</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableTouchPad" data-dd-remark="是否启用触摸板" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="TouchPadPortName" data-desc="串口列表（默认 COM8）。串口已打开时设置不会换端口，需点击上方「重连」。" hidden>
+                                        <td class="k" data-i18n="port">串口</td>
+                                        <td><span class="ds-kvctl"><select id="portSelect"></select><button type="button" class="ds-btn compact" onclick="applyPort()">设</button></span></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="TouchPadPortName" data-desc="手动输入串口名（优先于下拉框），填写后点击「设」或「重连」。" hidden>
+                                        <td class="k" data-i18n="orTypeCom">手动串口</td>
+                                        <td><input type="text" id="portManual" placeholder="COM8"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="TouchPadBaudRate" data-desc="串口波特率（115200 8N1，只收不发），修改后点击「设」生效。" hidden>
+                                        <td class="k" data-i18n="baud">波特率</td>
+                                        <td><span class="ds-kvctl"><input type="number" id="baudInput" value="115200" min="1200" step="100"><button type="button" class="ds-btn compact" onclick="applyBaud()">设</button></span></td>
+                                    </tr>
+                                    <tr data-ds-kv="calib" data-dbkey="TouchPadOriginMode" data-desc="坐标原点：0 左下角（Y 向上增加），1 左上角（Y 向下增加）；九点仿射强制用 1。" hidden>
+                                        <td class="k" data-i18n="originMode">坐标原点</td>
+                                        <td>
+                                            <select id="originMode">
+                                                <option value="0" data-i18n="originBottomLeft">0 左下角原点</option>
+                                                <option value="1" data-i18n="originTopLeft">1 左上角原点</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="calib" data-dbkey="TouchPadOffsetU" data-desc="仅单点平移模式生效：加到触摸板 X 的偏移（mm）；九点仿射矩阵有效时忽略。" hidden>
+                                        <td class="k">U 偏移 mm</td>
+                                        <td><input type="number" step="0.1" id="offsetU" placeholder="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="calib" data-dbkey="TouchPadOffsetV" data-desc="仅单点平移模式生效：加到触摸板 Y 的偏移（mm）；九点仿射矩阵有效时忽略。" hidden>
+                                        <td class="k">V 偏移 mm</td>
+                                        <td><input type="number" step="0.1" id="offsetV" placeholder="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="calib" data-dbkey="TouchPadWidthMm" data-desc="触摸板有效宽度（mm，默认 2000），用于单点映射与画布显示。" hidden>
+                                        <td class="k" data-i18n="padWidth">有效宽度</td>
+                                        <td><input type="number" min="1" step="1" id="padWidthMm" placeholder="2000"></td>
+                                    </tr>
+                                    <tr data-ds-kv="calib" data-dbkey="TouchPadLengthMm" data-desc="触摸板有效长度（mm，默认 500），用于单点映射与画布显示。" hidden>
+                                        <td class="k" data-i18n="padLength">有效长度</td>
+                                        <td><input type="number" min="1" step="1" id="padLengthMm" placeholder="500"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" onclick="refreshFrame()"><span data-i18n="getFrame">读取帧</span></button>
+                    <button type="button" class="ds-btn ok compact" onclick="armCalibCapture()"><span data-i18n="waitPress">等待按压</span></button>
+                    <button type="button" class="ds-btn compact" onclick="mapLastFrameToRoi()"><span data-i18n="mapToRoi">映射到 ROI</span></button>
+                    <button type="button" class="ds-btn compact" onclick="clearFrame()"><span data-i18n="clear">清空帧</span></button>
+                    <button type="button" class="ds-btn compact" onclick="clearHistory()"><span data-i18n="clearHistory">清空历史</span></button>
+                    <label class="ds-field"><input type="checkbox" id="autoMapRoi"> <span data-i18n="autoMap">新帧自动映射</span></label>
+                    <button type="button" class="ds-btn compact" onclick="refreshStatus()"><span data-i18n="refresh">刷新状态</span></button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="frame">实时帧与画布</button>
+                        <button type="button" data-ds-tab="calib">标定与拼图</button>
+                        <button type="button" data-ds-tab="roi">ROI 映射</button>
+                        <button type="button" data-ds-tab="raw">接口报文</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>启用与串口规则</h3>
+                                <ul>
+                                    <li title="IsEnableTouchPad">触摸板默认不启用。只有值为 1 时才创建串口，并上报已启用。从关闭改成启用后，要重启才会创建串口。</li>
+                                    <li title="COM8 / 115200 8N1">默认串口 COM8，115200 8N1，只收不发。串口已经打开时，改串口名不会换口，要点「重连」。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>单点平移和九点仿射</h3>
+                                <ul>
+                                    <li title="TouchPadCalibMode / TouchPadAffineMatrix / OffsetU / OffsetV"><strong>九点仿射</strong>：标定模式为 1，且仿射矩阵有效时，用矩阵算斜面坐标，再加上停机位置。这时不用平移偏移，原点固定为左上。</li>
+                                    <li title="TouchPadOffsetU / TouchPadOffsetV / TouchPadOriginMode"><strong>单点平移</strong>：其他情况用平移偏移、原点模式和触摸板有效宽高换算。A 是横向宽度，B 是纵向宽度。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="frame">
+                        <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;">
+                            <div style="flex:1 1 320px;min-width:260px;">
+                                <canvas id="padCanvas" width="640" height="220"></canvas>
+                                <div class="ds-hint" data-i18n="canvasHint">画布：宽 0~2000mm，高 0~500mm。绿色框以 X/Y 为中心，宽 A、高 B；青色点为原始 U/V。</div>
+                            </div>
+                            <div style="flex:1 1 260px;min-width:240px;">
+                                <div class="ds-grid">
+                                    <div class="ds-card"><div class="k" data-i18n="seq">序号 N</div><div class="v" id="fSeq">-</div></div>
+                                    <div class="ds-card"><div class="k" data-i18n="xDiff">中心 X</div><div class="v" id="fX">-</div></div>
+                                    <div class="ds-card"><div class="k" data-i18n="yDiff">中心 Y</div><div class="v" id="fY">-</div></div>
+                                    <div class="ds-card"><div class="k" data-i18n="uCenter">原始 U / V</div><div class="v"><span id="fU">-</span> / <span id="fV">-</span></div></div>
+                                    <div class="ds-card"><div class="k">宽度 A / B</div><div class="v"><span id="fA">-</span> / <span id="fB">-</span></div></div>
+                                    <div class="ds-card"><div class="k" data-i18n="raw">原始帧</div><div class="v raw-line" style="font-size:12px;" id="fRaw">-</div></div>
+                                </div>
+                                <div class="ds-hint"><span data-i18n="timestamp">时间</span>: <span id="fTs">-</span></div>
+                            </div>
+                        </div>
+                        <div class="ds-table-wrap" style="margin-top:10px;max-height:220px;">
+                            <table class="ds-table">
+                                <thead>
+                                    <tr><th data-i18n="time">时间</th><th>N</th><th>X</th><th>Y</th><th>U</th><th>V</th><th>A</th><th>B</th><th data-i18n="raw">原始帧</th></tr>
+                                </thead>
+                                <tbody id="historyBody">
+                                    <tr><td colspan="9" data-i18n="waitingFrames">等待帧数据...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="calib" hidden>
+                        <div class="calib-step active" id="calibStep1">
+                            <div class="step-title"><span class="step-badge">1</span><span data-i18n="calibStep1">点击拼图获取实际坐标</span></div>
+                            <div class="ds-actions" style="margin-bottom:6px;align-items:center;">
+                                <button class="ds-btn compact" type="button" id="mosaicType0" onclick="loadMosaic(0)"><span data-i18n="mosaicType0">图像1</span></button>
+                                <button class="ds-btn compact" type="button" id="mosaicType1" onclick="loadMosaic(1)"><span data-i18n="mosaicType1">图像2</span></button>
+                                <button class="ds-btn compact" type="button" onclick="loadMosaic()"><span data-i18n="reloadMosaic">刷新拼图</span></button>
+                                <button class="ds-btn compact" type="button" onclick="resetMosaicView()"><span data-i18n="resetMosaicView">复位视图</span></button>
+                                <span id="mosaicLoadMsg" class="ds-hint" style="margin:0;"></span>
+                            </div>
+                            <div id="mosaicWrap">
+                                <canvas id="mosaicCanvas"></canvas>
+                                <div id="mosaicOverlay" data-i18n="mosaicClickHint">滚轮缩放，拖动平移，点击疵点获取实际坐标</div>
+                            </div>
+                            <div class="ds-actions" style="margin-top:8px;align-items:center;">
+                                <label class="ds-field"><span data-i18n="actualCoordX">实际 X (mm)</span> <input type="number" step="0.1" id="calibActualX" placeholder="1000" style="width:92px;"></label>
+                                <label class="ds-field"><span data-i18n="actualCoordY">实际 Y (mm)</span> <input type="number" step="0.1" id="calibActualY" placeholder="800" style="width:92px;"></label>
+                                <span class="ds-hint" style="margin:0;"><span data-i18n="clickImagePos">图像坐标</span>: <strong id="calibImgPos">-</strong></span>
+                            </div>
+                        </div>
+
+                        <div class="calib-step" id="calibStep2">
+                            <div class="step-title"><span class="step-badge">2</span><span data-i18n="calibStep2">点击疵点，返回触摸板坐标</span></div>
+                            <div class="ds-actions" style="align-items:center;margin-bottom:6px;">
+                                <button class="ds-btn primary compact" type="button" onclick="armCalibCapture()"><span data-i18n="waitPress">等待按压</span></button>
+                                <button class="ds-btn compact" type="button" onclick="useCurrentFrameForCalib()"><span data-i18n="useCurrentFrame">使用当前帧</span></button>
+                                <span id="calibWaitBadge" class="ds-badge" data-i18n="calibIdle">未捕获</span>
+                                <label class="ds-field"><span data-i18n="touchU">触摸板 X</span> <input type="text" id="calibTouchU" readonly placeholder="-" style="width:80px;"></label>
+                                <label class="ds-field"><span data-i18n="touchV">触摸板 Y</span> <input type="text" id="calibTouchV" readonly placeholder="-" style="width:80px;"></label>
+                            </div>
+                        </div>
+
+                        <ul class="nav nav-tabs mb-2" id="calibTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="tab-single-btn" data-bs-toggle="tab" data-bs-target="#tab-single" type="button" role="tab" aria-controls="tab-single" aria-selected="true"><span data-i18n="calibModeSingle">单点标定（平移）</span></button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="tab-nine-btn" data-bs-toggle="tab" data-bs-target="#tab-nine" type="button" role="tab" aria-controls="tab-nine" aria-selected="false"><span data-i18n="calibModeNine">九点标定（仿射）</span></button>
+                            </li>
+                        </ul>
+
+                        <div class="tab-content" id="calibTabContent">
+                            <div class="tab-pane fade show active" id="tab-single" role="tabpanel" aria-labelledby="tab-single-btn">
+                                <div class="calib-step" id="calibStep3">
+                                    <div class="step-title"><span class="step-badge">3</span><span data-i18n="singlePointsTitle">多点平移采集</span></div>
+                                    <div class="ds-grid" style="margin-bottom:8px;">
+                                        <div class="ds-card"><div class="k" data-i18n="mappedActual">映射布面 X / Y</div><div class="v" id="calibMapped">-</div></div>
+                                        <div class="ds-card"><div class="k" data-i18n="singleAvg">平均 OffsetU / V</div><div class="v" id="calibDelta">-</div></div>
+                                        <div class="ds-card"><div class="k" data-i18n="singleCount">已采集点数</div><div class="v" id="singleCount">0</div></div>
+                                    </div>
+                                    <div class="ds-actions" style="margin-bottom:8px;">
+                                        <button class="ds-btn primary compact" type="button" onclick="addSingleCalibPoint()"><span data-i18n="singleAdd">加入当前点</span></button>
+                                        <button class="ds-btn compact" type="button" onclick="clearSinglePoints()"><span data-i18n="singleClear">清空平移点</span></button>
+                                        <button class="ds-btn ok compact" type="button" onclick="saveCalibOffset()"><span data-i18n="saveOffset">保存偏移值</span></button>
+                                    </div>
+                                    <div class="single-points-table ds-table-wrap">
+                                        <table class="ds-table">
+                                            <thead><tr><th>#</th><th data-i18n="colActual">实际 X/Y</th><th data-i18n="colPad">触摸板 X/Y</th><th data-i18n="colOffset">OffsetU/V</th><th></th></tr></thead>
+                                            <tbody id="singlePointsBody"><tr><td colspan="5" data-i18n="singleEmpty">尚未采集平移点</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tab-pane fade" id="tab-nine" role="tabpanel" aria-labelledby="tab-nine-btn">
+                                <div class="calib-step active" id="ninePointPanel">
+                                    <div class="step-title"><span class="step-badge">N</span><span data-i18n="nineTitle">九点仿射：触摸板 → 斜面物理坐标</span></div>
+                                    <div class="nine-grid mb-2" id="nineGrid"></div>
+                                    <div class="ds-grid mb-2">
+                                        <div class="ds-card"><div class="k" data-i18n="nineCurrent">当前点</div><div class="v" id="nineCurrentLabel">1</div></div>
+                                        <div class="ds-card"><div class="k" data-i18n="nineSlope">斜面 X / Y</div><div class="v" id="nineSlope">-</div></div>
+                                        <div class="ds-card"><div class="k" data-i18n="nineRms">拟合 RMS</div><div class="v" id="nineRms">-</div></div>
+                                        <div class="ds-card"><div class="k" data-i18n="nineCount">已采集</div><div class="v" id="nineCount">0 / 9</div></div>
+                                    </div>
+                                    <div class="ds-actions mb-2">
+                                        <button class="ds-btn compact" type="button" onclick="clearNinePoints()"><span data-i18n="nineClear">清空九点</span></button>
+                                        <button class="ds-btn compact" type="button" onclick="fitNineAffine()"><span data-i18n="nineFit">计算仿射矩阵</span></button>
+                                        <button class="ds-btn primary compact" type="button" onclick="saveNineAffine()"><span data-i18n="nineSave">保存九点标定</span></button>
+                                        <button class="ds-btn compact" type="button" onclick="resetAffineDefault()"><span data-i18n="nineMatrixReset">恢复默认 Y 翻转</span></button>
+                                    </div>
+                                    <div class="affine-editor">
+                                        <p class="affine-formula mb-1" data-i18n="nineMatrixFormula">slopeX = a11·padX + a12·padY + a13　slopeY = a21·padX + a22·padY + a23</p>
+                                        <div class="affine-table-wrap">
+                                            <table class="affine-table">
+                                                <thead><tr><th></th><th>padX</th><th>padY</th><th data-i18n="nineMatrixTrans">1（平移）</th></tr></thead>
+                                                <tbody>
+                                                    <tr>
+                                                        <th class="affine-row-label" scope="row">slopeX</th>
+                                                        <td><label class="affine-cell">a11<input type="number" step="any" class="form-control form-control-sm" id="affineA11" oninput="onAffineInputChange()"></label></td>
+                                                        <td><label class="affine-cell">a12<input type="number" step="any" class="form-control form-control-sm" id="affineA12" oninput="onAffineInputChange()"></label></td>
+                                                        <td class="affine-trans"><label class="affine-cell">a13<input type="number" step="any" class="form-control form-control-sm" id="affineA13" oninput="onAffineInputChange()"></label></td>
+                                                    </tr>
+                                                    <tr>
+                                                        <th class="affine-row-label" scope="row">slopeY</th>
+                                                        <td><label class="affine-cell">a21<input type="number" step="any" class="form-control form-control-sm" id="affineA21" oninput="onAffineInputChange()"></label></td>
+                                                        <td><label class="affine-cell">a22<input type="number" step="any" class="form-control form-control-sm" id="affineA22" oninput="onAffineInputChange()"></label></td>
+                                                        <td class="affine-trans"><label class="affine-cell">a23<input type="number" step="any" class="form-control form-control-sm" id="affineA23" oninput="onAffineInputChange()"></label></td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <details class="mt-2"><summary class="ds-hint" style="margin:0;">JSON</summary><pre class="log-content mt-1 mb-0" id="nineMatrixJson" style="max-height:100px">-</pre></details>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="offsetMsg" class="ds-msg"></div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="roi" hidden>
+                        <div class="ds-subpanel">
+                            <h3>映射到 ROI（新增疵点）</h3>
+                            <div id="mapStatus" class="alert alert-secondary py-2 small mb-2">请先按压触摸板，或点击「映射到 ROI」。</div>
+                            <div class="ds-grid" id="mapFields">
+                                <div class="ds-card"><div class="k">xAdj / yAdj</div><div class="v" id="mAdj">-</div></div>
+                                <div class="ds-card"><div class="k" data-i18n="actualXY">布面 X / Y</div><div class="v" id="mActual">-</div></div>
+                                <div class="ds-card"><div class="k" data-i18n="slopeXY">斜面 X / Y</div><div class="v" id="mSlope">-</div></div>
+                                <div class="ds-card"><div class="k" data-i18n="centerPx">中心像素 X / Y</div><div class="v" id="mCenter">-</div></div>
+                                <div class="ds-card"><div class="k">ROI x,y,w,h</div><div class="v" id="mRoi">-</div></div>
+                            </div>
+                            <details class="mt-2"><summary class="ds-hint" style="margin:0;" data-i18n="rawJson">原始 JSON</summary><pre class="log-content mt-1 mb-0" id="mapJson" style="max-height:180px">-</pre></details>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="raw" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">接口返回报文</h3>
+                                <button type="button" class="ds-btn compact" onclick="clearLog()"><span data-i18n="clear">清空</span></button>
+                            </div>
+                            <div class="log-content" id="responseLog">暂无接口调用...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <label class="ds-field"><input type="checkbox" id="autoRefresh" checked> <span data-i18n="autoRefresh">500ms 轮询</span></label>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        const MAX_HISTORY = 100;
+        let lastTimestampMs = 0;
+        let history = [];
+        let pollTimer = null;
+        let silentPoll = false;
+        let lastFrameForMap = null;
+        let lastMapData = null;
+        let calibArmed = false;
+        let calibIgnoreTs = 0;
+        let calibTouchU = NaN;
+        let calibTouchV = NaN;
+        let mosaicImgType = 0;
+        let mosaicTiles = [];
+        let mosaicNatW = 0;
+        let mosaicNatH = 0;
+        let mosaicClick = null;
+        let mosaicAbort = null;
+        let mosaicLayout = { scale: 1, ox: 0, oy: 0 };
+        let mosaicZoom = 1;
+        let mosaicPanX = 0;
+        let mosaicPanY = 0;
+        let mosaicDrag = null;
+        let mosaicLastDragMoved = false;
+        let calibModeUi = 0;
+        let singlePoints = [];
+        let suppressCalibTabMsg = false;
+        let ninePoints = Array(9).fill(null);
+        let nineIndex = 0;
+        let lastStopy = NaN;
+        let lastNineFit = null;
+        const NINE_I18N_KEYS = ['nineTL', 'nineTC', 'nineTR', 'nineML', 'nineMC', 'nineMR', 'nineBL', 'nineBC', 'nineBR'];
+
+        const PAGE_I18N = {
+            zh: {
+                pageTitle: '触摸板调试', autoRefresh: '自动刷新 (500ms)', serialTitle: '串口连接',
+                port: '串口', refreshPorts: '刷新串口列表', serialHint: '115200 8N1，只收不发',
+                orTypeCom: '或手动输入', baud: '波特率', setPort: '设置串口', setBaud: '设置波特率',
+                open: '打开', reconnect: '重连', close: '关闭',
+                serialFromSetting: '写入 TouchPadPortName / TouchPadBaudRate（默认 COM8 / 115200）。串口已经打开时，设置不会换端口，要点重连。再点打开只会保持当前端口。',
+                status: '状态', initialized: '已初始化', lastError: '最近错误', refresh: '刷新',
+                lastFrame: '最近一帧', clear: '清空', getFrame: '读取帧', seq: '序号 N', raw: '原始帧',
+                xDiff: '疵点中心 X', yDiff: '疵点中心 Y', uCenter: '原始 U', vCenter: '原始 V',
+                aLength: 'A X宽度', bWidth: 'B Y宽度', timestamp: '时间',
+                canvasHint: '画布：宽 0~2000mm，高 0~500mm。绿色框以 X/Y 为中心，宽 A、高 B；青色点为原始 U/V。',
+                mapTitle: '映射到 ROI（新增疵点）', autoMap: '新帧自动映射', mapToRoi: '映射到 ROI',
+                mapHint: '调用 /api/add_defect/get_imagepos_from_touchpad。九点且仿射矩阵有效时不用 OffsetU/V，用矩阵再加停机位置。否则用单点平移、原点和触摸板尺寸。A/B 是 X/Y 方向宽度。',
+                mapIdle: '请先按压触摸板，或点击「映射到 ROI」。', actualXY: '布面 X / Y',
+                slopeXY: '斜面 X / Y',
+                centerPx: '中心像素 X / Y', rawJson: '原始 JSON',
+                calibTitle: '标定偏移', reloadParams: '重新加载', saveParams: '保存并生效',
+                calibHint: '在拼图上点击疵点得到实际坐标，再按压触摸板得到 X/Y。用下方 Tab 切换单点平移或多点仿射。',
+                calibModeSingle: '单点标定（平移）', calibModeNine: '九点标定（仿射）',
+                calibModeSingleHint: '单点模式只矫正触摸板到布面的平移（OffsetU/V）。可采集多个点，偏移取平均值。',
+                calibModeNineHint: '九点模式拟合 touchpad→斜面仿射；平移在矩阵 a13/a23，不用 OffsetU/V。',
+                padWidth: '有效宽度', padLength: '有效长度',
+                originMode: '坐标原点', originBottomLeft: '左下角原点（Y 向上增加）',
+                originTopLeft: '左上角原点（Y 向下增加）', originHint: 'X 均从左向右增加；保存后映射立即按此原点计算。',
+                calibStep1: '点击拼图获取实际坐标', calibStep1Hint: '加载与新增疵点页相同的看板拼图，点击疵点自动填入实际物理坐标。',
+                mosaicType0: '图像1', mosaicType1: '图像2', reloadMosaic: '刷新拼图', resetMosaicView: '复位视图',
+                mosaicClickHint: '滚轮缩放，拖动平移，点击疵点获取实际坐标',
+                mosaicLoading: '正在加载看板拼图…', mosaicLoadFail: '拼图加载失败', mosaicEmpty: '当前没有看板图像',
+                mosaicClickOk: '已取实际坐标', mosaicClickOut: '请点在图像范围内',
+                actualCoordX: '实际 X (mm)', actualCoordY: '实际 Y (mm)', clickImagePos: '点击图像坐标',
+                calibStep2: '点击疵点，返回触摸板坐标',
+                calibStep2Hint: '点「等待按压」后在触摸板上点击该疵点；无硬件时可在上方画布点击模拟。',
+                waitPress: '等待按压', useCurrentFrame: '使用当前帧', calibIdle: '未捕获',
+                calibWaiting: '等待下一次按压…', calibWaitingHint: '请在触摸板上点击该疵点，或点击上方触摸板画布模拟。',
+                calibCaptured: '已捕获触摸板坐标', touchU: '触摸板 X (mm)', touchV: '触摸板 Y (mm)',
+                calibStep3: '计算偏移值',
+                calibStep3Hint: '每点 OffsetU = 实际X − 触摸板X；OffsetV 按 topY（=stopy）与看板覆盖高度反算。多点时填入平均值。',
+                mappedActual: '映射布面 X / Y', computedOffset: '计算偏移 OffsetU / OffsetV',
+                computeOffset: '计算偏移', offsetComputed: '已计算偏移并填入 OffsetU / OffsetV',
+                singlePointsTitle: '多点平移采集',
+                singleAvg: '平均偏移 OffsetU / OffsetV', singleCount: '已采集点数',
+                singleAdd: '加入当前点', singleClear: '清空平移点', singleEmpty: '尚未采集平移点',
+                singleAdded: '已加入平移点，偏移取平均值', singleNeedPoints: '请先采集至少一个平移点',
+                colActual: '实际 X/Y', colPad: '触摸板 X/Y', colOffset: 'OffsetU/V',
+                calibStep4: '保存偏移值', saveOffset: '保存偏移值',
+                nineTitle: '九点仿射：触摸板 → 斜面物理坐标',
+                nineHint: '触摸板左上原点（X 右增、Y 下增）。斜面 X 右增、Y 下减。斜面 topY = CurrentY − ClothStopOffset，leftX = 0。平移由仿射 a13/a23 承担，不用 OffsetU/V。疵点布面坐标减去 topY 得到斜面位置。',
+                nineCurrent: '当前点', nineSlope: '斜面 X / Y', nineRms: '拟合 RMS', nineCount: '已采集',
+                nineClear: '清空九点', nineFit: '计算仿射矩阵', nineSave: '保存九点标定',
+                nineNeedPoints: '请至少采集 3 个点（建议 9 点）',
+                nineFitOk: '仿射拟合完成', nineFitFail: '仿射拟合失败',
+                nineSaved: '九点仿射已保存，映射将使用标定矩阵',
+                nineTL: '左上', nineTC: '上中', nineTR: '右上',
+                nineML: '左中', nineMC: '中心', nineMR: '右中',
+                nineBL: '左下', nineBC: '下中', nineBR: '右下',
+                nineEmpty: '未采集',
+                nineMatrixTitle: '仿射矩阵参数',
+                nineMatrixReset: '恢复默认 Y 翻转',
+                nineMatrixFormula: 'slopeX = a11·padX + a12·padY + a13　slopeY = a21·padX + a22·padY + a23',
+                nineMatrixTrans: '1（平移）',
+                nineMatrixHint: 'a13 / a23 为平移项。修改系数后点「保存九点标定」写入 TouchPadAffineMatrix。',
+                nineMatrixJson: 'JSON',
+                nineMatrixNeed: '请填写完整的仿射矩阵系数',
+                needActualXY: '请先在拼图上点击疵点，或填写实际 X / Y',
+                needTouchUV: '请先捕获触摸板 X / Y',
+                history: '帧历史', clearHistory: '清空历史', time: '时间', waitingFrames: '等待帧数据...',
+                apiLog: '接口日志', logEmpty: '暂无接口调用...', logCleared: '日志已清空...\n',
+                statusOpen: '已打开', statusClosed: '已关闭', yes: '是', no: '否',
+                noPorts: '(未发现串口)', needPort: '请选择或输入 COM 口', needBaud: '请输入波特率',
+                setBaudFailed: '设置波特率失败: ', openFailed: '打开失败: ', openKeptPort: '串口本来就开着。新端口名已写入，句柄仍是原来的口，要点重连。', reconnectFailed: '重连失败: ',
+                noFrame: '还没有帧。请先按压触摸板。', mapFailed: '映射失败', mappedOk: '已映射 seq=',
+                offsetsApplied: '（服务端已应用偏移）', requestFailed: '请求失败: ',
+                offsetLoaded: '参数已加载', offsetLoadFail: '加载偏移参数失败',
+                offsetNeedSize: '请输入有效的触摸板宽/长(mm)', offsetSaving: '保存中…',
+                offsetSaveFail: '保存失败', offsetReloading: '参数已保存，正在重载…',
+                offsetSaved: '参数已保存。下一次坐标换算就用新值', offsetSavedReloadFail: '参数已保存，但系统参数重载失败',
+                unknown: '未知'
+            },
+            en: {
+                pageTitle: 'Touchpad Debug', autoRefresh: 'Auto refresh (500ms)', serialTitle: 'Serial Connection',
+                port: 'Port', refreshPorts: 'Refresh ports', serialHint: '115200 8N1, receive-only',
+                orTypeCom: 'Or type COM', baud: 'Baud', setPort: 'Set Port', setBaud: 'Set Baud',
+                open: 'Open', reconnect: 'Reconnect', close: 'Close',
+                serialFromSetting: 'Writes TouchPadPortName / TouchPadBaudRate (default COM8 / 115200). An open port stays until Reconnect. Open again keeps the current port.',
+                status: 'Status', initialized: 'Initialized', lastError: 'Last Error', refresh: 'Refresh',
+                lastFrame: 'Last Frame', clear: 'Clear', getFrame: 'Get Frame', seq: 'N Seq', raw: 'Raw',
+                xDiff: 'Center X', yDiff: 'Center Y', uCenter: 'Raw U', vCenter: 'Raw V',
+                aLength: 'A X width', bWidth: 'B Y width', timestamp: 'Timestamp',
+                canvasHint: 'Canvas: width 0~2000mm, height 0~500mm. Green box is centered on X/Y with width A and height B; cyan dot is raw U/V.',
+                mapTitle: 'Map to ROI (Add Defect)', autoMap: 'Auto on new frame', mapToRoi: 'Map to ROI',
+                mapHint: 'Calls /api/add_defect/get_imagepos_from_touchpad using center X/Y, size A/B, and the offsets below.',
+                mapIdle: 'Press the pad or click Map to ROI.', actualXY: 'Actual X / Y',
+                slopeXY: 'Slope X / Y',
+                centerPx: 'Center X / Y (px)', rawJson: 'Raw JSON',
+                calibTitle: 'Calibration Offsets', reloadParams: 'Reload', saveParams: 'Save & Apply',
+                calibHint: 'Click mosaic for actual mm, then press the pad. Use the tabs to switch single-point translation or nine-point affine.',
+                calibModeSingle: 'Single-point (translation)', calibModeNine: 'Nine-point (affine)',
+                calibModeSingleHint: 'Single-point only corrects pad-to-fabric translation (OffsetU/V). Capture several points; OffsetU/V is their average.',
+                calibModeNineHint: 'Nine-point fits pad→slope affine. Translation is in a13/a23; OffsetU/V are unused.',
+                padWidth: 'Pad width', padLength: 'Pad length',
+                originMode: 'Origin', originBottomLeft: 'Bottom-left (Y increases up)',
+                originTopLeft: 'Top-left (Y increases down)', originHint: 'X always increases left to right. Mapping uses this origin after save.',
+                calibStep1: 'Click mosaic for actual coordinates', calibStep1Hint: 'Same board mosaic as Add Defect. Click a defect to fill actual X/Y.',
+                mosaicType0: 'Image 1', mosaicType1: 'Image 2', reloadMosaic: 'Reload mosaic', resetMosaicView: 'Reset view',
+                mosaicClickHint: 'Wheel zoom, drag to pan, click a defect for actual mm',
+                mosaicLoading: 'Loading board mosaic…', mosaicLoadFail: 'Failed to load mosaic', mosaicEmpty: 'No board image',
+                mosaicClickOk: 'Actual coordinates captured', mosaicClickOut: 'Click inside the image',
+                actualCoordX: 'Actual X (mm)', actualCoordY: 'Actual Y (mm)', clickImagePos: 'Clicked image coords',
+                calibStep2: 'Press defect to get touchpad X/Y',
+                calibStep2Hint: 'Click Wait for press, then tap the defect on the pad. Or click the pad canvas to simulate.',
+                waitPress: 'Wait for press', useCurrentFrame: 'Use current frame', calibIdle: 'Not captured',
+                calibWaiting: 'Waiting for next press…', calibWaitingHint: 'Tap the defect on the touchpad, or click the pad canvas.',
+                calibCaptured: 'Touchpad X/Y captured', touchU: 'Touchpad X (mm)', touchV: 'Touchpad Y (mm)',
+                calibStep3: 'Compute offsets',
+                calibStep3Hint: 'Each point: OffsetU = actualX − padX; OffsetV is inverted from pad Y using topY (=stopy) and board cover. Multiple points use the average.',
+                mappedActual: 'Mapped actual X / Y', computedOffset: 'Computed OffsetU / OffsetV',
+                computeOffset: 'Compute offset', offsetComputed: 'Offsets written to OffsetU / OffsetV',
+                singlePointsTitle: 'Multi-point translation',
+                singleAvg: 'Average OffsetU / OffsetV', singleCount: 'Captured points',
+                singleAdd: 'Add current point', singleClear: 'Clear translation points', singleEmpty: 'No translation points yet',
+                singleAdded: 'Point added; OffsetU/V is the average', singleNeedPoints: 'Capture at least one translation point',
+                colActual: 'Actual X/Y', colPad: 'Pad X/Y', colOffset: 'OffsetU/V',
+                calibStep4: 'Save offsets', saveOffset: 'Save offsets',
+                nineTitle: 'Nine-point affine: touchpad → slope',
+                nineHint: 'Pad origin top-left (X right, Y down). Slope X right, Y decreases down. topY = CurrentY − ClothStopOffset, leftX = 0. Translation is in affine a13/a23; OffsetU/V are unused. Subtract topY from fabric coords to get slope position.',
+                nineCurrent: 'Current point', nineSlope: 'Slope X / Y', nineRms: 'Fit RMS', nineCount: 'Captured',
+                nineClear: 'Clear 9 points', nineFit: 'Fit affine', nineSave: 'Save nine-point calib',
+                nineNeedPoints: 'Capture at least 3 points (9 recommended)',
+                nineFitOk: 'Affine fit complete', nineFitFail: 'Affine fit failed',
+                nineSaved: 'Nine-point affine saved; mapping uses the matrix',
+                nineTL: 'TL', nineTC: 'TC', nineTR: 'TR',
+                nineML: 'ML', nineMC: 'C', nineMR: 'MR',
+                nineBL: 'BL', nineBC: 'BC', nineBR: 'BR',
+                nineEmpty: 'empty',
+                nineMatrixTitle: 'Affine matrix',
+                nineMatrixReset: 'Reset Y-flip identity',
+                nineMatrixFormula: 'slopeX = a11·padX + a12·padY + a13　slopeY = a21·padX + a22·padY + a23',
+                nineMatrixTrans: '1 (translation)',
+                nineMatrixHint: 'a13 / a23 are translation. Edit coefficients, then Save nine-point calib to write TouchPadAffineMatrix.',
+                nineMatrixJson: 'JSON',
+                nineMatrixNeed: 'Enter all six affine coefficients',
+                needActualXY: 'Click a defect on the mosaic, or enter actual X / Y',
+                needTouchUV: 'Capture touchpad X / Y first',
+                history: 'Frame History', clearHistory: 'Clear History', time: 'Time', waitingFrames: 'Waiting for frames...',
+                apiLog: 'API Log', logEmpty: 'No API calls yet...', logCleared: 'Log cleared...\n',
+                statusOpen: 'Open', statusClosed: 'Closed', yes: 'Yes', no: 'No',
+                noPorts: '(no ports found)', needPort: 'Please select or type a COM port', needBaud: 'Please enter baud rate',
+                setBaudFailed: 'Set baud failed: ', openFailed: 'Open failed: ', openKeptPort: 'The port was already open. The new name was saved, but the handle stayed. Use Reconnect.', reconnectFailed: 'Reconnect failed: ',
+                noFrame: 'No frame yet. Press touchpad first.', mapFailed: 'map failed', mappedOk: 'Mapped seq=',
+                offsetsApplied: ' (offsets applied in server)', requestFailed: 'Request failed: ',
+                offsetLoaded: 'Offsets loaded', offsetLoadFail: 'Failed to load offsets',
+                offsetNeedSize: 'Enter valid pad width/length (mm)', offsetSaving: 'Saving…',
+                offsetSaveFail: 'Save failed', offsetReloading: 'Saved, reloading…',
+                offsetSaved: 'Saved. The next coordinate conversion uses the new values', offsetSavedReloadFail: 'Saved, but settings reload failed',
+                unknown: 'unknown'
+            }
+        };
+        PAGE_I18N.vi = Object.assign({}, PAGE_I18N.en);
+        PAGE_I18N.pt = Object.assign({}, PAGE_I18N.en);
+        PAGE_I18N.de = Object.assign({}, PAGE_I18N.en);
+
+        function pageLang() {
+            if (typeof getDebugNavLang === 'function') {
+                return getDebugNavLang() || 'zh';
+            }
+            return 'zh';
+        }
+
+        function t(key) {
+            const lang = pageLang();
+            const dict = PAGE_I18N[lang] || PAGE_I18N.zh;
+            return (dict && dict[key]) || (PAGE_I18N.zh && PAGE_I18N.zh[key]) || key;
+        }
+
+        function isNavbarI18nElement(el) {
+            return el.closest('#debug-navbar') || el.closest('#debugNavbar');
+        }
+
+        function applyPageI18n() {
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                if (isNavbarI18nElement(el)) return;
+                if (el.id === 'calibWaitBadge' && (el.classList.contains('waiting') || el.classList.contains('ok'))) {
+                    return;
+                }
+                if (el.id === 'mosaicOverlay' && mosaicClick) {
+                    return;
+                }
+                const key = el.getAttribute('data-i18n');
+                if (key) el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+                if (isNavbarI18nElement(el)) return;
+                const key = el.getAttribute('data-i18n-title');
+                if (key) el.title = t(key);
+            });
+            document.title = '调试面板 - ' + t('pageTitle');
+            const log = document.getElementById('responseLog');
+            if (log && (!log.textContent || log.textContent.indexOf('No API') >= 0 || log.textContent.indexOf('暂无') >= 0)) {
+                log.textContent = t('logEmpty');
+            }
+            const idle = document.getElementById('mapStatus');
+            if (idle && idle.classList.contains('alert-secondary')) {
+                idle.textContent = t('mapIdle');
+            }
+            renderHistory();
+            renderNineGrid();
+            renderSinglePoints();
+            updateCalibModeUi();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            if (typeof initDebugNavbarFromPath === 'function') {
+                initDebugNavbarFromPath();
+            }
+            const dsApp = document.getElementById('dsApp');
+            window._dsShell = DebugShell.init(dsApp, {
+                onTabChange: function (name) {
+                    if (name === 'calib') {
+                        resizeMosaicCanvas();
+                    } else if (name === 'frame') {
+                        drawPad(lastFrameForMap);
+                    }
+                },
+                onSaveParams: async function () {
+                    const ddRes = await DebugShell.saveAllDdKeys(dsApp, { reload: false });
+                    await saveOffsetSettings();
+                    if (window._dsShell) {
+                        window._dsShell.log(ddRes.ok ? '触摸板开关与标定参数已保存' : '部分参数保存失败', ddRes.ok ? 'ok' : 'err');
+                        window._dsShell.toast(ddRes.ok ? '参数已保存' : '部分参数保存失败');
+                    }
+                }
+            });
+            applyPageI18n();
+            document.addEventListener('debugnav:langchange', applyPageI18n);
+            await refreshPorts();
+            await refreshStatus();
+            await loadOffsetSettings(true);
+            setupAutoRefresh();
+            document.getElementById('autoRefresh').addEventListener('change', setupAutoRefresh);
+            const originEl = document.getElementById('originMode');
+            if (originEl) {
+                originEl.addEventListener('change', () => {
+                    drawPad(lastFrameForMap);
+                    if (singlePoints.length) {
+                        recomputeSinglePoints();
+                    } else if (Number.isFinite(calibTouchU) && Number.isFinite(numOrNaN(document.getElementById('calibActualX').value))) {
+                        computeCalibOffset();
+                    }
+                });
+            }
+            setupMosaicInteractions();
+            window.addEventListener('resize', resizeMosaicCanvas);
+            const padCanvas = document.getElementById('padCanvas');
+            if (padCanvas) padCanvas.addEventListener('click', onPadCanvasClick);
+            const calibTabs = document.getElementById('calibTabs');
+            if (calibTabs) {
+                calibTabs.addEventListener('shown.bs.tab', (ev) => {
+                    const target = ev.target && ev.target.getAttribute('data-bs-target');
+                    calibModeUi = (target === '#tab-nine') ? 1 : 0;
+                    updateCalibModeUi();
+                    renderSinglePoints();
+                    renderNineGrid();
+                    drawMosaic();
+                    if (suppressCalibTabMsg) {
+                        suppressCalibTabMsg = false;
+                    } else {
+                        setOffsetMsg(t(calibModeUi === 1 ? 'calibModeNineHint' : 'calibModeSingleHint'), true);
+                    }
+                });
+            }
+            renderNineGrid();
+            renderSinglePoints();
+            updateCalibModeUi();
+            await loadMosaic(0);
+        });
+
+        function setupAutoRefresh() {
+            if (pollTimer) {
+                clearInterval(pollTimer);
+                pollTimer = null;
+            }
+            if (document.getElementById('autoRefresh').checked) {
+                pollTimer = setInterval(async () => {
+                    silentPoll = true;
+                    await refreshFrame(true);
+                    silentPoll = false;
+                }, 500);
+            }
+        }
+
+        function logResponse(endpoint, method, response) {
+            if (silentPoll && endpoint.indexOf('/frame') >= 0) return;
+            const log = document.getElementById('responseLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = `[${timestamp}] ${method} ${endpoint}\n${JSON.stringify(response, null, 2)}\n\n`;
+            log.textContent = logEntry + log.textContent;
+            if (window._dsShell) {
+                const err = response && (response.error || (response.success === false && (response.message || response.detail)));
+                window._dsShell.log(method + ' ' + endpoint + (err ? ' — ' + err : ''), err ? 'err' : 'info');
+            }
+        }
+
+        function clearLog() {
+            document.getElementById('responseLog').textContent = t('logCleared');
+        }
+
+        function selectedPort() {
+            const manual = document.getElementById('portManual').value.trim();
+            if (manual) return manual;
+            return document.getElementById('portSelect').value.trim();
+        }
+
+        async function refreshPorts() {
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/ports');
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/ports', 'GET', data);
+                const sel = document.getElementById('portSelect');
+                const current = sel.value;
+                sel.innerHTML = '';
+                const ports = (data.ports || []);
+                if (ports.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = t('noPorts');
+                    sel.appendChild(opt);
+                } else {
+                    ports.forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.portName;
+                        opt.textContent = p.portName + (p.description ? ' - ' + p.description : '');
+                        sel.appendChild(opt);
+                    });
+                }
+                if (current) sel.value = current;
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/ports', 'GET', { error: e.message });
+            }
+        }
+
+        function updateStatusUi(data) {
+            const open = !!data.isOpen;
+            const ind = document.getElementById('openIndicator');
+            if (ind) ind.className = 'status-indicator ' + (open ? 'status-open' : 'status-closed');
+            document.getElementById('openText').textContent = open ? t('statusOpen') : t('statusClosed');
+            document.getElementById('currentPort').textContent = data.portname || '-';
+            document.getElementById('currentBaud').textContent = data.baudRate || '-';
+            document.getElementById('initializedText').textContent = data.initialized ? t('yes') : t('no');
+            document.getElementById('lastError').textContent = data.lastError || '-';
+            window._touchpadOpen = open;
+            if (window._dsShell) {
+                const mode = open ? 'ok' : (data.lastError ? 'err' : '');
+                const sum = [data.portname || '—', data.baudRate || '115200', data.initialized ? '已初始化' : '未初始化', data.lastError || ''].filter(Boolean).join(' · ');
+                window._dsShell.setConn(mode, open ? t('statusOpen') : t('statusClosed'), sum);
+                window._dsShell.setUpdated();
+            }
+
+            if (data.portname) {
+                const sel = document.getElementById('portSelect');
+                if ([...sel.options].some(o => o.value === data.portname)) {
+                    sel.value = data.portname;
+                } else {
+                    document.getElementById('portManual').value = data.portname;
+                }
+            }
+            if (data.baudRate) {
+                document.getElementById('baudInput').value = data.baudRate;
+            }
+
+            if (data.last) {
+                applyFrame(data.last);
+            }
+        }
+
+        async function refreshStatus() {
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/status');
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/status', 'GET', data);
+                if (data.error && data.success === false) {
+                    document.getElementById('lastError').textContent = data.error;
+                    return;
+                }
+                updateStatusUi(data);
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/status', 'GET', { error: e.message });
+            }
+        }
+
+        async function applyPort() {
+            const port = selectedPort();
+            if (!port) {
+                alert(t('needPort'));
+                return;
+            }
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/setport?port=' + encodeURIComponent(port));
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/setport', 'GET', data);
+                await refreshStatus();
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/setport', 'GET', { error: e.message });
+            }
+        }
+
+        async function applyBaud() {
+            const baud = document.getElementById('baudInput').value.trim();
+            if (!baud) {
+                alert(t('needBaud'));
+                return;
+            }
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/setbaud?baud=' + encodeURIComponent(baud));
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/setbaud', 'GET', data);
+                if (!data.success) {
+                    alert(t('setBaudFailed') + (data.error || t('unknown')));
+                }
+                await refreshStatus();
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/setbaud', 'GET', { error: e.message });
+            }
+        }
+
+        async function openPort() {
+            const port = selectedPort();
+            const url = port
+                ? '/api/v0/devices/touchpad/open?port=' + encodeURIComponent(port)
+                : '/api/v0/devices/touchpad/open';
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                logResponse(url, 'GET', data);
+                if (!data.success) {
+                    alert(t('openFailed') + (data.error || data.lastError || t('unknown')));
+                } else if (window._touchpadOpen && port) {
+                    alert(t('openKeptPort'));
+                }
+                await refreshStatus();
+            } catch (e) {
+                logResponse(url, 'GET', { error: e.message });
+            }
+        }
+
+        async function closePort() {
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/close');
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/close', 'GET', data);
+                await refreshStatus();
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/close', 'GET', { error: e.message });
+            }
+        }
+
+        async function reconnectPort() {
+            const port = selectedPort();
+            const url = port
+                ? '/api/v0/devices/touchpad/reconnect?port=' + encodeURIComponent(port)
+                : '/api/v0/devices/touchpad/reconnect';
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                logResponse(url, 'GET', data);
+                if (!data.success) {
+                    alert(t('reconnectFailed') + (data.error || data.lastError || t('unknown')));
+                }
+                await refreshStatus();
+            } catch (e) {
+                logResponse(url, 'GET', { error: e.message });
+            }
+        }
+
+        async function refreshFrame(fromPoll) {
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/frame');
+                const data = await response.json();
+                if (!fromPoll) logResponse('/api/v0/devices/touchpad/frame', 'GET', data);
+                if (data.last) {
+                    applyFrame(data.last);
+                }
+                if (data.isOpen !== undefined) {
+                    const open = !!data.isOpen;
+                    const ind = document.getElementById('openIndicator');
+                    if (ind) ind.className = 'status-indicator ' + (open ? 'status-open' : 'status-closed');
+                    document.getElementById('openText').textContent = open ? t('statusOpen') : t('statusClosed');
+                    if (window._dsShell) {
+                        window._dsShell.setConn(open ? 'ok' : '', open ? t('statusOpen') : t('statusClosed'));
+                        window._dsShell.setUpdated();
+                    }
+                }
+            } catch (e) {
+                if (!fromPoll) logResponse('/api/v0/devices/touchpad/frame', 'GET', { error: e.message });
+            }
+        }
+
+        async function clearFrame() {
+            try {
+                const response = await fetch('/api/v0/devices/touchpad/clear');
+                const data = await response.json();
+                logResponse('/api/v0/devices/touchpad/clear', 'GET', data);
+                lastTimestampMs = 0;
+                applyFrame({ seq: 0, x: 0, y: 0, u: 0, v: 0, a: 0, b: 0, raw: '', timestampMs: 0 });
+            } catch (e) {
+                logResponse('/api/v0/devices/touchpad/clear', 'GET', { error: e.message });
+            }
+        }
+
+        function setField(id, value, unit) {
+            const el = document.getElementById(id);
+            if (value === undefined || value === null || value === '') {
+                el.innerHTML = '-' + (unit ? '<span class="unit">' + unit + '</span>' : '');
+                return;
+            }
+            el.innerHTML = String(value) + (unit ? '<span class="unit">' + unit + '</span>' : '');
+        }
+
+        function applyFrame(f) {
+            if (!f) return;
+            lastFrameForMap = f;
+            setField('fSeq', f.seq);
+            document.getElementById('fRaw').textContent = f.raw || '-';
+            setField('fX', f.x, 'mm');
+            setField('fY', f.y, 'mm');
+            setField('fU', f.u, 'mm');
+            setField('fV', f.v, 'mm');
+            setField('fA', f.a, 'mm');
+            setField('fB', f.b, 'mm');
+            document.getElementById('fTs').textContent = f.timestampMs
+                ? new Date(f.timestampMs).toLocaleString()
+                : '-';
+
+            drawPad(f);
+
+            if (f.timestampMs && f.timestampMs !== lastTimestampMs && f.raw) {
+                lastTimestampMs = f.timestampMs;
+                pushHistory(f);
+                if (calibArmed && f.timestampMs !== calibIgnoreTs) {
+                    captureCalibTouch(f);
+                }
+                if (document.getElementById('autoMapRoi') && document.getElementById('autoMapRoi').checked) {
+                    mapLastFrameToRoi(true);
+                }
+            }
+        }
+
+        async function mapLastFrameToRoi(silent) {
+            const statusEl = document.getElementById('mapStatus');
+            const f = lastFrameForMap;
+            if (!f || !f.raw) {
+                statusEl.className = 'alert alert-warning py-2 small mb-3';
+                statusEl.textContent = t('noFrame');
+                return;
+            }
+            const qs = new URLSearchParams({
+                x: String(Number.isFinite(Number(f.x)) ? f.x : f.u),
+                y: String(Number.isFinite(Number(f.y)) ? f.y : f.v),
+                a: String(f.a),
+                b: String(f.b),
+                seq: String(f.seq)
+            });
+            const url = '/api/add_defect/get_imagepos_from_touchpad?' + qs.toString();
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (!silent) logResponse(url, 'GET', data);
+                document.getElementById('mapJson').textContent = JSON.stringify(data, null, 2);
+                if (!data.success) {
+                    statusEl.className = 'alert alert-danger py-2 small mb-3';
+                    statusEl.textContent = (data.error || t('mapFailed')) + ': ' + (data.detail || data.hint || '');
+                    lastMapData = null;
+                    updateCalibMappedUi();
+                    document.getElementById('mAdj').textContent = '-';
+                    document.getElementById('mActual').textContent = '-';
+                    const slopeEl = document.getElementById('mSlope');
+                    if (slopeEl) slopeEl.textContent = '-';
+                    document.getElementById('mCenter').textContent = '-';
+                    document.getElementById('mRoi').textContent = '-';
+                    return;
+                }
+                lastMapData = data;
+                updateCalibMappedUi();
+                drawMosaic();
+                statusEl.className = 'alert alert-success py-2 small mb-3';
+                statusEl.textContent = t('mappedOk') + f.seq + t('offsetsApplied');
+                document.getElementById('mAdj').textContent =
+                    fmtNum(data.xAdj != null ? data.xAdj : data.uAdj) + ' / ' +
+                    fmtNum(data.yAdj != null ? data.yAdj : data.vAdj) + ' mm';
+                document.getElementById('mActual').textContent =
+                    fmtNum(data.actualx) + ' / ' + fmtNum(data.actualy) + ' mm';
+                const slopeEl = document.getElementById('mSlope');
+                if (slopeEl) {
+                    slopeEl.textContent = fmtNum(data.slopeX) + ' / ' + fmtNum(data.slopeY) + ' mm';
+                }
+                if (Number.isFinite(numOrNaN(data.stopy))) lastStopy = numOrNaN(data.stopy);
+                document.getElementById('mCenter').textContent =
+                    fmtNum(data.centerx) + ' / ' + fmtNum(data.centery) + ' px';
+                document.getElementById('mRoi').textContent =
+                    fmtNum(data.imgx) + ',' + fmtNum(data.imgy) + ',' +
+                    fmtNum(data.imgw) + ',' + fmtNum(data.imgh);
+            } catch (e) {
+                if (!silent) logResponse(url, 'GET', { error: e.message });
+                statusEl.className = 'alert alert-danger py-2 small mb-3';
+                statusEl.textContent = t('requestFailed') + e.message;
+            }
+        }
+
+        function fmtNum(v) {
+            if (v === undefined || v === null) return '-';
+            const n = Number(v);
+            return Number.isFinite(n) ? n.toFixed(1) : String(v);
+        }
+
+        function setOffsetMsg(text, ok) {
+            const el = document.getElementById('offsetMsg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'small mt-2 ' + (ok ? 'ok' : 'err');
+        }
+
+        function advGet(key) {
+            return fetch('/api/v0/settings/advanced/get?key=' + encodeURIComponent(key))
+                .then((r) => r.json())
+                .catch(() => null);
+        }
+
+        function advSet(key, val, remark) {
+            const qs = new URLSearchParams({ key: key, val: String(val), remark: remark || '' });
+            return fetch('/api/v0/settings/advanced/set?' + qs.toString())
+                .then((r) => r.json())
+                .catch(() => null);
+        }
+
+        function fillNumberFromAdv(id, data, fallback) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const raw = data && data.KeyValue != null ? String(data.KeyValue).trim() : '';
+            el.value = raw === '' ? fallback : raw;
+        }
+
+        const AFFINE_KEYS = ['a11', 'a12', 'a13', 'a21', 'a22', 'a23'];
+        const DEFAULT_AFFINE = { a11: 1, a12: 0, a13: 0, a21: 0, a22: -1, a23: 0 };
+
+        function affineInputId(k) {
+            return 'affine' + k.charAt(0).toUpperCase() + k.slice(1);
+        }
+
+        function formatAffineNum(n) {
+            if (!Number.isFinite(n)) return '';
+            return String(Math.round(n * 1e8) / 1e8);
+        }
+
+        function parseAffineObject(raw) {
+            const out = Object.assign({}, DEFAULT_AFFINE);
+            if (!raw) return out;
+            try {
+                const parsed = (typeof raw === 'string') ? JSON.parse(raw) : raw;
+                AFFINE_KEYS.forEach((k) => {
+                    const n = Number(parsed && parsed[k]);
+                    if (Number.isFinite(n)) out[k] = n;
+                });
+            } catch (e) { /* keep default */ }
+            return out;
+        }
+
+        function fillAffineInputs(raw) {
+            const obj = parseAffineObject(raw);
+            AFFINE_KEYS.forEach((k) => {
+                const el = document.getElementById(affineInputId(k));
+                if (el) el.value = formatAffineNum(obj[k]);
+            });
+            syncAffineJsonPreview(obj);
+            return obj;
+        }
+
+        function readAffineObject() {
+            const out = {};
+            for (let i = 0; i < AFFINE_KEYS.length; i++) {
+                const k = AFFINE_KEYS[i];
+                const el = document.getElementById(affineInputId(k));
+                const n = el ? Number(String(el.value).trim()) : NaN;
+                if (!Number.isFinite(n)) return null;
+                out[k] = n;
+            }
+            return out;
+        }
+
+        function syncAffineJsonPreview(obj) {
+            const jsonEl = document.getElementById('nineMatrixJson');
+            if (!jsonEl) return;
+            const data = obj || readAffineObject();
+            jsonEl.textContent = data ? JSON.stringify(data, null, 2) : '-';
+        }
+
+        function applyAffineToFit(obj) {
+            if (!obj) return;
+            const json = JSON.stringify(obj);
+            lastNineFit = Object.assign({}, lastNineFit || {}, { success: true, affineMatrix: json });
+            syncAffineJsonPreview(obj);
+        }
+
+        function onAffineInputChange() {
+            const obj = readAffineObject();
+            if (obj) applyAffineToFit(obj);
+            else syncAffineJsonPreview(null);
+        }
+
+        function resetAffineDefault() {
+            fillAffineInputs(JSON.stringify(DEFAULT_AFFINE));
+            applyAffineToFit(DEFAULT_AFFINE);
+            setOffsetMsg(t('nineMatrixReset'), true);
+        }
+
+        async function loadOffsetSettings(silent) {
+            try {
+                const [ou, ov, w, l, om, cm, am] = await Promise.all([
+                    advGet('TouchPadOffsetU'),
+                    advGet('TouchPadOffsetV'),
+                    advGet('TouchPadWidthMm'),
+                    advGet('TouchPadLengthMm'),
+                    advGet('TouchPadOriginMode'),
+                    advGet('TouchPadCalibMode'),
+                    advGet('TouchPadAffineMatrix')
+                ]);
+                fillNumberFromAdv('offsetU', ou, '0');
+                fillNumberFromAdv('offsetV', ov, '0');
+                fillNumberFromAdv('padWidthMm', w, '2000');
+                fillNumberFromAdv('padLengthMm', l, '500');
+                const originEl = document.getElementById('originMode');
+                if (originEl) {
+                    const raw = om && om.KeyValue != null ? String(om.KeyValue).trim() : '0';
+                    originEl.value = (raw === '1') ? '1' : '0';
+                }
+                const modeRaw = cm && cm.KeyValue != null ? String(cm.KeyValue).trim() : '0';
+                setCalibModeUi(modeRaw === '1' ? 1 : 0, true);
+                const rawM = am && am.KeyValue != null ? String(am.KeyValue).trim() : '';
+                applyAffineToFit(fillAffineInputs(rawM || JSON.stringify(DEFAULT_AFFINE)));
+                if (!silent) setOffsetMsg(t('offsetLoaded'), true);
+            } catch (e) {
+                setOffsetMsg(t('offsetLoadFail'), false);
+            }
+        }
+
+        async function saveOffsetSettings() {
+            const widthMm = document.getElementById('padWidthMm').value.trim();
+            const lengthMm = document.getElementById('padLengthMm').value.trim();
+            if (!widthMm || Number(widthMm) <= 0 || !lengthMm || Number(lengthMm) <= 0) {
+                setOffsetMsg(t('offsetNeedSize'), false);
+                return;
+            }
+            const offsetU = document.getElementById('offsetU').value.trim();
+            const offsetV = document.getElementById('offsetV').value.trim();
+            const originMode = originModeValue();
+            const affineObj = readAffineObject() || DEFAULT_AFFINE;
+            setOffsetMsg(t('offsetSaving'), true);
+            try {
+                const results = await Promise.all([
+                    advSet('TouchPadOffsetU', offsetU === '' ? '0' : offsetU, '触摸板U方向偏移(mm)，仅单点模式'),
+                    advSet('TouchPadOffsetV', offsetV === '' ? '0' : offsetV, '触摸板V方向偏移(mm)，仅单点模式'),
+                    advSet('TouchPadWidthMm', widthMm, '触摸板有效宽度(mm)'),
+                    advSet('TouchPadLengthMm', lengthMm, '触摸板有效长度(mm)'),
+                    advSet('TouchPadOriginMode', originMode, '触摸板原点 0左下Y上 1左上Y下'),
+                    advSet('TouchPadCalibMode', String(calibModeUi === 1 ? 1 : 0), '触摸板标定 0单点平移 1九点仿射'),
+                    advSet('TouchPadAffineMatrix', JSON.stringify(affineObj), '触摸板九点仿射矩阵 JSON')
+                ]);
+                const ok = results.length > 0 && results.every((d) => d && d.success);
+                if (!ok) {
+                    setOffsetMsg(t('offsetSaveFail'), false);
+                    return;
+                }
+                setOffsetMsg(t('offsetSaved'), true);
+                if (lastFrameForMap && lastFrameForMap.raw) {
+                    mapLastFrameToRoi(true);
+                }
+            } catch (e) {
+                setOffsetMsg(t('offsetSaveFail'), false);
+            }
+        }
+
+        function numOrNaN(v) {
+            const n = Number(v);
+            return Number.isFinite(n) ? n : NaN;
+        }
+
+        function originModeValue() {
+            const el = document.getElementById('originMode');
+            return (el && el.value === '1') ? 1 : 0;
+        }
+
+        function padSizeMm() {
+            const w = numOrNaN(document.getElementById('padWidthMm').value);
+            const l = numOrNaN(document.getElementById('padLengthMm').value);
+            return {
+                width: (Number.isFinite(w) && w > 0) ? w : 2000,
+                length: (Number.isFinite(l) && l > 0) ? l : 500
+            };
+        }
+
+        function setCalibStep(n) {
+            for (let i = 1; i <= 4; i++) {
+                const el = document.getElementById('calibStep' + i);
+                if (el) el.classList.toggle('active', i === n);
+            }
+        }
+
+        function setCalibWait(kind, text) {
+            const el = document.getElementById('calibWaitBadge');
+            if (!el) return;
+            el.className = 'badge rounded-pill px-3 py-2 align-self-center' + (kind ? ' ' + kind : '');
+            el.textContent = text;
+        }
+
+        function setCalibArmed(on) {
+            calibArmed = on;
+            const canvas = document.getElementById('padCanvas');
+            if (canvas) canvas.classList.toggle('calib-armed', on);
+        }
+
+        function armCalibCapture() {
+            const ax = numOrNaN(document.getElementById('calibActualX').value);
+            const ay = numOrNaN(document.getElementById('calibActualY').value);
+            if (!Number.isFinite(ax) || !Number.isFinite(ay)) {
+                setOffsetMsg(t('needActualXY'), false);
+                setCalibStep(1);
+                return;
+            }
+            calibIgnoreTs = lastTimestampMs;
+            setCalibArmed(true);
+            setCalibWait('waiting', t('calibWaiting'));
+            setCalibStep(2);
+            setOffsetMsg(t('calibWaitingHint'), true);
+        }
+
+        async function captureCalibTouch(f) {
+            if (!f) return;
+            const padX = Number.isFinite(numOrNaN(f.x)) ? numOrNaN(f.x) : numOrNaN(f.u);
+            const padY = Number.isFinite(numOrNaN(f.y)) ? numOrNaN(f.y) : numOrNaN(f.v);
+            if (!Number.isFinite(padX) || !Number.isFinite(padY)) {
+                setOffsetMsg(t('needTouchUV'), false);
+                return;
+            }
+            calibTouchU = padX;
+            calibTouchV = padY;
+            document.getElementById('calibTouchU').value = padX.toFixed(1);
+            document.getElementById('calibTouchV').value = padY.toFixed(1);
+            setCalibArmed(false);
+            setCalibWait('ok', t('calibCaptured'));
+            lastFrameForMap = f;
+            drawPad(f);
+            if (calibModeUi === 1) {
+                assignNinePointFromCurrent();
+                setCalibStep(2);
+                await mapLastFrameToRoi(true);
+            } else {
+                setCalibStep(3);
+                await mapLastFrameToRoi(true);
+                addSingleCalibPoint();
+            }
+        }
+
+        function useCurrentFrameForCalib() {
+            if (!lastFrameForMap || !lastFrameForMap.raw) {
+                setOffsetMsg(t('noFrame'), false);
+                return;
+            }
+            captureCalibTouch(lastFrameForMap);
+        }
+
+        function onPadCanvasClick(ev) {
+            if (!calibArmed) return;
+            const canvas = document.getElementById('padCanvas');
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return;
+            const nx = (ev.clientX - rect.left) / rect.width;
+            const ny = (ev.clientY - rect.top) / rect.height;
+            const size = padSizeMm();
+            const u = Math.max(0, Math.min(size.width, nx * size.width));
+            const vRaw = (originModeValue() === 1) ? ny : (1 - ny);
+            const v = Math.max(0, Math.min(size.length, vRaw * size.length));
+            const prev = lastFrameForMap || {};
+            captureCalibTouch({
+                seq: prev.seq || 0,
+                x: u,
+                y: v,
+                u: u,
+                v: v,
+                a: prev.a || 40,
+                b: prev.b || 40,
+                raw: 'calib-click',
+                timestampMs: Date.now()
+            });
+        }
+
+        function updateCalibMappedUi() {
+            const mappedEl = document.getElementById('calibMapped');
+            if (mappedEl) {
+                if (lastMapData && lastMapData.success !== false) {
+                    mappedEl.textContent = fmtNum(lastMapData.actualx) + ' / ' + fmtNum(lastMapData.actualy) + ' mm';
+                } else {
+                    mappedEl.textContent = '-';
+                }
+            }
+            if (singlePoints.length) {
+                applySingleAverage();
+                return;
+            }
+            if (calibModeUi !== 1 && Number.isFinite(calibTouchU) && Number.isFinite(numOrNaN(document.getElementById('calibActualX').value))) {
+                computeCalibOffset();
+                return;
+            }
+            const deltaEl = document.getElementById('calibDelta');
+            if (deltaEl) deltaEl.textContent = '-';
+        }
+
+        function currentCalibInputs() {
+            const actualX = numOrNaN(document.getElementById('calibActualX').value);
+            const actualY = numOrNaN(document.getElementById('calibActualY').value);
+            const u = Number.isFinite(calibTouchU) ? calibTouchU : numOrNaN(document.getElementById('calibTouchU').value);
+            const v = Number.isFinite(calibTouchV) ? calibTouchV : numOrNaN(document.getElementById('calibTouchV').value);
+            if (!Number.isFinite(actualX) || !Number.isFinite(actualY)) {
+                return { error: t('needActualXY'), step: 1 };
+            }
+            if (!Number.isFinite(u) || !Number.isFinite(v)) {
+                return { error: t('needTouchUV'), step: 2 };
+            }
+            return { actualX: actualX, actualY: actualY, padX: u, padY: v };
+        }
+
+        function computeSingleOffsetPair(actualX, actualY, u, v) {
+            const size = padSizeMm();
+            const offsetU = actualX - u;
+            const topY = lastMapData ? numOrNaN(lastMapData.topY) : NaN;
+            const stopy = lastMapData ? numOrNaN(lastMapData.stopy) : NaN;
+            const cover = lastMapData ? numOrNaN(lastMapData.boardCoverMm) : NaN;
+            const coverMm = (Number.isFinite(cover) && cover > 0) ? cover : size.length;
+            const originY = Number.isFinite(topY) ? topY : stopy;
+            if (!Number.isFinite(originY) || coverMm <= 1e-3) {
+                return { error: '请先映射一帧以取得 topY / boardCoverMm' };
+            }
+            let vAdj;
+            if (originModeValue() === 1) {
+                vAdj = ((originY - actualY) / coverMm) * size.length;
+            } else {
+                vAdj = ((actualY - (originY - coverMm)) / coverMm) * size.length;
+            }
+            return {
+                actualX: actualX,
+                actualY: actualY,
+                padX: u,
+                padY: v,
+                offsetU: offsetU,
+                offsetV: vAdj - v
+            };
+        }
+
+        function applySingleAverage() {
+            const countEl = document.getElementById('singleCount');
+            if (countEl) countEl.textContent = String(singlePoints.length);
+            const deltaEl = document.getElementById('calibDelta');
+            if (!singlePoints.length) {
+                if (deltaEl) deltaEl.textContent = '-';
+                return null;
+            }
+            let sumU = 0;
+            let sumV = 0;
+            for (let i = 0; i < singlePoints.length; i++) {
+                sumU += singlePoints[i].offsetU;
+                sumV += singlePoints[i].offsetV;
+            }
+            const avgU = sumU / singlePoints.length;
+            const avgV = sumV / singlePoints.length;
+            document.getElementById('offsetU').value = avgU.toFixed(1);
+            document.getElementById('offsetV').value = avgV.toFixed(1);
+            if (deltaEl) deltaEl.textContent = fmtNum(avgU) + ' / ' + fmtNum(avgV) + ' mm';
+            return { offsetU: avgU, offsetV: avgV };
+        }
+
+        function recomputeSinglePoints() {
+            const next = [];
+            for (let i = 0; i < singlePoints.length; i++) {
+                const p = singlePoints[i];
+                const r = computeSingleOffsetPair(p.actualX, p.actualY, p.padX, p.padY);
+                if (r.error) {
+                    next.push(p);
+                } else {
+                    r.imgx = p.imgx;
+                    r.imgy = p.imgy;
+                    next.push(r);
+                }
+            }
+            singlePoints = next;
+            applySingleAverage();
+            renderSinglePoints();
+        }
+
+        function renderSinglePoints() {
+            const body = document.getElementById('singlePointsBody');
+            if (!body) return;
+            if (!singlePoints.length) {
+                body.innerHTML = '<tr><td colspan="5" class="text-muted text-center py-2">' + t('singleEmpty') + '</td></tr>';
+                const countEl = document.getElementById('singleCount');
+                if (countEl) countEl.textContent = '0';
+                return;
+            }
+            body.innerHTML = singlePoints.map((p, i) => {
+                return '<tr><td>' + (i + 1) + '</td>'
+                    + '<td>' + fmtNum(p.actualX) + ' / ' + fmtNum(p.actualY) + '</td>'
+                    + '<td>' + fmtNum(p.padX) + ' / ' + fmtNum(p.padY) + '</td>'
+                    + '<td>' + fmtNum(p.offsetU) + ' / ' + fmtNum(p.offsetV) + '</td>'
+                    + '<td><button class="btn btn-sm btn-outline-danger py-0" type="button" onclick="removeSinglePoint(' + i + ')">&times;</button></td></tr>';
+            }).join('');
+            const countEl = document.getElementById('singleCount');
+            if (countEl) countEl.textContent = String(singlePoints.length);
+        }
+
+        function addSingleCalibPoint() {
+            const inputs = currentCalibInputs();
+            if (inputs.error) {
+                setOffsetMsg(inputs.error, false);
+                if (inputs.step) setCalibStep(inputs.step);
+                return null;
+            }
+            calibTouchU = inputs.padX;
+            calibTouchV = inputs.padY;
+            const pair = computeSingleOffsetPair(inputs.actualX, inputs.actualY, inputs.padX, inputs.padY);
+            if (pair.error) {
+                setOffsetMsg(pair.error, false);
+                return null;
+            }
+            pair.imgx = mosaicClick ? mosaicClick.imgx : NaN;
+            pair.imgy = mosaicClick ? mosaicClick.imgy : NaN;
+            singlePoints.push(pair);
+            applySingleAverage();
+            renderSinglePoints();
+            drawMosaic();
+            setCalibStep(4);
+            setOffsetMsg(t('singleAdded') + ' n=' + singlePoints.length, true);
+            return pair;
+        }
+
+        function removeSinglePoint(i) {
+            if (i < 0 || i >= singlePoints.length) return;
+            singlePoints.splice(i, 1);
+            applySingleAverage();
+            renderSinglePoints();
+            drawMosaic();
+        }
+
+        function clearSinglePoints() {
+            singlePoints = [];
+            applySingleAverage();
+            renderSinglePoints();
+            drawMosaic();
+            setOffsetMsg(t('singleClear'), true);
+        }
+
+        function computeCalibOffset() {
+            const inputs = currentCalibInputs();
+            if (inputs.error) {
+                setOffsetMsg(inputs.error, false);
+                if (inputs.step) setCalibStep(inputs.step);
+                return null;
+            }
+            calibTouchU = inputs.padX;
+            calibTouchV = inputs.padY;
+            const pair = computeSingleOffsetPair(inputs.actualX, inputs.actualY, inputs.padX, inputs.padY);
+            if (pair.error) {
+                setOffsetMsg(pair.error, false);
+                return null;
+            }
+            const mappedX = lastMapData ? numOrNaN(lastMapData.actualx) : NaN;
+            const mappedY = lastMapData ? numOrNaN(lastMapData.actualy) : NaN;
+            const mappedEl = document.getElementById('calibMapped');
+            if (mappedEl) {
+                mappedEl.textContent =
+                    (Number.isFinite(mappedX) ? fmtNum(mappedX) : '-') + ' / ' +
+                    (Number.isFinite(mappedY) ? fmtNum(mappedY) : '-') + ' mm';
+            }
+            if (singlePoints.length) {
+                applySingleAverage();
+            } else {
+                const deltaEl = document.getElementById('calibDelta');
+                if (deltaEl) deltaEl.textContent = fmtNum(pair.offsetU) + ' / ' + fmtNum(pair.offsetV) + ' mm';
+                document.getElementById('offsetU').value = pair.offsetU.toFixed(1);
+                document.getElementById('offsetV').value = pair.offsetV.toFixed(1);
+            }
+            setCalibStep(4);
+            setOffsetMsg(t('offsetComputed'), true);
+            return pair;
+        }
+
+        async function saveCalibOffset() {
+            if (singlePoints.length) {
+                recomputeSinglePoints();
+                if (!applySingleAverage()) return;
+            } else if (!computeCalibOffset()) {
+                return;
+            }
+            calibModeUi = 0;
+            await saveOffsetSettings();
+        }
+
+        function formOffsetU() {
+            const n = numOrNaN(document.getElementById('offsetU').value);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function formOffsetV() {
+            const n = numOrNaN(document.getElementById('offsetV').value);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        function slopeFromActual(actualX, actualY) {
+            const stopy = Number.isFinite(lastStopy) ? lastStopy
+                : (lastMapData ? numOrNaN(lastMapData.stopy) : 0);
+            const topY = stopy;
+            const leftX = 0;
+            return {
+                stopy: stopy,
+                topY: topY,
+                leftX: leftX,
+                slopeX: actualX - leftX,
+                slopeY: actualY - topY
+            };
+        }
+
+        function collectedNinePoints() {
+            return ninePoints.filter((p) => p && Number.isFinite(p.padX) && Number.isFinite(p.slopeX));
+        }
+
+        function updateCalibModeUi() {
+            if (calibModeUi === 1) {
+                const originEl = document.getElementById('originMode');
+                if (originEl) originEl.value = '1';
+                const nineStep = document.getElementById('ninePointPanel');
+                if (nineStep) nineStep.classList.add('active');
+            }
+        }
+
+        function setCalibModeUi(mode, silent) {
+            calibModeUi = (Number(mode) === 1) ? 1 : 0;
+            suppressCalibTabMsg = !!silent;
+            const btn = document.getElementById(calibModeUi === 1 ? 'tab-nine-btn' : 'tab-single-btn');
+            if (btn && typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(btn).show();
+            }
+            updateCalibModeUi();
+            renderNineGrid();
+            renderSinglePoints();
+            if (!silent) {
+                setOffsetMsg(t(calibModeUi === 1 ? 'calibModeNineHint' : 'calibModeSingleHint'), true);
+            }
+            setTimeout(function () { suppressCalibTabMsg = false; }, 0);
+        }
+
+        function selectNineIndex(i) {
+            if (i < 0 || i > 8) return;
+            nineIndex = i;
+            renderNineGrid();
+            const pt = ninePoints[i];
+            if (pt) {
+                if (Number.isFinite(pt.actualX)) document.getElementById('calibActualX').value = pt.actualX.toFixed(1);
+                if (Number.isFinite(pt.actualY)) document.getElementById('calibActualY').value = pt.actualY.toFixed(1);
+                if (Number.isFinite(pt.padX)) {
+                    calibTouchU = pt.padX;
+                    document.getElementById('calibTouchU').value = pt.padX.toFixed(1);
+                }
+                if (Number.isFinite(pt.padY)) {
+                    calibTouchV = pt.padY;
+                    document.getElementById('calibTouchV').value = pt.padY.toFixed(1);
+                }
+                const slopeEl = document.getElementById('nineSlope');
+                if (slopeEl) slopeEl.textContent = fmtNum(pt.slopeX) + ' / ' + fmtNum(pt.slopeY) + ' mm';
+            }
+            const cur = document.getElementById('nineCurrentLabel');
+            if (cur) cur.textContent = String(i + 1) + ' ' + t(NINE_I18N_KEYS[i]);
+        }
+
+        function renderNineGrid() {
+            const grid = document.getElementById('nineGrid');
+            if (!grid) return;
+            const filled = collectedNinePoints().length;
+            const countEl = document.getElementById('nineCount');
+            if (countEl) countEl.textContent = filled + ' / 9';
+            const cur = document.getElementById('nineCurrentLabel');
+            if (cur) cur.textContent = String(nineIndex + 1) + ' ' + t(NINE_I18N_KEYS[nineIndex]);
+            grid.innerHTML = NINE_I18N_KEYS.map((key, i) => {
+                const pt = ninePoints[i];
+                const cls = 'nine-cell' + (i === nineIndex ? ' active' : '') + (pt ? ' filled' : '');
+                const meta = pt
+                    ? ('pad ' + fmtNum(pt.padX) + ',' + fmtNum(pt.padY)
+                        + '<br>slope ' + fmtNum(pt.slopeX) + ',' + fmtNum(pt.slopeY))
+                    : t('nineEmpty');
+                return '<div class="' + cls + '" onclick="selectNineIndex(' + i + ')">'
+                    + '<div class="nine-name">' + (i + 1) + ' ' + t(key) + '</div>'
+                    + '<div class="nine-meta">' + meta + '</div></div>';
+            }).join('');
+        }
+
+        function clearNinePoints() {
+            ninePoints = Array(9).fill(null);
+            nineIndex = 0;
+            const rmsEl = document.getElementById('nineRms');
+            if (rmsEl) rmsEl.textContent = '-';
+            renderNineGrid();
+            drawMosaic();
+            setOffsetMsg(t('nineClear'), true);
+        }
+
+        function assignNinePointFromCurrent() {
+            const actualX = numOrNaN(document.getElementById('calibActualX').value);
+            const actualY = numOrNaN(document.getElementById('calibActualY').value);
+            const u = Number.isFinite(calibTouchU) ? calibTouchU : numOrNaN(document.getElementById('calibTouchU').value);
+            const v = Number.isFinite(calibTouchV) ? calibTouchV : numOrNaN(document.getElementById('calibTouchV').value);
+            if (!Number.isFinite(actualX) || !Number.isFinite(actualY)) {
+                setOffsetMsg(t('needActualXY'), false);
+                setCalibStep(1);
+                return;
+            }
+            if (!Number.isFinite(u) || !Number.isFinite(v)) {
+                setOffsetMsg(t('needTouchUV'), false);
+                return;
+            }
+            const sl = slopeFromActual(actualX, actualY);
+            const savedIndex = nineIndex;
+            ninePoints[savedIndex] = {
+                padX: u,
+                padY: v,
+                actualX: actualX,
+                actualY: actualY,
+                slopeX: sl.slopeX,
+                slopeY: sl.slopeY,
+                imgx: mosaicClick ? mosaicClick.imgx : NaN,
+                imgy: mosaicClick ? mosaicClick.imgy : NaN
+            };
+            const slopeEl = document.getElementById('nineSlope');
+            if (slopeEl) slopeEl.textContent = sl.slopeX.toFixed(1) + ' / ' + sl.slopeY.toFixed(1) + ' mm';
+            let next = -1;
+            for (let i = 1; i <= 9; i++) {
+                const idx = (nineIndex + i) % 9;
+                if (!ninePoints[idx]) {
+                    next = idx;
+                    break;
+                }
+            }
+            if (next >= 0) nineIndex = next;
+            renderNineGrid();
+            drawMosaic();
+            setOffsetMsg(t('calibCaptured') + ' #' + (savedIndex + 1), true);
+        }
+
+        async function fitNineAffine() {
+            const pts = collectedNinePoints();
+            if (pts.length < 3) {
+                setOffsetMsg(t('nineNeedPoints'), false);
+                return null;
+            }
+            const body = {
+                points: pts.map((p) => ({
+                    padX: p.padX,
+                    padY: p.padY,
+                    actualX: p.actualX,
+                    actualY: p.actualY,
+                    slopeX: p.slopeX,
+                    slopeY: p.slopeY
+                }))
+            };
+            try {
+                const response = await fetch('/api/add_defect/fit_touchpad_affine', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body)
+                });
+                const data = await response.json();
+                logResponse('/api/add_defect/fit_touchpad_affine', 'POST', data);
+                lastNineFit = data;
+                const rmsEl = document.getElementById('nineRms');
+                if (rmsEl) rmsEl.textContent = data.success ? fmtNum(data.rms) + ' mm' : '-';
+                if (data.affineMatrix) {
+                    fillAffineInputs(data.affineMatrix);
+                    applyAffineToFit(parseAffineObject(data.affineMatrix));
+                } else {
+                    const jsonEl = document.getElementById('nineMatrixJson');
+                    if (jsonEl) jsonEl.textContent = JSON.stringify(data, null, 2);
+                }
+                if (!data.success) {
+                    setOffsetMsg(t('nineFitFail') + ': ' + (data.detail || data.error || ''), false);
+                    return null;
+                }
+                setOffsetMsg(t('nineFitOk') + ' RMS ' + fmtNum(data.rms) + ' mm', true);
+                return data;
+            } catch (e) {
+                setOffsetMsg(t('requestFailed') + e.message, false);
+                return null;
+            }
+        }
+
+        async function saveNineAffine() {
+            const fromEditor = readAffineObject();
+            let data = lastNineFit;
+            if (fromEditor) {
+                data = Object.assign({}, data || {}, { success: true, affineMatrix: JSON.stringify(fromEditor) });
+            } else if (!data || !data.success || !data.affineMatrix) {
+                data = await fitNineAffine();
+            }
+            if (!data || !data.success || !data.affineMatrix) {
+                if (!fromEditor) setOffsetMsg(t('nineMatrixNeed'), false);
+                return;
+            }
+            calibModeUi = 1;
+            setCalibModeUi(1, true);
+            setOffsetMsg(t('offsetSaving'), true);
+            try {
+                const results = await Promise.all([
+                    advSet('TouchPadAffineMatrix', data.affineMatrix, '触摸板九点仿射矩阵 JSON'),
+                    advSet('TouchPadCalibMode', '1', '触摸板标定 0单点平移 1九点仿射'),
+                    advSet('TouchPadOriginMode', '1', '触摸板原点 0左下Y上 1左上Y下')
+                ]);
+                const ok = results.length > 0 && results.every((d) => d && d.success);
+                if (!ok) {
+                    setOffsetMsg(t('offsetSaveFail'), false);
+                    return;
+                }
+                const originEl = document.getElementById('originMode');
+                if (originEl) originEl.value = '1';
+                setOffsetMsg(t('nineSaved'), true);
+                if (lastFrameForMap && lastFrameForMap.raw) {
+                    mapLastFrameToRoi(true);
+                }
+            } catch (e) {
+                setOffsetMsg(t('offsetSaveFail'), false);
+            }
+        }
+
+        function setMosaicLoadMsg(text, isErr) {
+            const el = document.getElementById('mosaicLoadMsg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'small align-self-center ' + (isErr ? 'text-danger' : 'text-muted');
+        }
+
+        function updateMosaicTypeButtons() {
+            const b0 = document.getElementById('mosaicType0');
+            const b1 = document.getElementById('mosaicType1');
+            if (b0) b0.classList.toggle('active', mosaicImgType === 0);
+            if (b1) b1.classList.toggle('active', mosaicImgType === 1);
+        }
+
+        function releaseMosaicTiles() {
+            mosaicTiles.forEach((tile) => {
+                if (tile && tile.drawable && typeof tile.drawable.close === 'function') {
+                    tile.drawable.close();
+                }
+            });
+            mosaicTiles = [];
+        }
+
+        function resizeMosaicCanvas() {
+            const wrap = document.getElementById('mosaicWrap');
+            const canvas = document.getElementById('mosaicCanvas');
+            if (!wrap || !canvas) return;
+            const dpr = window.devicePixelRatio || 1;
+            const w = Math.max(1, wrap.clientWidth);
+            const h = Math.max(1, wrap.clientHeight);
+            canvas.width = Math.round(w * dpr);
+            canvas.height = Math.round(h * dpr);
+            canvas.style.width = w + 'px';
+            canvas.style.height = h + 'px';
+            drawMosaic();
+        }
+
+        function computeMosaicLayout() {
+            const canvas = document.getElementById('mosaicCanvas');
+            if (!canvas || mosaicNatW <= 0 || mosaicNatH <= 0) {
+                return { scale: 1, ox: 0, oy: 0 };
+            }
+            const pad = 8 * (window.devicePixelRatio || 1);
+            const fit = Math.min((canvas.width - pad * 2) / mosaicNatW, (canvas.height - pad * 2) / mosaicNatH);
+            const scale = Math.max(0.01, fit * mosaicZoom);
+            return {
+                scale: scale,
+                ox: (canvas.width - mosaicNatW * scale) / 2 + mosaicPanX,
+                oy: (canvas.height - mosaicNatH * scale) / 2 + mosaicPanY
+            };
+        }
+
+        function drawMosaic() {
+            const canvas = document.getElementById('mosaicCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#1e1e1e';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (!mosaicTiles.length || mosaicNatW <= 0) return;
+            mosaicLayout = computeMosaicLayout();
+            const scale = mosaicLayout.scale;
+            const ox = mosaicLayout.ox;
+            const oy = mosaicLayout.oy;
+            mosaicTiles.forEach((tile) => {
+                if (!tile.drawable) return;
+                ctx.drawImage(
+                    tile.drawable,
+                    0, 0, tile.w, tile.h,
+                    ox, oy + tile.yStart * scale,
+                    tile.w * scale, tile.h * scale
+                );
+            });
+            if (lastMapData && lastMapData.success !== false && lastMapData.imgx != null) {
+                const rx = ox + Number(lastMapData.imgx) * scale;
+                const ry = oy + Number(lastMapData.imgy) * scale;
+                const rw = Number(lastMapData.imgw || 0) * scale;
+                const rh = Number(lastMapData.imgh || 0) * scale;
+                ctx.strokeStyle = '#6b7280';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(rx, ry, Math.max(2, rw), Math.max(2, rh));
+                if (lastMapData.centerx != null) {
+                    ctx.fillStyle = '#6b7280';
+                    ctx.beginPath();
+                    ctx.arc(ox + Number(lastMapData.centerx) * scale, oy + Number(lastMapData.centery) * scale, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            if (mosaicClick) {
+                const x = ox + mosaicClick.imgx * scale;
+                const y = oy + mosaicClick.imgy * scale;
+                ctx.strokeStyle = '#ffc107';
+                ctx.fillStyle = '#ffc107';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, 8, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ninePoints.forEach((pt, i) => {
+                if (!pt || !Number.isFinite(pt.imgx) || !Number.isFinite(pt.imgy)) return;
+                const x = ox + pt.imgx * scale;
+                const y = oy + pt.imgy * scale;
+                ctx.fillStyle = i === nineIndex ? '#6b7280' : '#20c997';
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = '11px sans-serif';
+                ctx.fillText(String(i + 1), x - 3, y + 4);
+            });
+            singlePoints.forEach((pt, i) => {
+                if (!pt || !Number.isFinite(pt.imgx) || !Number.isFinite(pt.imgy)) return;
+                const x = ox + pt.imgx * scale;
+                const y = oy + pt.imgy * scale;
+                ctx.fillStyle = '#fd7e14';
+                ctx.beginPath();
+                ctx.arc(x, y, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = '11px sans-serif';
+                ctx.fillText(String(i + 1), x - 3, y + 4);
+            });
+        }
+
+        function mosaicEventToImage(ev) {
+            const canvas = document.getElementById('mosaicCanvas');
+            if (!canvas || mosaicNatW <= 0) return null;
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return null;
+            const px = (ev.clientX - rect.left) * (canvas.width / rect.width);
+            const py = (ev.clientY - rect.top) * (canvas.height / rect.height);
+            const imgx = (px - mosaicLayout.ox) / mosaicLayout.scale;
+            const imgy = (py - mosaicLayout.oy) / mosaicLayout.scale;
+            if (!Number.isFinite(imgx) || !Number.isFinite(imgy)) return null;
+            if (imgx < 0 || imgy < 0 || imgx > mosaicNatW || imgy > mosaicNatH) return null;
+            return { imgx: imgx, imgy: imgy };
+        }
+
+        async function onMosaicClick(ev) {
+            if (mosaicLastDragMoved) return;
+            const pos = mosaicEventToImage(ev);
+            if (!pos) {
+                setMosaicLoadMsg(t('mosaicClickOut'), true);
+                return;
+            }
+            const params = new URLSearchParams({
+                imgx: String(pos.imgx),
+                imgy: String(pos.imgy)
+            });
+            const url = '/api/add_defect/get_actualpos_from_imagepos?' + params.toString();
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                logResponse(url, 'GET', data);
+                const ax = Number(data.actualx);
+                const ay = Number(data.actualy);
+                if (!Number.isFinite(ax) || !Number.isFinite(ay)) {
+                    setMosaicLoadMsg(t('mosaicLoadFail'), true);
+                    return;
+                }
+                mosaicClick = { imgx: pos.imgx, imgy: pos.imgy, actualx: ax, actualy: ay };
+                document.getElementById('calibActualX').value = ax.toFixed(1);
+                document.getElementById('calibActualY').value = ay.toFixed(1);
+                document.getElementById('calibImgPos').textContent =
+                    Math.round(pos.imgx) + ' / ' + Math.round(pos.imgy) + ' px';
+                if (Number.isFinite(Number(data.stopy))) lastStopy = Number(data.stopy);
+                const sl = slopeFromActual(ax, ay);
+                const overlay = document.getElementById('mosaicOverlay');
+                if (overlay) {
+                    overlay.textContent = t('mosaicClickOk') + ': ' + ax.toFixed(1) + ' / ' + ay.toFixed(1) + ' mm'
+                        + '  slope ' + sl.slopeX.toFixed(1) + ' / ' + sl.slopeY.toFixed(1);
+                }
+                const slopeEl = document.getElementById('nineSlope');
+                if (slopeEl) slopeEl.textContent = sl.slopeX.toFixed(1) + ' / ' + sl.slopeY.toFixed(1) + ' mm';
+                setCalibStep(2);
+                setMosaicLoadMsg(t('mosaicClickOk'), false);
+                drawMosaic();
+            } catch (e) {
+                setMosaicLoadMsg(t('requestFailed') + e.message, true);
+            }
+        }
+
+        function resetMosaicView() {
+            mosaicZoom = 1;
+            mosaicPanX = 0;
+            mosaicPanY = 0;
+            drawMosaic();
+        }
+
+        function onMosaicWheel(ev) {
+            ev.preventDefault();
+            const factor = ev.deltaY < 0 ? 1.12 : 1 / 1.12;
+            mosaicZoom = Math.max(0.4, Math.min(12, mosaicZoom * factor));
+            drawMosaic();
+        }
+
+        function setupMosaicInteractions() {
+            const canvas = document.getElementById('mosaicCanvas');
+            if (!canvas) return;
+            canvas.addEventListener('click', onMosaicClick);
+            canvas.addEventListener('wheel', onMosaicWheel, { passive: false });
+            canvas.addEventListener('mousedown', (ev) => {
+                if (ev.button !== 0) return;
+                mosaicDrag = { x: ev.clientX, y: ev.clientY, panX: mosaicPanX, panY: mosaicPanY, moved: false };
+            });
+            window.addEventListener('mousemove', (ev) => {
+                if (!mosaicDrag) return;
+                const dx = ev.clientX - mosaicDrag.x;
+                const dy = ev.clientY - mosaicDrag.y;
+                if (Math.abs(dx) + Math.abs(dy) > 4) mosaicDrag.moved = true;
+                const dpr = window.devicePixelRatio || 1;
+                mosaicPanX = mosaicDrag.panX + dx * dpr;
+                mosaicPanY = mosaicDrag.panY + dy * dpr;
+                drawMosaic();
+            });
+            window.addEventListener('mouseup', () => {
+                mosaicLastDragMoved = !!(mosaicDrag && mosaicDrag.moved);
+                mosaicDrag = null;
+            });
+        }
+
+        async function decodeMosaicBlob(blob) {
+            if (typeof createImageBitmap === 'function') {
+                return createImageBitmap(blob);
+            }
+            return new Promise((resolve, reject) => {
+                const im = new Image();
+                const ou = URL.createObjectURL(blob);
+                im.onload = () => {
+                    URL.revokeObjectURL(ou);
+                    resolve(im);
+                };
+                im.onerror = () => {
+                    URL.revokeObjectURL(ou);
+                    reject(new Error('tile decode failed'));
+                };
+                im.src = ou;
+            });
+        }
+
+        async function loadMosaic(imgType) {
+            if (imgType === 0 || imgType === 1) mosaicImgType = imgType;
+            updateMosaicTypeButtons();
+            if (mosaicAbort) mosaicAbort.abort();
+            mosaicAbort = new AbortController();
+            const signal = mosaicAbort.signal;
+            setMosaicLoadMsg(t('mosaicLoading'), false);
+            mosaicClick = null;
+            document.getElementById('calibImgPos').textContent = '-';
+            const overlay = document.getElementById('mosaicOverlay');
+            if (overlay) overlay.textContent = t('mosaicClickHint');
+            try {
+                const listUrl = '/api/add_defect/get_image_list?imgtype=' + mosaicImgType;
+                const response = await fetch(listUrl, { signal });
+                const data = await response.json();
+                logResponse(listUrl, 'GET', {
+                    success: data && data.success,
+                    tileCount: data && data.images ? data.images.length : 0,
+                    totalWidth: data && data.totalWidth,
+                    totalHeight: data && data.totalHeight
+                });
+                if (!data || data.success === false || !data.images || data.images.length === 0) {
+                    releaseMosaicTiles();
+                    mosaicNatW = 0;
+                    mosaicNatH = 0;
+                    resizeMosaicCanvas();
+                    setMosaicLoadMsg((data && (data.error || data.detail)) || t('mosaicEmpty'), true);
+                    return;
+                }
+                let accY = 0;
+                data.images.forEach((img) => {
+                    img.yStart = accY;
+                    accY += img.h;
+                });
+                mosaicNatW = data.totalWidth || (data.images[0] && data.images[0].w) || 0;
+                mosaicNatH = data.totalHeight || accY;
+                const tiles = await Promise.all(data.images.map(async (imgMeta) => {
+                    const fileUrl = '/api/add_defect/get_file?path=' + encodeURIComponent(imgMeta.url);
+                    const tileRes = await fetch(fileUrl, { signal });
+                    if (!tileRes.ok) throw new Error('tile HTTP ' + tileRes.status);
+                    const blob = await tileRes.blob();
+                    const drawable = await decodeMosaicBlob(blob);
+                    return {
+                        drawable: drawable,
+                        yStart: imgMeta.yStart,
+                        w: imgMeta.w,
+                        h: imgMeta.h
+                    };
+                }));
+                if (signal.aborted) {
+                    tiles.forEach((tile) => {
+                        if (tile.drawable && typeof tile.drawable.close === 'function') tile.drawable.close();
+                    });
+                    return;
+                }
+                releaseMosaicTiles();
+                mosaicTiles = tiles;
+                mosaicZoom = 1;
+                mosaicPanX = 0;
+                mosaicPanY = 0;
+                resizeMosaicCanvas();
+                setMosaicLoadMsg(mosaicNatW + ' x ' + mosaicNatH + ' / ' + mosaicTiles.length, false);
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                setMosaicLoadMsg(t('mosaicLoadFail') + ': ' + e.message, true);
+            }
+        }
+
+        function pushHistory(f) {
+            history.unshift(f);
+            if (history.length > MAX_HISTORY) history.pop();
+            renderHistory();
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const body = document.getElementById('historyBody');
+            if (history.length === 0) {
+                body.innerHTML = '<tr><td colspan="9" class="text-muted text-center py-3">' + t('waitingFrames') + '</td></tr>';
+                return;
+            }
+            body.innerHTML = history.map((f, i) => {
+                const t = f.timestampMs ? new Date(f.timestampMs).toLocaleTimeString() : '-';
+                const cls = i === 0 ? 'flash-new' : '';
+                return `<tr class="${cls}">
+                    <td>${t}</td>
+                    <td>${f.seq}</td>
+                    <td>${f.x}</td>
+                    <td>${f.y}</td>
+                    <td>${f.u}</td>
+                    <td>${f.v}</td>
+                    <td>${f.a}</td>
+                    <td>${f.b}</td>
+                    <td class="raw-line">${f.raw || ''}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function drawPad(f) {
+            const canvas = document.getElementById('padCanvas');
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width;
+            const H = canvas.height;
+            const size = padSizeMm();
+            const maxX = size.width;
+            const maxY = size.length;
+
+            ctx.fillStyle = '#1e1e1e';
+            ctx.fillRect(0, 0, W, H);
+
+            // grid
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const x = (W / 4) * i;
+                const y = (H / 4) * i;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#888';
+            ctx.font = '12px sans-serif';
+            const topLeftOrigin = originModeValue() === 1;
+            ctx.fillText('0', 4, topLeftOrigin ? 14 : (H - 6));
+            ctx.fillText(Math.round(maxX) + 'mm', W - 52, topLeftOrigin ? 14 : (H - 6));
+            ctx.fillText(Math.round(maxY) + 'mm', 4, topLeftOrigin ? (H - 6) : 14);
+
+            if (!f || !f.timestampMs) return;
+
+            const sx = (v) => (Math.max(0, Math.min(maxX, v)) / maxX) * W;
+            const sy = (v) => {
+                const t = Math.max(0, Math.min(maxY, v)) / maxY;
+                return topLeftOrigin ? (t * H) : (H - t * H);
+            };
+
+            // 绿色框：以疵点中心 X/Y 为中心，A 为 X 宽，B 为 Y 宽
+            const cx = Number.isFinite(Number(f.x)) ? Number(f.x) : Number(f.u || 0);
+            const cy = Number.isFinite(Number(f.y)) ? Number(f.y) : Number(f.v || 0);
+            const halfA = (f.a || 0) / 2;
+            const halfB = (f.b || 0) / 2;
+            const x1 = sx(cx - halfA);
+            const y1 = sy(cy + halfB);
+            const x2 = sx(cx + halfA);
+            const y2 = sy(cy - halfB);
+            const rx = Math.min(x1, x2);
+            const ry = Math.min(y1, y2);
+            const rw = Math.max(2, Math.abs(x2 - x1));
+            const rh = Math.max(2, Math.abs(y2 - y1));
+            ctx.fillStyle = 'rgba(40, 167, 69, 0.35)';
+            ctx.strokeStyle = '#28a745';
+            ctx.lineWidth = 2;
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.strokeRect(rx, ry, rw, rh);
+
+            // center point
+            ctx.fillStyle = '#28a745';
+            ctx.beginPath();
+            ctx.arc(sx(cx), sy(cy), 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 原始 U/V（不含偏移），仅作参考
+            ctx.fillStyle = '#17a2b8';
+            ctx.beginPath();
+            ctx.arc(sx(f.u || 0), sy(f.v || 0), 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ccc';
+            ctx.fillText(`N${String(f.seq).padStart(4, '0')}`, W - 70, 18);
+        }
+    </script>
+</body>
+
+</html>

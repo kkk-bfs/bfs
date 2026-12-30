@@ -1,0 +1,122 @@
+/*
+ * 设备调试页共用五段结构（对齐 CustomUIV3/tuning 与光源调试页）
+ * 1 启用/禁用  2 连接配置  3 参数配置  4 基本功能测试  5 高级功能测试
+ * 配色沿用 scada-gray：#E4E7EB 画布 / 白面板 / #C5CAD0 描边
+ */
+.dd-sec {
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+  border-radius: 0;
+  padding: 6px 0 16px;
+  margin: 0 0 14px;
+}
+
+.dd-sec-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  font-size: var(--fs-lg, 15px);
+  font-weight: 700;
+  color: var(--dbg-text, #1f2328);
+}
+
+.dd-sec-h .n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--dbg-accent, #4b5563);
+  color: var(--dbg-accent-contrast, #f5f5f5);
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.dd-sec-h .hint {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--dbg-muted, #4b5563);
+}
+
+.dd-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dd-card {
+  background: var(--dbg-panel, #f4f5f7);
+  border: 1px solid var(--dbg-border, #c5cad0);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-height: 52px;
+}
+
+.dd-card .k {
+  font-size: 12px;
+  color: var(--dbg-muted, #4b5563);
+}
+
+.dd-card .v {
+  margin-top: 4px;
+  font-size: var(--fs-xl, 18px);
+  font-weight: 700;
+  color: var(--dbg-text, #1f2328);
+  word-break: break-all;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-card.ok { border-color: var(--dbg-ok, #0f7b4c); }
+.dd-card.warn { border-color: var(--dbg-err, #b42318); }
+
+.dd-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--ctl-h, 36px);
+  font-size: var(--fs-sm, 13px);
+  font-weight: 600;
+  margin: 0 12px 0 0;
+}
+
+.dd-switch input {
+  width: var(--ctl-check-size, 18px);
+  height: var(--ctl-check-size, 18px);
+  accent-color: var(--dbg-accent, #6b9aff);
+}
+
+.dd-msg { font-size: var(--fs-sm, 13px); min-height: 18px; }
+.dd-msg.ok { color: var(--dbg-ok, #146c43); }
+.dd-msg.err { color: var(--dbg-err, #b02a37); }
+
+.dd-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--dbg-border, #c5cad0);
+}
+
+.dd-head h1 {
+  font-size: var(--fs-xl, 18px);
+  font-weight: 700;
+  margin: 0;
+}
+
+.dd-sub, .dd-meta {
+  font-size: 12px;
+  color: var(--dbg-muted, #4b5563);
+}
+
+.dd-meta {
+  margin-left: auto;
+  font-family: Consolas, "Courier New", monospace;
+}

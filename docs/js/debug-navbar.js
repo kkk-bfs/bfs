@@ -593,7 +593,7 @@
         var link = document.createElement('link');
         link.id = 'debug-navbar-css';
         link.rel = 'stylesheet';
-        link.href = './css/debug-navbar.css?v=' + Date.now();
+        link.href = (window.location.pathname.indexOf('/debug-views/') >= 0 ? '../css/debug-navbar.css?v=' : './css/debug-navbar.css?v=') + Date.now();
         document.head.appendChild(link);
     }
 

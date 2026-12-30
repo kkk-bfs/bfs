@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZPL 标签打印调试 (printlabel)</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        textarea.json-body {
+            width: 100%;
+            box-sizing: border-box;
+            background: var(--dbg-input-bg);
+            color: var(--dbg-text);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.45;
+            min-height: 180px;
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+        }
+        #logPanel {
+            background: var(--dbg-panel);
+            color: var(--dbg-text);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot ok" id="dsConnDot"></span>
+                        <h1 class="ds-title">ZPL 打印调试</h1>
+                        <span class="ds-conn-state" id="dsConnState">printlabel</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name">Python ZPL</span>
+                        <span class="ds-dev-sub" id="zplConnBadge">本机队列</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn primary compact" id="btnSend">发送打印</button>
+                        <button type="button" class="ds-btn compact" id="btnSmokePreset" title="smoke">边框预设</button>
+                        <button type="button" class="ds-btn compact" id="btnReloadConn">重读</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">ZDesigner ZT510-300dpi ZPL</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="label">字段</button>
+                            <button type="button" data-ds-group="layout">版面</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="conn" data-dbkey="IsEnableESCPrinter" data-desc="仅决定是否装配 ESC 打印机设备，改后需重启；本页 printlabel 走 Python ZPL，不读该开关。">
+                                        <td class="k">ESC 开关</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableESCPrinter" data-dd-remark="是否启用打印机" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ZPL_PRINTER_TRANSPORT" data-desc="默认传输方式：windows（本机打印队列）或 tcp（网口直连）。">
+                                        <td class="k">传输方式</td>
+                                        <td>
+                                            <select id="f_transport">
+                                                <option value="windows" selected>本机队列</option>
+                                                <option value="tcp">网口</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ZPL_PRINTER_NAME" data-desc="Windows 打印机队列名称，transport=windows 时生效。">
+                                        <td class="k">队列名</td>
+                                        <td><input id="f_printer_name" type="text" value="ZDesigner ZT510-300dpi ZPL"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ZPL_PRINTER_HOST" data-desc="打印机 IP 地址，transport=tcp 时生效。">
+                                        <td class="k">IP 地址</td>
+                                        <td><input id="f_printer_host" type="text" value="192.168.254.254"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ZPL_PRINTER_PORT" data-desc="TCP 端口号（默认 9100），transport=tcp 时生效。">
+                                        <td class="k">端口</td>
+                                        <td><input id="f_printer_port" type="number" value="9100"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ZPL_PRINTER_TIMEOUT" data-desc="TCP 连接/发送超时时间（秒，默认 30）。">
+                                        <td class="k">超时 秒</td>
+                                        <td><input id="f_timeout" type="number" min="1" step="1" value="30"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="label" data-desc="样例订单号 order_no（试打请求字段，不写系统参数）。" hidden><td class="k" title="order_no">订单号</td><td><input id="f_order_no" type="text" value="ORD-DEMO-001"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例凭证/缸号 batch_no（试打请求字段）。" hidden><td class="k" title="batch_no">缸号</td><td><input id="f_voucher_no" type="text" value="VCH-001"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例布号 fabric_no（试打请求字段）。" hidden><td class="k" title="fabric_no">布号</td><td><input id="f_fabric_no" type="text" value="FAB-001"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例卷号 roll_no（试打请求字段）。" hidden><td class="k" title="roll_no">卷号</td><td><input id="f_roll_no" type="text" value="ROLL-001"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例幅宽 width（试打请求字段）。" hidden><td class="k" title="width">幅宽</td><td><input id="f_width" type="text" value="148"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例疵点数 defect_count（试打请求字段）。" hidden><td class="k">疵点数</td><td><input id="f_defect_count" type="number" value="3"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="样例疵点明细 defects_text（试打请求字段）。" hidden><td class="k">疵点文本</td><td><input id="f_defects_text" type="text" value="勾纱(1), 污渍(2)"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="检验信息 inspect_info / label_type（试打请求字段）。" hidden><td class="k">类型</td><td><input id="f_label_type" type="text" value="woven"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="实际长度 actual_length（试打请求字段）。" hidden><td class="k">实长</td><td><input id="f_actual_length" type="number" step="0.01" value="100.5"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="到货长度 arrived_length（试打请求字段）。" hidden><td class="k">原长</td><td><input id="f_original_length" type="number" step="0.01" value="100"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="是否合格 is_qualified（true/false）。" hidden>
+                                        <td class="k">合格判定</td>
+                                        <td>
+                                            <select id="f_is_qualified">
+                                                <option value="true" selected>合格</option>
+                                                <option value="false">不合格</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-desc="日期 date（试打请求字段）。" hidden><td class="k">日期</td><td><input id="f_date" type="text" value="2026-05-07"></td></tr>
+                                    <tr data-ds-kv="label" data-desc="备注 remark（试打请求字段）。" hidden><td class="k">备注</td><td><input id="f_remark" type="text" value="DEBUG"></td></tr>
+
+                                    <tr data-ds-kv="layout" data-desc="标签模板语言（en / zh）。" hidden>
+                                        <td class="k" title="lang">语言</td>
+                                        <td><select id="f_lang"><option value="en">英文</option><option value="zh" selected>中文</option></select></td>
+                                    </tr>
+                                    <tr data-ds-kv="layout" data-desc="发送给打印机的字符编码（gbk / utf-8 / gb18030）。" hidden>
+                                        <td class="k">编码</td>
+                                        <td><select id="f_encoding"><option value="gbk" selected>gbk</option><option value="utf-8">utf-8</option><option value="gb18030">gb18030</option></select></td>
+                                    </tr>
+                                    <tr data-ds-kv="layout" data-desc="打印黑度/浓度 darkness（0～30，默认 26）。" hidden>
+                                        <td class="k">浓度</td>
+                                        <td><input id="f_darkness" type="number" min="0" max="30" value="26"></td>
+                                    </tr>
+                                    <tr data-ds-kv="layout" data-desc="标签宽度 width_mm（默认 90 mm）。" hidden><td class="k">宽 mm</td><td><input id="f_width_mm" type="number" value="90"></td></tr>
+                                    <tr data-ds-kv="layout" data-desc="标签高度 height_mm（默认 140 mm）。" hidden><td class="k">高 mm</td><td><input id="f_height_mm" type="number" value="140"></td></tr>
+                                    <tr data-ds-kv="layout" data-desc="中文字体 chinese_font（默认 auto）。" hidden><td class="k">中文字体</td><td><input id="f_chinese_font" type="text" value="auto"></td></tr>
+                                    <tr data-ds-kv="layout" data-desc="文字渲染方式：pil（位图，中文兼容性好）或 zpl（指令）。" hidden>
+                                        <td class="k">渲染模式</td>
+                                        <td><select id="f_text_render"><option value="pil" selected title="pil">位图</option><option value="zpl" title="zpl">指令</option></select></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击一行查看键名和说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <label class="ds-field" title="smoke"><input type="checkbox" id="f_smoke"> 只打边框</label>
+                    <label class="ds-field"><span>浓度</span>
+                        <span class="ds-range-ctl">
+                            <input type="range" id="f_darknessRange" min="0" max="30" step="1" value="26">
+                        </span>
+                    </label>
+                    <button type="button" class="ds-btn compact" id="btnFillDemo">填充表单→JSON</button>
+                    <button type="button" class="ds-btn compact" id="btnFormat">格式化 JSON</button>
+                    <button type="button" class="ds-btn primary compact" id="btnSendTop">发送</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="payload">请求与响应</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>传输与默认连接优先级</h3>
+                                <ul>
+                                    <li title="POST /api/v0/devices/printer/printlabel">试打会带上当前选择的传输方式。本机队列用打印机名称，网口用 IP 和端口。</li>
+                                    <li title="ZPL_PRINTER_TRANSPORT / NAME / HOST / PORT / TIMEOUT">点左侧「保存参数」会把默认连接写入系统参数。</li>
+                                    <li>生产打印没有指定传输方式时，才读这些系统参数。键不存在时，报喜鸟默认本机队列，元通和 sabrina 默认网口。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>与 ESC 开关的关系</h3>
+                                <ul>
+                                    <li title="IsEnableESCPrinter">ESC 开关只决定要不要装配 ESC 打印机，改完要重启。本页发送不看这个开关，也不看 ESC 是否连上。</li>
+                                    <li>发送是否成功，看返回里的状态码是不是 200。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="payload">
+                        <div class="ds-subpanel">
+                            <label class="ds-field" style="width:100%;margin-bottom:6px;">
+                                <span>接口路径</span>
+                                <input type="text" id="apiPath" value="/api/v0/devices/printer/printlabel" style="flex:1;">
+                            </label>
+                            <textarea class="json-body" id="jsonBody" spellcheck="false"></textarea>
+                        </div>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">接口返回</h3>
+                                <button type="button" class="ds-btn compact" id="btnClearLog">清空返回</button>
+                            </div>
+                            <div id="logPanel">（尚未请求）</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta"><span id="dsLastUpdate">—</span></span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debugZplPrinter');
+            const app = document.getElementById('dsApp');
+            const logPanel = document.getElementById('logPanel');
+
+            function updateConnSummary() {
+                const tr = document.getElementById('f_transport').value;
+                const badge = document.getElementById('zplConnBadge');
+                if (badge) badge.textContent = tr === 'tcp' ? '网口' : '本机队列';
+                const target = tr === 'tcp'
+                    ? (document.getElementById('f_printer_host').value + ':' + document.getElementById('f_printer_port').value)
+                    : document.getElementById('f_printer_name').value;
+                shell.setConn('ok', tr === 'tcp' ? '网口' : '本机', (tr === 'tcp' ? '网口' : '本机队列') + ' · ' + (target || '—'));
+            }
+
+            function log(msg, obj, level) {
+                const t = new Date().toISOString();
+                let s = '[' + t + '] ' + msg;
+                if (obj !== undefined) s += '\n' + (typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2));
+                logPanel.textContent = (logPanel.textContent === '（尚未请求）' ? '' : logPanel.textContent + '\n\n') + s;
+                logPanel.scrollTop = logPanel.scrollHeight;
+                shell.log(msg, level || 'info');
+            }
+
+            function buildPayloadFromForm() {
+                const q = (id) => document.getElementById(id).value;
+                const smoke = document.getElementById('f_smoke').checked;
+                const transport = document.getElementById('f_transport').value === 'tcp' ? 'tcp' : 'windows';
+                const payload = {
+                    smoke: smoke,
+                    transport: transport,
+                    printer_name: q('f_printer_name'),
+                    printer_host: q('f_printer_host'),
+                    printer_port: parseInt(q('f_printer_port'), 10) || 9100,
+                    timeout: parseFloat(q('f_timeout')) || 30,
+                    order_no: q('f_order_no'),
+                    batch_no: q('f_voucher_no'),
+                    roll_no: q('f_roll_no'),
+                    fabric_no: q('f_fabric_no'),
+                    width: q('f_width'),
+                    defect_count: parseInt(q('f_defect_count'), 10) || 0,
+                    defects_text: q('f_defects_text'),
+                    inspect_info: q('f_label_type'),
+                    actual_length: parseFloat(q('f_actual_length')) || 0,
+                    arrived_length: parseFloat(q('f_original_length')) || 0,
+                    is_qualified: document.getElementById('f_is_qualified').value === 'true',
+                    date: q('f_date'),
+                    remark: q('f_remark'),
+                    lang: document.getElementById('f_lang').value,
+                    encoding: document.getElementById('f_encoding').value,
+                    chinese_font: q('f_chinese_font') || 'auto',
+                    text_render: document.getElementById('f_text_render').value,
+                    width_mm: parseFloat(q('f_width_mm')) || 90,
+                    height_mm: parseFloat(q('f_height_mm')) || 140,
+                    darkness: parseInt(q('f_darkness'), 10) || 26,
+                };
+                if (smoke) {
+                    return {
+                        smoke: true,
+                        transport: payload.transport,
+                        printer_name: payload.printer_name,
+                        printer_host: payload.printer_host,
+                        printer_port: payload.printer_port,
+                        timeout: payload.timeout,
+                        lang: payload.lang,
+                        encoding: payload.encoding,
+                        darkness: payload.darkness,
+                        width_mm: payload.width_mm,
+                        height_mm: payload.height_mm,
+                        media: 'gap',
+                        thermal: 'direct',
+                    };
+                }
+                return payload;
+            }
+
+            async function loadConnDefaults() {
+                const pairs = [
+                    ['ZPL_PRINTER_TRANSPORT', 'f_transport', 'windows'],
+                    ['ZPL_PRINTER_NAME', 'f_printer_name', 'ZDesigner ZT510-300dpi ZPL'],
+                    ['ZPL_PRINTER_HOST', 'f_printer_host', '192.168.254.254'],
+                    ['ZPL_PRINTER_PORT', 'f_printer_port', '9100'],
+                    ['ZPL_PRINTER_TIMEOUT', 'f_timeout', '30']
+                ];
+                await Promise.all(pairs.map(async function (item) {
+                    try {
+                        const data = await DebugShell.getAdv(item[0]);
+                        const raw = data && data.KeyValue != null ? String(data.KeyValue).trim() : '';
+                        const el = document.getElementById(item[1]);
+                        if (!el || raw === '') return;
+                        if (item[1] === 'f_transport') el.value = raw.toLowerCase() === 'tcp' ? 'tcp' : 'windows';
+                        else el.value = raw;
+                    } catch (e) { /* keep defaults */ }
+                }));
+                updateConnSummary();
+                shell.setUpdated();
+            }
+
+            async function doSend() {
+                const path = document.getElementById('apiPath').value.trim();
+                let body;
+                const raw = document.getElementById('jsonBody').value.trim();
+                try {
+                    body = raw ? JSON.parse(raw) : {};
+                } catch (e) {
+                    log('请求体 JSON 无效：' + String(e), undefined, 'err');
+                    shell.showTab('payload');
+                    return;
+                }
+                log('请求 POST ' + path, body, 'info');
+                try {
+                    const res = await fetch(path, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body),
+                    });
+                    const text = await res.text();
+                    let parsed;
+                    try { parsed = JSON.parse(text); } catch { parsed = text; }
+                    const ok = res.ok && !(parsed && parsed.code != null && Number(parsed.code) !== 200);
+                    log('HTTP ' + res.status + (parsed && parsed.code != null ? ' · code=' + parsed.code : ''), parsed, ok ? 'ok' : 'err');
+                    shell.showTab('payload');
+                } catch (e) {
+                    log('fetch 失败：' + String(e), undefined, 'err');
+                }
+            }
+
+            var shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    const transport = document.getElementById('f_transport').value === 'tcp' ? 'tcp' : 'windows';
+                    const specs = [
+                        ['ZPL_PRINTER_TRANSPORT', transport, 'ZPL 传输 windows 本机队列或 tcp 网口'],
+                        ['ZPL_PRINTER_NAME', document.getElementById('f_printer_name').value.trim(), 'ZPL Windows 打印机队列名'],
+                        ['ZPL_PRINTER_HOST', document.getElementById('f_printer_host').value.trim(), 'ZPL 打印机 IP'],
+                        ['ZPL_PRINTER_PORT', String(parseInt(document.getElementById('f_printer_port').value, 10) || 9100), 'ZPL 打印机端口'],
+                        ['ZPL_PRINTER_TIMEOUT', String(parseFloat(document.getElementById('f_timeout').value) || 30), 'ZPL TCP 超时秒']
+                    ];
+                    const ddRes = await DebugShell.saveAllDdKeys(app, { reload: false });
+                    const results = await Promise.all(specs.map(function (item) {
+                        return DebugShell.setAdv(item[0], item[1], item[2]);
+                    }));
+                    await DebugShell.reloadSettings();
+                    const ok = ddRes.ok && results.every(function (d) { return d && d.success !== false; });
+                    updateConnSummary();
+                    shell.log(ok ? '已保存 ZPL 默认连接与 ESC 开关参数' : '部分参数保存失败', ok ? 'ok' : 'err');
+                    shell.toast(ok ? '参数已保存' : '保存失败');
+                }
+            });
+
+            const darkRange = document.getElementById('f_darknessRange');
+            const darkNum = document.getElementById('f_darkness');
+            darkRange.addEventListener('input', () => { darkNum.value = darkRange.value; });
+            darkNum.addEventListener('input', () => {
+                const v = parseInt(darkNum.value, 10);
+                if (!isNaN(v)) darkRange.value = String(Math.max(0, Math.min(30, v)));
+            });
+            ['f_transport', 'f_printer_name', 'f_printer_host', 'f_printer_port'].forEach((id) => {
+                document.getElementById(id).addEventListener('change', updateConnSummary);
+            });
+
+            document.getElementById('btnFillDemo').addEventListener('click', () => {
+                document.getElementById('jsonBody').value = JSON.stringify(buildPayloadFromForm(), null, 2);
+                shell.log('已根据表单生成请求 JSON', 'ok');
+                shell.showTab('payload');
+            });
+            document.getElementById('btnSmokePreset').addEventListener('click', () => {
+                document.getElementById('f_smoke').checked = true;
+                document.getElementById('jsonBody').value = JSON.stringify(buildPayloadFromForm(), null, 2);
+                shell.log('已写入边框预设', 'ok');
+                shell.showTab('payload');
+            });
+            document.getElementById('btnFormat').addEventListener('click', () => {
+                const ta = document.getElementById('jsonBody');
+                try {
+                    ta.value = JSON.stringify(JSON.parse(ta.value || '{}'), null, 2);
+                    shell.log('JSON 已格式化', 'ok');
+                } catch (e) {
+                    shell.log('JSON 解析失败：' + String(e), 'err');
+                }
+                shell.showTab('payload');
+            });
+            document.getElementById('btnClearLog').addEventListener('click', () => {
+                logPanel.textContent = '（已清空）';
+            });
+            document.getElementById('btnReloadConn').addEventListener('click', () => {
+                loadConnDefaults().then(() => shell.log('已重新读取 ZPL 默认连接', 'ok'));
+            });
+            document.getElementById('btnSend').addEventListener('click', doSend);
+            document.getElementById('btnSendTop').addEventListener('click', doSend);
+
+            loadConnDefaults().then(function () {
+                document.getElementById('jsonBody').value = JSON.stringify(buildPayloadFromForm(), null, 2);
+            });
+        });
+    </script>
+</body>
+</html>

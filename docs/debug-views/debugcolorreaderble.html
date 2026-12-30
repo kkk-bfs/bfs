@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试 - LS色差BLE</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .log-content {
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            white-space: pre-wrap;
+            word-break: break-all;
+            font-size: 12px;
+        }
+        .swatch {
+            width: 56px;
+            height: 56px;
+            border-radius: 4px;
+            border: 1px solid var(--dbg-border-soft);
+            background: var(--dbg-header);
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">LS色差BLE</h1>
+                        <span class="ds-conn-state" id="dsConnState">未知</span>
+                    </div>
+                    <div class="ds-tree" id="scanTree" role="tree">
+                        <div class="ds-tree-empty">点击「扫描」发现蓝牙设备</div>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn compact" onclick="scanDevices()">扫描</button>
+                        <button type="button" class="ds-btn ok compact" onclick="connectDevice()">连接</button>
+                        <button type="button" class="ds-btn danger compact" onclick="disconnectDevice()">断开</button>
+                        <button type="button" class="ds-btn compact" onclick="probePresent()">探测</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用</button>
+                            <button type="button" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="mode">模式</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableColorReaderBle" data-desc="是否启用林上 BLE 测色仪（启动时装配，修改后需重启）。">
+                                        <td class="k" title="BLE">启用蓝牙</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableColorReaderBle" data-dd-remark="是否启用林上BLE测色仪" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="ColorReaderBleAutoConnect" data-desc="断开后自动重连（默认开，仪器启动时读取，改完需重启）。">
+                                        <td class="k">自动重连</td>
+                                        <td><input type="checkbox" data-dd-key="ColorReaderBleAutoConnect" data-dd-remark="BLE测色仪断开后自动重连0关1开" data-dd-restart="1" data-dd-default="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="ColorReaderBleNameFilter" data-desc="名称前缀，默认 ls。命中规则：MAC 以 f9 开头，且（名称以该前缀开头或广播 fff0/1001）。留空则只按 MAC 前缀过滤。重启生效。">
+                                        <td class="k">名称过滤</td>
+                                        <td><input type="text" data-dd-key="ColorReaderBleNameFilter" data-dd-remark="BLE测色仪名称过滤" data-dd-restart="1" placeholder="ls"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="ColorReaderBleMacPrefix" data-desc="MAC 前缀，默认 f9。扫描只保留此前缀开头的设备。重启生效。">
+                                        <td class="k">MAC前缀</td>
+                                        <td><input type="text" data-dd-key="ColorReaderBleMacPrefix" data-dd-remark="BLE测色仪MAC前缀" data-dd-restart="1" placeholder="f9"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="ColorReaderBleAddress" data-desc="目标设备 MAC 地址（如 AA:BB:CC:DD:EE:FF），填写后点连接会先写入此键。" hidden>
+                                        <td class="k" title="MAC">设备地址</td>
+                                        <td><input type="text" id="addressInput" placeholder="AA:BB:CC:DD:EE:FF"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-desc="当前主动探测状态（只读）。" hidden>
+                                        <td class="k">在线探测</td>
+                                        <td><span class="ro" id="probeStatus">—</span></td>
+                                    </tr>
+                                    <tr data-ds-kv="mode" data-dbkey="ColorReaderBleMeasureMode" data-desc="测量模式：pc（0 PC 主动发送测量命令）或 device（1 设备按键推送）；仪器仅首次初始化读取。" hidden>
+                                        <td class="k">测量模式</td>
+                                        <td>
+                                            <select id="bleModeSelect">
+                                                <option value="pc">0 PC 主动读取</option>
+                                                <option value="device">1 设备按键上报</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" onclick="measureOnce()">测量一次</button>
+                    <button type="button" class="ds-btn compact" onclick="readLast()">最近一次</button>
+                    <button type="button" class="ds-btn compact" onclick="readInfo()">读设备信息</button>
+                    <button type="button" class="ds-btn compact" onclick="refreshStatus(true)">刷新状态</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="result">测量结果</button>
+                        <button type="button" data-ds-tab="scan">扫描列表</button>
+                        <button type="button" data-ds-tab="raw">接口报文</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3 title="BLE">蓝牙扫描、过滤与重连</h3>
+                                <ul>
+                                    <li title="ColorReaderBleAddress">填了地址后点「连接」，会先把地址写入参数，写入失败也已经记下。没填时，要等蓝牙就绪才写入。</li>
+                                    <li title="ColorReaderBleAutoConnect / ColorReaderBleNameFilter / ColorReaderBleMacPrefix">「断开」固定返回成功，并暂停自动重连，直到下一次手动连接。自动连接、名称过滤和 MAC 前缀在仪器启动时读取，改完要重启。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>测量与按键上报</h3>
+                                <ul>
+                                    <li title="ColorReaderBleMeasureMode">切换模式只写入测量模式，不向仪器发命令。按键上报在两种模式下都会接收。</li>
+                                    <li>「测量一次」只要已经连接就发测量命令，不看当前模式。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="result">
+                        <div class="ds-subpanel">
+                            <div style="font-size:12px;color:var(--dbg-muted);margin-bottom:8px;">
+                                序列号 <strong id="infoSn">-</strong> · 料号 <strong id="infoLiao">-</strong> ·
+                                型号 <strong id="infoModel">-</strong> · 版本 <strong id="infoVersion">-</strong>
+                            </div>
+                            <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;">
+                                <div class="swatch" id="colorSwatch"></div>
+                                <div class="ds-grid" style="flex:1;">
+                                    <div class="ds-card"><div class="k">L* / a* / b*</div><div class="v"><span id="measureL">-</span> / <span id="measureA">-</span> / <span id="measureB">-</span></div></div>
+                                    <div class="ds-card"><div class="k">Y / x / y</div><div class="v"><span id="measureY">-</span> / <span id="measureX">-</span> / <span id="measureXy">-</span></div></div>
+                                    <div class="ds-card"><div class="k">RGB</div><div class="v ds-mono" id="measureRgb">-</div></div>
+                                    <div class="ds-card"><div class="k">来源 / 时间</div><div class="v" style="font-size:12px;"><span id="measureSource">-</span> · <span id="measureTimestamp">-</span></div></div>
+                                </div>
+                            </div>
+                            <div class="ds-hint">Luv <span id="measureLuv">-</span> · LCH <span id="measureLch">-</span> · CMYK <span id="measureCmyk">-</span></div>
+                            <div class="ds-hint">raw: <code id="measureRaw">-</code></div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="scan" hidden>
+                        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                            <span class="ds-hint" style="margin:0;" id="scanSummary">未扫描</span>
+                            <button type="button" class="ds-btn compact" onclick="scanDevices()">重新扫描</button>
+                        </div>
+                        <div class="ds-table-wrap">
+                            <table class="ds-table">
+                                <thead><tr><th>名称</th><th>地址</th><th>服务</th><th>RSSI</th><th>操作</th></tr></thead>
+                                <tbody id="scanBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="raw" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">接口返回报文</h3>
+                                <button type="button" class="ds-btn compact" onclick="clearLog()">清空报文</button>
+                            </div>
+                            <div class="log-content" id="responseLog">暂无请求...</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <select id="blePoll" aria-label="轮询"><option value="0">暂停</option><option value="1500" selected>1.5s</option><option value="3000">3s</option></select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        const API = '/api/v0/devices/colorreaderble';
+        let lastTs = 0;
+        let scanPollTimer = null;
+        let shownDevices = [];
+        let lastScanKey = '';
+        let controlsHydrated = false;
+        let addrEdited = false;
+        let shell = null;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debugcolorreaderble');
+            const app = document.getElementById('dsApp');
+            shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    const r = await DebugShell.saveAllDdKeys(app, { reload: false });
+                    const mode = document.getElementById('bleModeSelect').value;
+                    await setMode(mode, true);
+                    shell.log(r.ok ? 'BLE 参数已保存' : '部分参数保存失败', r.ok ? 'ok' : 'err');
+                    shell.toast(r.ok ? '参数已保存' : '部分参数保存失败');
+                }
+            });
+            document.getElementById('bleModeSelect').addEventListener('change', function () {
+                setMode(this.value, false);
+            });
+            document.getElementById('addressInput').addEventListener('input', function () {
+                addrEdited = true;
+            });
+            DebugShell.startPoll(function () { return refreshStatus(false); }, document.getElementById('blePoll'), 1500);
+        });
+
+        function logResponse(endpoint, method, response, level) {
+            const log = document.getElementById('responseLog');
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = '[' + timestamp + '] ' + method + ' ' + endpoint + '\n' + JSON.stringify(response, null, 2) + '\n\n';
+            log.textContent = logEntry + log.textContent;
+            if (shell && level) shell.log(method + ' ' + endpoint, level);
+        }
+
+        function clearLog() {
+            document.getElementById('responseLog').textContent = '已清空...\n';
+        }
+
+        function fmt(v, digits) {
+            if (v === undefined || v === null || Number.isNaN(Number(v))) return '-';
+            return Number(v).toFixed(digits == null ? 2 : digits);
+        }
+
+        function showDeviceInfo(info) {
+            if (!info) return;
+            document.getElementById('infoSn').textContent = info.sn || '-';
+            document.getElementById('infoLiao').textContent = info.liao || '-';
+            document.getElementById('infoModel').textContent = info.model || '-';
+            document.getElementById('infoVersion').textContent = info.version || '-';
+        }
+
+        function showMeasurement(data) {
+            if (!data) return;
+            const ts = data.timestampMs || 0;
+            if (ts && ts === lastTs) return;
+            document.getElementById('measureL').textContent = fmt(data.L);
+            document.getElementById('measureA').textContent = fmt(data.a);
+            document.getElementById('measureB').textContent = fmt(data.b);
+            document.getElementById('measureY').textContent = fmt(data.Y);
+            document.getElementById('measureX').textContent = fmt(data.x, 4);
+            document.getElementById('measureXy').textContent = fmt(data.y, 4);
+            document.getElementById('measureSource').textContent = data.source || '-';
+            const r = data.rgbR != null ? data.rgbR : 0;
+            const g = data.rgbG != null ? data.rgbG : 0;
+            const b = data.rgbB != null ? data.rgbB : 0;
+            const hex = '#' + [r, g, b].map(function (v) {
+                return Math.max(0, Math.min(255, Number(v) || 0)).toString(16).padStart(2, '0');
+            }).join('').toUpperCase();
+            document.getElementById('measureRgb').textContent = r + ',' + g + ',' + b + ' ' + hex;
+            document.getElementById('measureLuv').textContent = fmt(data.luv_L) + ' / ' + fmt(data.u) + ' / ' + fmt(data.v);
+            document.getElementById('measureLch').textContent = fmt(data.lch_L) + ' / ' + fmt(data.C) + ' / ' + fmt(data.h);
+            document.getElementById('measureCmyk').textContent = fmt(data.cmykC) + ' / ' + fmt(data.cmykM) + ' / ' + fmt(data.cmykY) + ' / ' + fmt(data.cmykK);
+            document.getElementById('colorSwatch').style.background = hex;
+            document.getElementById('measureTimestamp').textContent = ts ? new Date(ts).toLocaleString() : '-';
+            document.getElementById('measureRaw').textContent = data.rawReply || '-';
+            if (ts) lastTs = ts;
+        }
+
+        function scanIdentityKey(list) {
+            return list.map(function (d) {
+                return (d.address || '') + '\t' + (d.name || '') + '\t' + (d.serviceMatch ? '1' : '0');
+            }).join('\n');
+        }
+
+        function highlightScanAddr() {
+            const tree = document.getElementById('scanTree');
+            if (!tree) return;
+            const curAddr = (document.getElementById('addressInput').value || '').trim().toLowerCase();
+            tree.querySelectorAll('[data-ble-addr]').forEach(function (btn) {
+                const addr = (btn.getAttribute('data-ble-addr') || '').toLowerCase();
+                btn.classList.toggle('on', !!(curAddr && addr === curAddr));
+            });
+        }
+
+        function updateScanLive(list) {
+            const byAddr = {};
+            list.forEach(function (d) {
+                byAddr[(d.address || '').toLowerCase()] = d;
+            });
+            const tree = document.getElementById('scanTree');
+            if (tree) {
+                tree.querySelectorAll('[data-ble-addr]').forEach(function (btn) {
+                    const d = byAddr[(btn.getAttribute('data-ble-addr') || '').toLowerCase()];
+                    if (!d) return;
+                    const port = btn.querySelector('.ds-tree-port');
+                    if (port) port.textContent = d.rssi != null ? (d.rssi + 'dB') : (d.address || '');
+                });
+            }
+            const body = document.getElementById('scanBody');
+            if (body) {
+                Array.prototype.forEach.call(body.querySelectorAll('tr'), function (tr) {
+                    const code = tr.querySelector('code');
+                    if (!code) return;
+                    const d = byAddr[(code.textContent || '').toLowerCase()];
+                    if (!d) return;
+                    const cells = tr.querySelectorAll('td');
+                    if (cells[3]) cells[3].textContent = d.rssi != null ? String(d.rssi) : '-';
+                });
+            }
+            highlightScanAddr();
+        }
+
+        function syncScanList(devices, allowEmpty) {
+            const list = Array.isArray(devices) ? devices : [];
+            if (!list.length && shownDevices.length && !allowEmpty) {
+                const summary = document.getElementById('scanSummary');
+                if (summary) summary.textContent = '已发现 ' + shownDevices.length + ' 台';
+                return;
+            }
+            const key = scanIdentityKey(list);
+            if (key === lastScanKey && list.length === shownDevices.length) {
+                updateScanLive(list);
+                return;
+            }
+            renderScan(list, allowEmpty);
+        }
+
+        function renderScan(devices, allowEmpty) {
+            const body = document.getElementById('scanBody');
+            const tree = document.getElementById('scanTree');
+            const summary = document.getElementById('scanSummary');
+            const list = Array.isArray(devices) ? devices : [];
+            if (!list.length && shownDevices.length && !allowEmpty) {
+                if (summary) summary.textContent = '已发现 ' + shownDevices.length + ' 台';
+                return;
+            }
+            shownDevices = list.slice();
+            lastScanKey = scanIdentityKey(list);
+            body.replaceChildren();
+            if (summary) summary.textContent = list.length ? ('已发现 ' + list.length + ' 台') : '无设备';
+            if (!list.length) {
+                const tr = document.createElement('tr');
+                const td = document.createElement('td');
+                td.colSpan = 5;
+                td.textContent = '无设备';
+                tr.appendChild(td);
+                body.appendChild(tr);
+                if (tree) tree.innerHTML = '<div class="ds-tree-empty">未发现设备</div>';
+                return;
+            }
+            const curAddr = (document.getElementById('addressInput').value || '').trim().toLowerCase();
+            if (tree) {
+                tree.innerHTML = '<div class="ds-tree-group"><div class="ds-tree-branch">BLE 广播</div>' +
+                    list.map(function (d) {
+                        const addr = d.address || '';
+                        const on = curAddr && addr.toLowerCase() === curAddr;
+                        return '<button type="button" class="ds-tree-node' + (on ? ' on' : '') + '" data-ble-addr="' + DebugShell.esc(addr) + '">' +
+                            '<span class="ds-dot' + (d.serviceMatch ? ' ok' : '') + '"></span>' +
+                            '<span class="ds-tree-label">' + DebugShell.esc(d.name || '(无名称)') + '</span>' +
+                            '<span class="ds-tree-port">' + DebugShell.esc(d.rssi != null ? d.rssi + 'dB' : addr) + '</span></button>';
+                    }).join('') + '</div>';
+                tree.querySelectorAll('[data-ble-addr]').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        document.getElementById('addressInput').value = btn.getAttribute('data-ble-addr') || '';
+                        tree.querySelectorAll('.ds-tree-node.on').forEach(function (n) { n.classList.remove('on'); });
+                        btn.classList.add('on');
+                    });
+                });
+            }
+            list.forEach(function (d) {
+                const addr = d.address || '';
+                const tr = document.createElement('tr');
+                function cell(text, code) {
+                    const td = document.createElement('td');
+                    if (code) { const c = document.createElement('code'); c.textContent = text; td.appendChild(c); }
+                    else td.textContent = text;
+                    return td;
+                }
+                tr.appendChild(cell(d.name || '(无名称)'));
+                tr.appendChild(cell(addr, true));
+                tr.appendChild(cell(d.serviceMatch ? '匹配' : ''));
+                tr.appendChild(cell(d.rssi != null ? String(d.rssi) : '-'));
+                const action = document.createElement('td');
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'ds-btn ok compact';
+                btn.textContent = '连接';
+                btn.addEventListener('click', function () { connectAddress(addr); });
+                action.appendChild(btn);
+                tr.appendChild(action);
+                body.appendChild(tr);
+            });
+        }
+
+        async function refreshStatus(logIt) {
+            try {
+                const response = await fetch(API + '/status?t=' + Date.now(), { cache: 'no-store' });
+                const data = await response.json();
+                if (logIt) logResponse(API + '/status', 'GET', data, 'ok');
+
+                if (data.error || data.message === 'error' || (data.code && data.code !== 0 && data.initialized === undefined)) {
+                    const err = data.error || data.message || JSON.stringify(data);
+                    if (shell) shell.setConn('err', '未创建设备', err);
+                    return null;
+                }
+                if (!controlsHydrated) {
+                    const addrInput = document.getElementById('addressInput');
+                    if (addrInput && data.address && !addrEdited && !addrInput.value) addrInput.value = data.address;
+                    const modeSel = document.getElementById('bleModeSelect');
+                    if (modeSel) modeSel.value = data.mode === 'device' ? 'device' : 'pc';
+                    controlsHydrated = true;
+                }
+                const devices = Array.isArray(data.devices) ? data.devices : [];
+                if (devices.length) syncScanList(devices, false);
+
+                const stateText = data.scanning ? '扫描中' : (data.connected ? '已连接' : (data.reconnecting ? '重连中' : '未连接'));
+                const mode = data.scanning ? 'busy' : (data.connected ? 'ok' : (data.lastError ? 'err' : ''));
+                const sum = [
+                    (data.deviceName ? data.deviceName + ' ' : '') + (data.address || '无地址'),
+                    data.modeText || data.mode || 'pc',
+                    data.lastError || ''
+                ].filter(Boolean).join(' · ');
+                if (shell) {
+                    shell.setConn(mode, stateText, sum);
+                    shell.setUpdated();
+                }
+                showDeviceInfo(data.deviceInfo);
+                if (data.last && data.last.timestampMs) showMeasurement(data.last);
+                return data;
+            } catch (error) {
+                if (logIt) logResponse(API + '/status', 'GET', { error: error.message }, 'err');
+                return null;
+            }
+        }
+
+        async function probePresent() {
+            const el = document.getElementById('probeStatus');
+            el.textContent = '探测中…';
+            try {
+                const response = await fetch(API + '/present');
+                const data = await response.json();
+                logResponse(API + '/present', 'GET', data, data && data.present ? 'ok' : 'info');
+                if (data && data.success === false) { el.textContent = data.error || '失败'; return; }
+                el.textContent = data.present ? '在线' : '未发现';
+                shell.toast(data.present ? '设备在线' : '未发现设备');
+                refreshStatus(false);
+            } catch (error) {
+                el.textContent = error.message;
+            }
+        }
+
+        async function scanDevices() {
+            try {
+                if (scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
+                const response = await fetch(API + '/scan?timeoutMs=8000&t=' + Date.now(), { cache: 'no-store' });
+                const data = await response.json();
+                logResponse(API + '/scan', 'GET', data, data.success ? 'ok' : 'err');
+                if (!data.success) { shell.toast('扫描失败：' + (data.error || '未知')); return; }
+                shell.setConn('busy', '扫描中', '正在扫描 BLE 广播…');
+                const summary = document.getElementById('scanSummary');
+                if (summary) summary.textContent = '扫描中...';
+                let left = 24;
+                scanPollTimer = setInterval(async function () {
+                    left -= 1;
+                    const st = await refreshStatus(false);
+                    if (!st) {
+                        if (left <= 0 && scanPollTimer) { clearInterval(scanPollTimer); scanPollTimer = null; }
+                        return;
+                    }
+                    const devices = Array.isArray(st.devices) ? st.devices : [];
+                    if (devices.length) syncScanList(devices, false);
+                    if (!st.scanning && (devices.length > 0 || left <= 0)) {
+                        clearInterval(scanPollTimer);
+                        scanPollTimer = null;
+                        renderScan(devices, true);
+                        shell.log('蓝牙扫描完成，发现 ' + devices.length + ' 台', 'ok');
+                    }
+                }, 500);
+            } catch (error) {
+                shell.log('扫描失败：' + error.message, 'err');
+            }
+        }
+
+        async function connectAddress(address) {
+            document.getElementById('addressInput').value = address || '';
+            return connectDevice();
+        }
+
+        async function connectDevice() {
+            try {
+                const address = document.getElementById('addressInput').value.trim();
+                const url = API + '/connect' + (address ? ('?address=' + encodeURIComponent(address)) : '');
+                const response = await fetch(url);
+                const data = await response.json();
+                logResponse(url, 'GET', data, data.success ? 'ok' : 'err');
+                shell.toast(data.success ? '蓝牙已就绪' : ('连接失败：' + (data.error || '未知')));
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('连接失败：' + error.message, 'err');
+            }
+        }
+
+        async function disconnectDevice() {
+            try {
+                const response = await fetch(API + '/disconnect');
+                const data = await response.json();
+                logResponse(API + '/disconnect', 'GET', data, data.success ? 'ok' : 'err');
+                shell.toast(data.success ? '已断开' : '断开失败');
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('断开失败：' + error.message, 'err');
+            }
+        }
+
+        async function setMode(mode, quiet) {
+            try {
+                const response = await fetch(API + '/setmode?mode=' + encodeURIComponent(mode));
+                const data = await response.json();
+                logResponse(API + '/setmode?mode=' + mode, 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success && window.DeviceDebug) {
+                    await DeviceDebug.setAdv('ColorReaderBleMeasureMode', mode === 'device' ? '1' : '0', 'BLE测色仪测量模式0PC1设备按键');
+                }
+                if (!quiet && !data.success) shell.toast('切换失败');
+                refreshStatus(false);
+            } catch (error) {
+                if (!quiet) shell.log('切换失败：' + error.message, 'err');
+            }
+        }
+
+        async function measureOnce() {
+            try {
+                const response = await fetch(API + '/measure');
+                const data = await response.json();
+                logResponse(API + '/measure', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showMeasurement(data.data || data);
+                    shell.showTab('result');
+                } else {
+                    shell.toast('测量失败：' + (data.error || '未知'));
+                }
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('测量失败：' + error.message, 'err');
+            }
+        }
+
+        async function readLast() {
+            try {
+                const response = await fetch(API + '/last');
+                const data = await response.json();
+                logResponse(API + '/last', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showMeasurement(data.data || data);
+                    shell.showTab('result');
+                } else {
+                    shell.toast('没有最近一次测量');
+                }
+            } catch (error) {
+                shell.log('读取失败：' + error.message, 'err');
+            }
+        }
+
+        async function readInfo() {
+            try {
+                const response = await fetch(API + '/info');
+                const data = await response.json();
+                logResponse(API + '/info', 'GET', data, data.success ? 'ok' : 'err');
+                if (data.success) {
+                    showDeviceInfo(data.data);
+                    shell.showTab('result');
+                } else {
+                    shell.toast('读取设备信息失败');
+                }
+                refreshStatus(false);
+            } catch (error) {
+                shell.log('读取设备信息失败：' + error.message, 'err');
+            }
+        }
+    </script>
+</body>
+</html>

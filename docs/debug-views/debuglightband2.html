@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - 光带2 (STM32)</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        #ledCanvas {
+            width: 100%;
+            height: 76px;
+            background: var(--dbg-input-bg);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            display: block;
+            cursor: pointer;
+        }
+        .command-display {
+            font-family: var(--font-mono);
+            background-color: var(--dbg-input-bg);
+            color: var(--dbg-text);
+            border: 1px solid var(--dbg-border-soft);
+            padding: 10px;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 72px;
+            font-size: 12px;
+        }
+        .command-display .tx { color: var(--dbg-accent); }
+        .command-display .rx { color: var(--dbg-ok); }
+        .command-display .err { color: var(--dbg-err); }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">灯带 2（STM32）</h1>
+                        <span class="ds-conn-state" id="dsConnState">未连接</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="dev_lightband2 / UART2">灯带 2 · 串口 2</span>
+                        <span class="ds-dev-sub" id="classLabel">—</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" onclick="refreshStatus()">测试连接</button>
+                        <button type="button" class="ds-btn compact" onclick="loadLabelSettings()">重读贴标</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                    <p class="ds-msg err d-none" id="typeWarn" title="dev_lightband2">当前不是灯带 2。请把类型设为 2，然后重启。</p>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="map">映射</button>
+                            <button type="button" data-ds-group="label">贴标</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandDeviceType" data-desc="灯带类型：0 未启用，1 创联容微，2 STM32 ASCII（本页）。修改后需重启换驱动。">
+                                        <td class="k">灯带类型</td>
+                                        <td>
+                                            <select id="ddBandType" data-dd-key="LightBandDeviceType" data-dd-remark="灯带设备类型" data-dd-restart="1">
+                                                <option value="0">0 未启用</option>
+                                                <option value="1">1 创联容微</option>
+                                                <option value="2">2 STM32 ASCII</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="EnableLightBandSync" data-desc="仅在 open() 时读取：0 发全灭短帧；非 0 按 LastSaveBrightness 铺 138 位并抽成最多 16 个 D。">
+                                        <td class="k">同步亮度</td>
+                                        <td><input type="checkbox" data-dd-key="EnableLightBandSync" data-dd-remark="是否启用同步光源状态" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandPortName" data-desc="串口名（如 COM7）。串口未打开时才读；已打开后改端口需重启。">
+                                        <td class="k">串口</td>
+                                        <td><input type="text" id="portInput" placeholder="COM7"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="LightBandColor" data-desc="点亮颜色，变更时同步写入 LightBandColor 并刷新已亮灯珠。">
+                                        <td class="k">颜色</td>
+                                        <td><input type="color" id="colorPicker" value="#ff7a00"></td>
+                                    </tr>
+                                    <tr data-ds-kv="map" data-dbkey="LightBandXOffset" data-desc="布面 X 偏移（mm），经 /api/v0/settings/lightband/set 写入并重载内存参数。" hidden>
+                                        <td class="k">X Offset (mm)</td>
+                                        <td><input type="number" id="lightBandXOffsetInput" step="0.1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="map" data-dbkey="LightBandXStep" data-desc="布面 X 步距（mm），用于将 X 坐标换算到灯珠位置。" hidden>
+                                        <td class="k">X Step (mm)</td>
+                                        <td><input type="number" id="lightBandXStepInput" step="0.1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-dbkey="TicketControlByLightband2" data-desc="贴标控制通道：0 走 PLC，1 走灯带 2；开关为 1 时设备初始化还会要求归零（改完需重启）。" hidden>
+                                        <td class="k">贴标走灯带2</td>
+                                        <td>
+                                            <select id="sys-ticket">
+                                                <option value="0">0 PLC</option>
+                                                <option value="1">1 灯带2</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-dbkey="LightbandLabelDepthMm" data-desc="ZLD 贴标深度（10～190 mm，默认 190），下一次贴标命令读取。" hidden>
+                                        <td class="k">贴标深度 mm</td>
+                                        <td><input type="number" id="sys-depth" min="10" max="190" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-dbkey="LightbandLabelRetry" data-desc="贴标失败重贴次数（0～10，默认 3），下一次贴标命令读取。" hidden>
+                                        <td class="k">重贴次数</td>
+                                        <td><input type="number" id="sys-retry" min="0" max="10" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-dbkey="LightbandLabelAfterPrintDelayMs" data-desc="打印二维码后等待毫秒数再发串口贴标命令（0～5000 ms，默认 100）。" hidden>
+                                        <td class="k">印后延时 ms</td>
+                                        <td><input type="number" id="sys-delay" min="0" max="5000" step="50"></td>
+                                    </tr>
+                                    <tr data-ds-kv="label" data-dbkey="LightbandGoTimeoutMs" data-desc="GO 走位超时（100～60000 ms，默认 3000），每次 GO 读取。" hidden>
+                                        <td class="k">走位超时 ms</td>
+                                        <td><input type="number" id="sys-go-timeout" min="100" max="60000" step="100" value="3000"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击一行查看键名和说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" onclick="setAll(true)">全亮</button>
+                    <button type="button" class="ds-btn danger compact" onclick="setAll(false)">全灭</button>
+                    <button type="button" class="ds-btn danger compact" onclick="setAll(true, 255, 0, 0)">协议全红</button>
+                    <button type="button" class="ds-btn ok compact" onclick="sendLabel('home', '')">双轴归零</button>
+                    <button type="button" class="ds-btn danger compact" onclick="sendLabel('abort', '')" title="ABORT">停止</button>
+                    <button type="button" class="ds-btn compact" onclick="refreshStatus()">刷新状态</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="light">灯带点亮</button>
+                        <button type="button" data-ds-tab="label">贴标指令</button>
+                        <button type="button" data-ds-tab="frame">收发报文</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>灯带 2 协议与初始化</h3>
+                                <ul>
+                                    <li title="EnableLightBandSync / LastSaveBrightness / SS01R000G000B000D0SS">同步开关只在打开串口时读取。为 0 时发一条全灭短帧。不为 0 时，用上次保存的灰阶铺 138 位，再抽成最多 16 段。</li>
+                                    <li title="PTS / open()">固件一帧最多 16 段。全亮和全红由程序均匀抽 16 段，不要发 138 个点。改类型或端口后要重启，才会重新打开串口。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3 title="ZH / ABORT / XH / GO / RL / Z">贴标归零、贴标与保持态</h3>
+                                <ul>
+                                    <li title="ZH / ABORT / XH / GO / RL / Z">归零依次是纵轴、停止、横轴。走位、贴标、重贴、停止是另外四条指令。双轴归零成功之前，不要发其他指令。</li>
+                                    <li title="RL">贴标指令的最后一个坐标当布边，前面是疵点，而且必须小于布边，最多 8 个，按横向就近贴。本页贴标会先按坐标调用二维码打印。</li>
+                                    <li title="ERR BUSY / GO / RL / Z / ABORT">贴标失败会进入保持态。之后固件会拒绝走位和贴标，并返回忙。要发重贴或停止才能解除。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="light">
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                                <h3 style="margin:0;">单颗灯珠（单击切换）</h3>
+                                <span class="ds-mono" style="font-size:12px;" id="ledInfo">PITCH ≈ 16.67 mm，总长 2300 mm</span>
+                            </div>
+                            <canvas id="ledCanvas" width="1100" height="76"></canvas>
+                            <div class="ds-hint">当前亮灯数 <strong id="onCount">0</strong> / 138</div>
+                        </div>
+
+                        <div class="ds-subpanel">
+                            <h3>按 X 点亮 &amp; 距离列表下发</h3>
+                            <div class="ds-actions" style="align-items:center;margin-bottom:8px;">
+                                <label class="ds-field"><span>X = <strong id="xLabel">1000</strong> mm</span>
+                                    <span class="ds-range-ctl">
+                                        <input type="range" id="xRange" min="0" max="2300" value="1000" style="width:180px;">
+                                        <input type="number" id="xInput" min="0" max="2300" value="1000">
+                                    </span>
+                                </label>
+                                <label class="ds-field">附近灯数 <input type="number" id="spanInput" min="1" max="11" value="1" style="width:60px;"></label>
+                                <label class="ds-field"><input type="checkbox" id="liveX" checked> 拖动即时发送</label>
+                                <button type="button" class="ds-btn primary compact" onclick="setByX()">点亮</button>
+                            </div>
+                            <div class="ds-hint" id="xMapHint" style="margin-bottom:8px;"></div>
+                            <div class="ds-actions" style="align-items:center;">
+                                <label class="ds-field" style="flex:1 1 260px;">距离 mm <input type="text" id="distInput" value="1000,1200,2200" style="flex:1;min-width:160px;"></label>
+                                <button type="button" class="ds-btn compact" onclick="setByDistances()">发送 SS 帧</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="label" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">归零 / 走位 / 贴标</h3>
+                                <span class="ds-hint" style="margin:0;" id="labelHomeHint">请先双轴归零，再发其它指令。</span>
+                            </div>
+                            <div class="ds-actions" style="align-items:center;margin-bottom:8px;">
+                                <label class="ds-field">X (mm) <input type="number" id="labelX" value="300" step="0.1" style="width:84px;" data-need-home disabled></label>
+                                <button type="button" class="ds-btn compact" data-need-home disabled onclick="sendLabel('go', document.getElementById('labelX').value)">GO 走位</button>
+                                <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="sendLabel('rl', document.getElementById('labelX').value)">RL 单点</button>
+                                <label class="ds-field">Z 深度 <input type="number" id="labelDepth" value="190" step="1" style="width:74px;" data-need-home disabled></label>
+                                <button type="button" class="ds-btn danger compact" data-need-home disabled onclick="sendLabel('z', document.getElementById('labelDepth').value)">Z 重贴</button>
+                            </div>
+                            <div class="ds-actions" style="align-items:center;margin-bottom:8px;">
+                                <label class="ds-field" style="flex:1 1 240px;">RL 多点 <input type="text" id="labelRl" value="300 900 1200" style="flex:1;" data-need-home disabled></label>
+                                <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="sendLabel('rl', document.getElementById('labelRl').value)">发送 RL</button>
+                            </div>
+                        </div>
+
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">下位机固件参数（ZLD / ZPD / XLS / XACC）</h3>
+                                <span class="ds-hint" style="margin:0;" id="labelDeviceParamHint">串口打开后会读取下位机参数。</span>
+                            </div>
+                            <div class="ds-grid">
+                                <div class="ds-card">
+                                    <div class="k">ZLD 贴标深度</div>
+                                    <div class="ds-actions" style="margin-top:4px;">
+                                        <input type="number" id="param-zld" step="0.1" placeholder="190" style="width:78px;" data-need-home disabled>
+                                        <button type="button" class="ds-btn compact" data-need-home disabled onclick="queryLabelParam('zld')">查</button>
+                                        <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="setLabelParam('zld')">设</button>
+                                    </div>
+                                </div>
+                                <div class="ds-card">
+                                    <div class="k">ZPD 吸标深度</div>
+                                    <div class="ds-actions" style="margin-top:4px;">
+                                        <input type="number" id="param-zpd" step="0.1" placeholder="6" style="width:78px;" data-need-home disabled>
+                                        <button type="button" class="ds-btn compact" data-need-home disabled onclick="queryLabelParam('zpd')">查</button>
+                                        <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="setLabelParam('zpd')">设</button>
+                                    </div>
+                                </div>
+                                <div class="ds-card">
+                                    <div class="k">XLS 走位速度</div>
+                                    <div class="ds-actions" style="margin-top:4px;">
+                                        <input type="number" id="param-xls" step="0.1" placeholder="420" style="width:78px;" data-need-home disabled>
+                                        <button type="button" class="ds-btn compact" data-need-home disabled onclick="queryLabelParam('xls')">查</button>
+                                        <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="setLabelParam('xls')">设</button>
+                                    </div>
+                                </div>
+                                <div class="ds-card">
+                                    <div class="k">XACC 加速度</div>
+                                    <div class="ds-actions" style="margin-top:4px;">
+                                        <input type="number" id="param-xacc" step="1" placeholder="40000" style="width:78px;" data-need-home disabled>
+                                        <button type="button" class="ds-btn compact" data-need-home disabled onclick="queryLabelParam('xacc')">查</button>
+                                        <button type="button" class="ds-btn primary compact" data-need-home disabled onclick="setLabelParam('xacc')">设</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="ds-hint" id="labelSettingsMsg"></p>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="frame" hidden>
+                        <div class="ds-subpanel">
+                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <h3 style="margin:0;">最近收发帧</h3>
+                                <button type="button" class="ds-btn compact" onclick="clearLog()">清理报文</button>
+                            </div>
+                            <div class="command-display" id="commandDisplay">尚未发送</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta"><span id="dsLastUpdate">—</span></span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        const LED_COUNT = 138;
+        const STRIP_MM = 2300;
+        const PITCH = 16.67;
+
+        let ledsOn = new Array(LED_COUNT).fill(false);
+        let liveTimer = null;
+        let labelHomed = false;
+        let serialOpen = false;
+        let labelSettingsLoading = false;
+        let shell = null;
+
+        function hexToRgb(hex) {
+            const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return m ? { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) }
+                : { r: 255, g: 122, b: 0 };
+        }
+
+        function colorQuery(forceRgb) {
+            const rgb = forceRgb || hexToRgb(document.getElementById('colorPicker').value);
+            return `r=${rgb.r}&g=${rgb.g}&b=${rgb.b}`;
+        }
+
+        function ledIndexFromMm(mm) {
+            const i = Math.round(mm / PITCH);
+            return Math.max(0, Math.min(LED_COUNT - 1, i));
+        }
+
+        function mmFromLedIndex(i) {
+            return Math.round(i * PITCH);
+        }
+
+        function clearLog() {
+            document.getElementById('commandDisplay').textContent = '尚未发送';
+        }
+
+        function showLog(data, url) {
+            const box = document.getElementById('commandDisplay');
+            const frame = (data && data.frame) || '';
+            const tx = (data && data.lastTx) || frame;
+            const rx = (data && data.lastRx) || '';
+            const err = (data && data.lastError) || (data && !data.success ? data.message : '');
+            let html = '';
+            if (url) html += `<div>GET ${url}</div>`;
+            if (tx) html += `<div class="tx">TX ${tx}</div>`;
+            if (rx) html += `<div class="rx">RX\n${rx}</div>`;
+            if (err) html += `<div class="err">${err}</div>`;
+            box.innerHTML = html || '无数据';
+        }
+
+        function drawLeds() {
+            const c = document.getElementById('ledCanvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const w = c.width, h = c.height;
+            ctx.fillStyle = '#1e1e1e';
+            ctx.fillRect(0, 0, w, h);
+            const pad = 8;
+            const cell = (w - pad * 2) / LED_COUNT;
+            const rgb = hexToRgb(document.getElementById('colorPicker').value);
+            const xVal = Number(document.getElementById('xInput').value) || 0;
+            const marker = ledIndexFromMm(xVal);
+            let onN = 0;
+            for (let i = 0; i < LED_COUNT; i++) {
+                const x0 = pad + i * cell;
+                if (ledsOn[i]) {
+                    onN++;
+                    ctx.fillStyle = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+                } else {
+                    ctx.fillStyle = '#333';
+                }
+                ctx.fillRect(x0, 22, cell - 1, h - 32);
+                if (i === marker) {
+                    ctx.strokeStyle = '#ffe066';
+                    ctx.strokeRect(x0, 22, cell - 1, h - 32);
+                }
+                if (i % 10 === 0) {
+                    ctx.fillStyle = '#aaa';
+                    ctx.font = '10px Consolas';
+                    ctx.fillText(String(i), x0, 14);
+                }
+            }
+            document.getElementById('onCount').textContent = String(onN);
+        }
+
+        function syncLedsFromDistances(distances) {
+            ledsOn = new Array(LED_COUNT).fill(false);
+            (distances || []).forEach((mm) => { ledsOn[ledIndexFromMm(mm)] = true; });
+            drawLeds();
+        }
+
+        function currentOnIndices() {
+            const out = [];
+            ledsOn.forEach((on, i) => { if (on) out.push(i); });
+            return out;
+        }
+
+        async function apiGet(url) {
+            document.getElementById('commandDisplay').textContent = `GET ${url}`;
+            const res = await fetch(url);
+            const data = await res.json();
+            showLog(data, url);
+            if (!data.success) {
+                const errText = data.message || data.error || '请求失败';
+                if (shell) { shell.log(errText, 'err'); shell.toast(errText); }
+            } else if (shell) {
+                shell.log((data.frame || url.split('?')[0]) + ' 下发成功', 'ok');
+            }
+            return data;
+        }
+
+        async function sendLeds() {
+            const indices = currentOnIndices();
+            const url = `/api/v0/devices/lightband2/leds?indices=${indices.join(',')}&${colorQuery()}`;
+            const data = await apiGet(url);
+            if (data.distances) syncLedsFromDistances(data.distances);
+            return data;
+        }
+
+        async function setAll(on, r, g, b) {
+            if (r != null) {
+                const hex = '#' + [r, g, b].map((v) => Number(v).toString(16).padStart(2, '0')).join('');
+                document.getElementById('colorPicker').value = hex;
+                await persistLightBandColor();
+            }
+            const url = `/api/v0/devices/lightband2/all?on=${on ? 1 : 0}&${colorQuery()}`;
+            const data = await apiGet(url);
+            if (on) {
+                if (data && data.distances && data.distances.length) {
+                    syncLedsFromDistances(data.distances);
+                } else {
+                    ledsOn = new Array(LED_COUNT).fill(false);
+                    const n = 16;
+                    for (let i = 0; i < n; i++) {
+                        ledsOn[Math.round(i * (LED_COUNT - 1) / (n - 1))] = true;
+                    }
+                    drawLeds();
+                }
+            } else {
+                ledsOn = new Array(LED_COUNT).fill(false);
+                drawLeds();
+            }
+            return data;
+        }
+
+        async function setByX() {
+            const x = Number(document.getElementById('xInput').value);
+            const span = Number(document.getElementById('spanInput').value) || 1;
+            const url = `/api/v0/devices/lightband2/set?x=${x}&span=${span}&${colorQuery()}`;
+            const data = await apiGet(url);
+            if (data.distances) syncLedsFromDistances(data.distances);
+            return data;
+        }
+
+        async function setByDistances() {
+            const distances = document.getElementById('distInput').value;
+            const url = `/api/v0/devices/lightband2?distances=${encodeURIComponent(distances)}&${colorQuery()}`;
+            const data = await apiGet(url);
+            if (data.distances) syncLedsFromDistances(data.distances);
+            return data;
+        }
+
+        function updateXHint() {
+            const x = Number(document.getElementById('xInput').value) || 0;
+            const idx = ledIndexFromMm(x);
+            document.getElementById('xLabel').textContent = String(x);
+            document.getElementById('xMapHint').textContent =
+                `X=${x} mm → 约第 ${idx + 1} 颗灯（0基 #${idx}），固件 ic = round(X/16.67)+1`;
+            drawLeds();
+        }
+
+        function onXChange(send) {
+            const x = Number(document.getElementById('xRange').value);
+            document.getElementById('xInput').value = x;
+            updateXHint();
+            if (send === false) return;
+            if (document.getElementById('liveX').checked) {
+                if (liveTimer) clearTimeout(liveTimer);
+                liveTimer = setTimeout(() => setByX(), 80);
+            }
+        }
+
+        async function refreshStatus() {
+            const data = await fetch('/api/v0/devices/lightband2/status').then((r) => r.json());
+            const open = !!data.isOpen;
+            serialOpen = open;
+            document.getElementById('classLabel').textContent = data.className || '—';
+            document.getElementById('typeWarn').classList.toggle('d-none', !!data.isLightband2);
+            document.getElementById('portInput').value = data.port || '';
+            const dtype = data.device_type != null && data.device_type !== '' ? String(data.device_type) : '1';
+            const bandType = document.getElementById('ddBandType');
+            if (bandType && document.activeElement !== bandType) bandType.value = dtype;
+            document.getElementById('lightBandXOffsetInput').value = data.x_offset;
+            document.getElementById('lightBandXStepInput').value = data.x_step;
+            if (data.color_hex) document.getElementById('colorPicker').value = data.color_hex;
+            document.getElementById('ledInfo').textContent =
+                `PITCH ≈ ${(data.pitchMmX1000 / 1000).toFixed(2)} mm，总长 ${data.stripLengthMm} mm，灯珠 ${data.ledCount}`;
+            if (shell) {
+                shell.setConn(open ? 'ok' : 'err', open ? '串口已开' : '串口未开',
+                    (data.port || '—') + ' · 类型 ' + dtype + ' · ' + (data.className || ''));
+                shell.setUpdated();
+                shell.log(open ? '串口已打开（' + (data.port || '—') + '）' : '串口未打开', open ? 'ok' : 'info');
+            }
+            showLog(data);
+            drawLeds();
+        }
+
+        function advGet(key) {
+            return fetch('/api/v0/settings/advanced/get?key=' + encodeURIComponent(key))
+                .then((r) => r.text())
+                .then((text) => {
+                    try {
+                        const data = JSON.parse(text);
+                        if (data && data.success && data.KeyValue != null) return String(data.KeyValue).trim();
+                    } catch (e) { /* 键不存在时接口返回纯文本 */ }
+                    return '';
+                })
+                .catch(() => '');
+        }
+
+        function advSet(key, val, remark) {
+            const qs = new URLSearchParams({ key: key, val: String(val), remark: remark || '' });
+            return fetch('/api/v0/settings/advanced/set?' + qs.toString())
+                .then((r) => r.json())
+                .catch(() => null);
+        }
+
+        function fillAdvNumber(id, raw, fallback) {
+            const el = document.getElementById(id);
+            if (el) el.value = raw === '' ? fallback : raw;
+        }
+
+        async function readDeviceLabelParam(cmd) {
+            const url = `/api/v0/devices/lightband2/label?cmd=${encodeURIComponent(cmd)}&args=`;
+            let data = {};
+            try {
+                const res = await fetch(url);
+                data = await res.json();
+            } catch (e) {
+                return null;
+            }
+            showLog(data, url);
+            if (data && data.success) {
+                const value = parseLabelParamValue(cmd, data);
+                if (value !== '') {
+                    const input = document.getElementById('param-' + cmd);
+                    if (input) input.value = value;
+                }
+            }
+            return data;
+        }
+
+        async function readDeviceLabelParams() {
+            const hint = document.getElementById('labelDeviceParamHint');
+            if (!serialOpen) {
+                if (hint) hint.textContent = '串口未开，未读下位机 ZLD / ZPD / XLS / XACC。';
+                return 0;
+            }
+            if (hint) hint.textContent = '正在读取下位机贴标参数…';
+            const cmds = ['zld', 'zpd', 'xls', 'xacc'];
+            let ok = 0;
+            for (const cmd of cmds) {
+                const data = await readDeviceLabelParam(cmd);
+                if (data && data.success) ok++;
+            }
+            if (hint) {
+                hint.textContent = ok === cmds.length
+                    ? '已从下位机读取 ZLD / ZPD / XLS / XACC。'
+                    : '下位机贴标参数未读全（设备忙或未归零时可稍后再点「重读贴标」）。';
+            }
+            return ok;
+        }
+
+        async function loadLabelSettings() {
+            if (labelSettingsLoading) return;
+            labelSettingsLoading = true;
+            const msg = document.getElementById('labelSettingsMsg');
+            if (msg) msg.textContent = '正在读取贴标参数…';
+            try {
+                const [ticket, depth, retry, delay, goTimeout] = await Promise.all([
+                    advGet('TicketControlByLightband2'),
+                    advGet('LightbandLabelDepthMm'),
+                    advGet('LightbandLabelRetry'),
+                    advGet('LightbandLabelAfterPrintDelayMs'),
+                    advGet('LightbandGoTimeoutMs')
+                ]);
+                const ticketEl = document.getElementById('sys-ticket');
+                if (ticketEl) ticketEl.value = ticket === '1' ? '1' : '0';
+                fillAdvNumber('sys-depth', depth, '190');
+                fillAdvNumber('sys-retry', retry, '3');
+                fillAdvNumber('sys-delay', delay, '100');
+                fillAdvNumber('sys-go-timeout', goTimeout, '3000');
+                const depthVal = document.getElementById('sys-depth').value;
+                const labelDepth = document.getElementById('labelDepth');
+                if (labelDepth) labelDepth.value = depthVal;
+                const zld = document.getElementById('param-zld');
+                if (zld && zld.value === '') zld.value = depthVal;
+                await readDeviceLabelParams();
+                if (msg) msg.textContent = '已重新读取贴标系统参数';
+                if (shell) shell.log('已读取贴标参数', 'ok');
+            } catch (e) {
+                if (msg) msg.textContent = '读取贴标参数失败';
+                if (shell) shell.log('读取贴标参数失败', 'err');
+            } finally {
+                labelSettingsLoading = false;
+            }
+        }
+
+        async function saveLabelSettings(opts) {
+            const quiet = !!(opts && opts.quiet);
+            const msg = document.getElementById('labelSettingsMsg');
+            const ticket = document.getElementById('sys-ticket').value === '1' ? '1' : '0';
+            const depth = document.getElementById('sys-depth').value.trim();
+            const retry = document.getElementById('sys-retry').value.trim();
+            const delay = document.getElementById('sys-delay').value.trim();
+            const goTimeout = document.getElementById('sys-go-timeout').value.trim();
+            const depthNum = Number(depth), retryNum = Number(retry), delayNum = Number(delay), goTimeoutNum = Number(goTimeout);
+            if (depth === '' || !Number.isFinite(depthNum) || depthNum < 10 || depthNum > 190) {
+                if (!quiet && shell) shell.toast('贴标深度范围为 10~190 mm');
+                return false;
+            }
+            if (retry === '' || !Number.isInteger(retryNum) || retryNum < 0) {
+                if (!quiet && shell) shell.toast('请输入有效的失败重贴次数');
+                return false;
+            }
+            if (delay === '' || !Number.isInteger(delayNum) || delayNum < 0 || delayNum > 5000) {
+                if (!quiet && shell) shell.toast('印后延时范围为 0~5000 ms');
+                return false;
+            }
+            if (goTimeout === '' || !Number.isInteger(goTimeoutNum) || goTimeoutNum < 100 || goTimeoutNum > 60000) {
+                if (!quiet && shell) shell.toast('走位超时范围为 100~60000 ms');
+                return false;
+            }
+            const results = await Promise.all([
+                advSet('TicketControlByLightband2', ticket, '贴标X/贴标动作走灯带2串口 0:PLC 1:lightband2'),
+                advSet('LightbandLabelDepthMm', depth, '灯带贴标深度ZLD mm'),
+                advSet('LightbandLabelRetry', retry, '灯带贴标失败重贴次数'),
+                advSet('LightbandLabelAfterPrintDelayMs', delay, '灯带贴标：二维码打印后再等待再发串口贴标命令，单位ms'),
+                advSet('LightbandGoTimeoutMs', goTimeout, '灯带2 GO走位超时(ms)')
+            ]);
+            if (!results.every((d) => d && d.success)) {
+                if (msg) msg.textContent = '贴标参数保存失败';
+                return false;
+            }
+            const labelDepth = document.getElementById('labelDepth');
+            if (labelDepth) labelDepth.value = depth;
+            if (msg) msg.textContent = '贴标参数已保存';
+            return true;
+        }
+
+        function setLabelHomed(on) {
+            labelHomed = !!on;
+            document.querySelectorAll('[data-need-home]').forEach((el) => { el.disabled = !labelHomed; });
+            const hint = document.getElementById('labelHomeHint');
+            if (hint) {
+                hint.textContent = labelHomed
+                    ? '已双轴归零。贴标失败后固件会拒绝 GO 和 RL，只能 Z 或 ABORT。'
+                    : '请先双轴归零，再发其它指令。';
+            }
+        }
+
+        async function printRlLabels(args) {
+            const points = String(args || '').trim().split(/\s+/).filter(Boolean);
+            const box = document.getElementById('commandDisplay');
+            for (const point of points) {
+                const text = 'RL ' + point;
+                let data = {};
+                try {
+                    const res = await fetch('/api/v0/devices/printer/printqrcode?data=' + encodeURIComponent(text));
+                    data = await res.json();
+                } catch (e) {
+                    data = { success: false, error: String(e && e.message ? e.message : e) };
+                }
+                const ok = !!(data && data.success);
+                if (box) {
+                    box.insertAdjacentHTML('afterbegin',
+                        `<div class="${ok ? 'tx' : 'err'}">PRINT ${ok ? 'OK' : 'FAIL'} ${text} ${data.error || data.message || ''}</div>`);
+                }
+            }
+        }
+
+        async function sendLabel(cmd, args) {
+            const box = document.getElementById('commandDisplay');
+            if (cmd !== 'home' && cmd !== 'abort' && !labelHomed) {
+                if (box) box.insertAdjacentHTML('afterbegin', '<div class="err">NEED_HOME 请先双轴归零</div>');
+                if (shell) { shell.log('请先双轴归零', 'err'); shell.toast('请先双轴归零'); }
+                return { success: false, result: 'NEED_HOME', detail: '请先双轴归零' };
+            }
+            if (cmd === 'rl') await printRlLabels(args);
+            const url = `/api/v0/devices/lightband2/label?cmd=${encodeURIComponent(cmd)}&args=${encodeURIComponent(args || '')}`;
+            const data = await apiGet(url);
+            const result = (data && data.result) || '';
+            if (result && result !== 'OK' && box) {
+                box.insertAdjacentHTML('afterbegin', `<div class="err">RESULT ${result} ${data.detail || ''}</div>`);
+            }
+            if (cmd === 'home') setLabelHomed(!!(data && data.success));
+            return data;
+        }
+
+        function parseLabelParamValue(cmd, data) {
+            const keyByCmd = { zld: 'depth', zpd: 'pick_dn', xls: 'spd', xacc: 'accel' };
+            const key = keyByCmd[String(cmd || '').toLowerCase()];
+            const sources = [(data && data.detail) || '', (data && data.lastRx) || ''];
+            for (const text of sources) {
+                if (!text) continue;
+                if (key) {
+                    const keyed = text.match(new RegExp(key + '\\s*=\\s*(-?\\d+(?:\\.\\d+)?)', 'i'));
+                    if (keyed) return keyed[1];
+                }
+                const token = 'OK ' + String(cmd || '').toUpperCase();
+                const line = text.split(/\r?\n/).reverse().find((l) => l.indexOf(token) >= 0) || '';
+                const m = line.match(/=\s*(-?\d+(?:\.\d+)?)/);
+                if (m) return m[1];
+            }
+            return '';
+        }
+
+        async function queryLabelParam(cmd) {
+            const data = await sendLabel(cmd, '');
+            if (data && data.success) {
+                const value = parseLabelParamValue(cmd, data);
+                if (value !== '') document.getElementById('param-' + cmd).value = value;
+            }
+            return data;
+        }
+
+        async function setLabelParam(cmd) {
+            const input = document.getElementById('param-' + cmd);
+            const value = (input.value || '').trim();
+            if (!value) {
+                if (shell) shell.toast('请填写数值后再设置');
+                return;
+            }
+            return sendLabel(cmd, value);
+        }
+
+        async function persistLightBandColor(opts) {
+            const silent = !!(opts && opts.silent);
+            const xOffset = document.getElementById('lightBandXOffsetInput').value;
+            const xStep = document.getElementById('lightBandXStepInput').value;
+            const colorHex = document.getElementById('colorPicker').value;
+            const port = document.getElementById('portInput').value;
+            const deviceType = document.getElementById('ddBandType').value;
+            const url = `/api/v0/settings/lightband/set?x_offset=${xOffset}&x_step=${xStep}` +
+                `&color_hex=${encodeURIComponent(colorHex)}&port=${encodeURIComponent(port)}&device_type=${deviceType}`;
+            const data = await fetch(url).then((r) => r.json()).catch(() => ({ success: false, message: 'network' }));
+            if (!data.success && !silent) console.warn('persist LightBandColor failed', data.message || data);
+            return !!(data && data.success);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debuglightband2');
+            const app = document.getElementById('dsApp');
+            shell = DebugShell.init(app, {
+                onTabChange: function (name) {
+                    if (name === 'light') drawLeds();
+                },
+                onSaveParams: async function () {
+                    await DebugShell.saveAllDdKeys(app, { reload: false });
+                    const okBand = await persistLightBandColor({ silent: true });
+                    const okLabel = await saveLabelSettings({ quiet: true });
+                    if (okBand && okLabel) {
+                        shell.log('已保存灯带、映射及贴标参数（改类型/端口需重启生效）', 'ok');
+                        shell.toast('参数已保存');
+                        refreshStatus().catch(() => {});
+                    } else {
+                        shell.log('部分参数保存失败，请检查数值范围', 'err');
+                        shell.toast('保存失败');
+                    }
+                }
+            });
+
+            document.getElementById('ledCanvas').addEventListener('click', (ev) => {
+                const c = ev.target;
+                const rect = c.getBoundingClientRect();
+                const x = (ev.clientX - rect.left) * (c.width / rect.width);
+                const pad = 8;
+                const cell = (c.width - pad * 2) / LED_COUNT;
+                const idx = Math.floor((x - pad) / cell);
+                if (idx < 0 || idx >= LED_COUNT) return;
+                ledsOn[idx] = !ledsOn[idx];
+                document.getElementById('xRange').value = mmFromLedIndex(idx);
+                document.getElementById('xInput').value = mmFromLedIndex(idx);
+                updateXHint();
+                sendLeds();
+            });
+            document.getElementById('colorPicker').addEventListener('change', async () => {
+                drawLeds();
+                await persistLightBandColor();
+                if (ledsOn.some(Boolean)) sendLeds();
+            });
+            document.getElementById('xRange').addEventListener('input', () => onXChange());
+            document.getElementById('xInput').addEventListener('change', () => {
+                document.getElementById('xRange').value = document.getElementById('xInput').value;
+                updateXHint();
+            });
+
+            drawLeds();
+            updateXHint();
+            refreshStatus().catch(() => {}).then(() => loadLabelSettings());
+        });
+
+        window.addEventListener('pageshow', function (ev) {
+            if (!ev.persisted) return;
+            refreshStatus().catch(() => {}).then(() => loadLabelSettings());
+        });
+    </script>
+</body>
+</html>

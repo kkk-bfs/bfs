@@ -1,0 +1,2568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - ESC 打印机</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <link href="../css/bootstrap-icons.min.css" rel="stylesheet">
+    <style>
+        .printer-info {
+            background-color: transparent;
+            border-bottom: 1px solid var(--dbg-border-soft);
+            padding: 10px 0;
+            border-radius: 0;
+            margin-bottom: 14px;
+        }
+        .test-section {
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 12px 0;
+            margin-bottom: 14px;
+        }
+        .test-section h6 {
+            color: var(--dbg-muted);
+            margin-bottom: 12px;
+        }
+        .alert-error-panel {
+            border: 1px solid var(--dbg-err-border);
+            background: var(--dbg-err-bg);
+        }
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex: 0 0 auto;
+            margin-right: 0;
+            background: var(--dbg-subtle);
+        }
+        .status-connected { background-color: var(--dbg-ok); }
+        .status-disconnected { background-color: var(--dbg-err); }
+
+        .hardware-status-panel {
+            margin: 0;
+            padding: 10px 12px;
+            border-radius: 4px;
+            border: 1px solid var(--dbg-border-soft);
+            background: var(--dbg-panel);
+        }
+        .hardware-status-panel.status-ok { border-color: var(--dbg-ok-border, var(--dbg-ok)); background: var(--dbg-ok-bg); }
+        .hardware-status-panel.status-warn { border-color: var(--dbg-warn-border, var(--dbg-warn)); background: var(--dbg-warn-bg); }
+        .hardware-status-panel.status-error { border-color: var(--dbg-err-border, var(--dbg-err)); background: var(--dbg-err-bg); }
+        .hardware-status-panel.status-idle { border-color: var(--dbg-border-soft); background: var(--dbg-panel); }
+        .hardware-status-label { font-size: var(--fs-xs, 12px); letter-spacing: 0.02em; color: var(--dbg-muted); font-weight: 600; margin-bottom: 4px; }
+        .hardware-status-code { font-size: var(--fs-sm, 13px); font-weight: 700; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--dbg-text-strong, var(--dbg-text)); }
+        .hardware-status-desc { font-size: var(--fs-sm, 13px); font-weight: 600; margin-top: 4px; line-height: 1.45; color: var(--dbg-text); }
+
+        .label-cal-track { display: flex; align-items: stretch; gap: 6px; min-height: 56px; margin: 4px 0; }
+        .label-cal-tag { flex: 0 0 3.75rem; display: flex; align-items: center; justify-content: center; text-align: center; font-size: var(--fs-xs, 12px); font-weight: 700; border-radius: 4px; padding: 4px 2px; line-height: 1.2; }
+        .label-cal-gap { background: var(--dbg-text); color: var(--dbg-accent-contrast); }
+        .label-cal-head { background: var(--dbg-err); color: var(--dbg-accent-contrast); }
+        .label-cal-meter { position: relative; flex: 1; background: repeating-linear-gradient(90deg, var(--dbg-panel), var(--dbg-panel) 12px, var(--dbg-header) 12px, var(--dbg-header) 13px); border: 1px solid var(--dbg-border-soft); border-radius: 4px; overflow: hidden; }
+        .label-cal-fill { position: absolute; top: 0; bottom: 0; left: 0; width: 0; background: rgba(75, 85, 99, 0.25); border-right: 2px solid var(--dbg-accent); }
+        .label-cal-fill.backfeed { left: auto; right: 0; background: rgba(154, 103, 0, 0.28); border-right: 0; border-left: 2px solid var(--dbg-warn); }
+        .label-cal-caption { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; pointer-events: none; color: var(--dbg-text); }
+        .label-cal-bytes { font-family: var(--font-mono); background: var(--dbg-panel); border: 1px solid var(--dbg-border-soft); border-radius: 4px; padding: 6px 8px; margin-bottom: 0; font-size: 12px; color: var(--dbg-text); }
+
+        /* ── 打印机中间详细区：SPX 极简无框细线栅格 ── */
+        .pr-stack { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+        .pr-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; align-items: start; }
+        .pr-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; align-items: stretch; }
+        .pr-grid-asym { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px 20px; align-items: start; }
+        .pr-grid-asym-r { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 16px 20px; align-items: stretch; }
+
+        .pr-card {
+            background: transparent;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 10px 2px 4px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+        .pr-card-h {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid var(--dbg-border-soft);
+        }
+        .pr-card-h h4 {
+            margin: 0;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--dbg-text-strong, var(--dbg-text));
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pr-desc {
+            margin: 0;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--dbg-muted);
+        }
+        .pr-desc code, .pr-list code {
+            font-family: var(--font-mono);
+            font-size: var(--fs-xs, 12px);
+            background: var(--dbg-panel);
+            color: var(--dbg-text);
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+        .pr-list {
+            margin: 0;
+            padding-left: 16px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--dbg-text);
+        }
+        .pr-list li + li { margin-top: 3px; }
+
+        .pr-fgrid {
+            display: grid;
+            gap: 10px;
+            align-items: end;
+            grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+        }
+        .pr-fgrid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pr-fgrid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .pr-fgrid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        .pr-fgrid.c6 { grid-template-columns: 80px 80px 84px 92px minmax(140px, 1fr) auto; }
+
+        .pr-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .pr-f > label {
+            margin: 0;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--dbg-muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .pr-f input[type="text"],
+        .pr-f input[type="number"],
+        .pr-f select,
+        .pr-f textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            background: var(--dbg-input-bg);
+            color: var(--dbg-text);
+            font: inherit;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            padding: 0 8px;
+            height: 34px;
+            line-height: 32px;
+        }
+        .pr-f select {
+            appearance: auto;
+            -webkit-appearance: menulist;
+            background-image: none;
+            padding-right: 4px;
+        }
+        .pr-f textarea {
+            height: auto;
+            min-height: 64px;
+            padding: 6px 8px;
+            line-height: 1.45;
+            resize: vertical;
+        }
+        .pr-f input:disabled {
+            background: var(--dbg-panel);
+            color: var(--dbg-muted);
+        }
+
+        .pr-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            height: 34px;
+            font-size: var(--fs-sm, 13px);
+            font-weight: 500;
+            color: var(--dbg-text);
+            cursor: pointer;
+            margin: 0;
+        }
+        .pr-check input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 0;
+            accent-color: var(--dbg-accent);
+        }
+
+        .pr-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .pr-btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+        .pr-alert {
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--dbg-err-border);
+            background: var(--dbg-err-bg);
+            color: var(--dbg-err);
+            margin: 0;
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        .pr-warn {
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 4px;
+            border: 1px solid var(--dbg-warn-border);
+            background: var(--dbg-warn-bg);
+            color: var(--dbg-warn);
+            margin-bottom: 10px;
+            line-height: 1.45;
+        }
+
+        .pr-kv-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+        .pr-kv-pill {
+            background: transparent;
+            border: 0;
+            border-bottom: 1px solid var(--dbg-border-soft);
+            border-radius: 0;
+            padding: 5px 2px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-width: 0;
+        }
+        .pr-kv-pill > span:first-child { color: var(--dbg-muted); white-space: nowrap; }
+        .pr-kv-pill > span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--dbg-text-strong, var(--dbg-text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        .pr-preview-box {
+            background: var(--dbg-panel);
+            border: 1px dashed var(--dbg-border-soft);
+            border-radius: 4px;
+            min-height: 130px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px;
+            text-align: center;
+        }
+
+        .pr-range-row { display: flex; align-items: center; gap: 8px; }
+        .pr-range-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--dbg-accent); cursor: pointer; }
+        .pr-range-row input[type="number"] {
+            width: 86px;
+            height: 34px;
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 0 8px;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            background: var(--dbg-input-bg);
+            color: var(--dbg-text);
+        }
+
+        .log-content {
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--dbg-text);
+            white-space: pre-wrap;
+            word-break: break-all;
+            min-height: 260px;
+            max-height: 440px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 1120px) {
+            .pr-grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .pr-fgrid.c6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (max-width: 820px) {
+            .pr-grid-2, .pr-grid-3, .pr-grid-asym, .pr-grid-asym-r, .pr-fgrid.c2, .pr-fgrid.c3, .pr-fgrid.c4, .pr-fgrid.c6 {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">ESC 标签打印机</h1>
+                        <span class="ds-conn-state" id="dsConnState">未连接</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="ESC Printer / TP805 / USB">标签机（TP805 / USB）</span>
+                        <span class="ds-dev-sub" id="statusText">未连接</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" onclick="connectPrinter()"><span data-i18n="connect">连接</span></button>
+                        <button type="button" class="ds-btn danger compact" onclick="disconnectPrinter()"><span data-i18n="disconnect">断开</span></button>
+                        <button type="button" class="ds-btn compact" id="btnResetUsb" onclick="resetUsbPrinter()" title="Disable/Enable HPRT PT562 USB"><span data-i18n="resetUsb">重置USB</span></button>
+                        <button type="button" class="ds-btn compact" onclick="refreshStatus()"><span data-i18n="refresh">刷新</span></button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">未连接</div>
+                    <div id="connectError" class="pr-alert d-none mt-1" role="alert"></div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <div class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用模式</button>
+                            <button type="button" data-ds-group="conn">型号/IO</button>
+                            <button type="button" data-ds-group="page">页模式</button>
+                            <button type="button" data-ds-group="qr">二维码</button>
+                            <button type="button" data-ds-group="text">文本参数</button>
+                            <button type="button" data-ds-group="hw">硬件设置</button>
+                        </div>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableESCPrinter" data-desc="DB 键：IsEnableESCPrinter — 打印开关缺省关，贴标前读取，下一张生效；本页试打按钮不看此开关">
+                                        <td class="k">启用 ESC 打印</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableESCPrinter" data-dd-remark="是否启用打印机" data-dd-msg="ddEnableMsg" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnablePrinterEndMark" data-desc="DB 键：IsEnablePrinterEndMark — 打开后无布停机时弹出确认，选是才执行布尾打印并贴标">
+                                        <td class="k">布尾停机贴标</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnablePrinterEndMark" data-dd-remark="是否启用打印机布尾贴标" data-dd-msg="ddEnableMsg" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="PrinterDefectMarkMode" data-desc="DB 键：PrinterDefectMarkMode — 0=SDK 二维码（缸卷批），1=标签机文本，2=正反色图片二维码">
+                                        <td class="k">贴标模式</td>
+                                        <td>
+                                            <select data-dd-key="PrinterDefectMarkMode" data-dd-remark="疵点打印机 0=二维码(缸卷批) 1=标签机文本 2=正反色图片二维码" data-dd-msg="markModeMsg" data-dd-default="0">
+                                                <option value="0" selected>0 二维码（缸卷批）</option>
+                                                <option value="1">1 标签机文本</option>
+                                                <option value="2">2 正反色图片二维码</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="enable" data-dbkey="PrinterDefectMarkText" data-desc="DB 键：PrinterDefectMarkText — 模式 1 打印的固定文本内容，默认 X">
+                                        <td class="k">疵点文本</td>
+                                        <td><input type="text" maxlength="32" value="X" data-dd-key="PrinterDefectMarkText" data-dd-remark="疵点文本标签内容，默认字符 X" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="conn" data-desc="连接配置：点击上方「连接」时提交给后端，如 TP805 + USB 或网口参数" hidden>
+                                        <td class="k">打印机型号</td>
+                                        <td><input type="text" id="printerModelInput" data-i18n-placeholder="printerModelPlaceholder" placeholder="Printer Model" value="TP805"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-desc="IO 接口字符串：如 USB 或 COM/NET 配置" hidden>
+                                        <td class="k">IO 配置</td>
+                                        <td><input type="text" id="ioSettingsInput" data-i18n-placeholder="ioSettingsPlaceholder" placeholder="IO Settings" value="USB"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="page" data-dbkey="PrinterDirection" data-desc="DB 键：PrinterDirection — 0 左到右 / 1 下到上 / 2 右到左 / 3 上到下" hidden>
+                                        <td class="k">打印方向</td>
+                                        <td>
+                                            <select data-dd-key="PrinterDirection" data-dd-remark="打印机方向 0:左到右 1:下到上 2:右到左 3:上到下" data-dd-msg="markModeMsg">
+                                                <option value="0" selected>0 左到右</option>
+                                                <option value="1">1 下到上</option>
+                                                <option value="2">2 右到左</option>
+                                                <option value="3">3 上到下</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="page" data-dbkey="PrinterAbsPrintPosition" data-desc="DB 键：PrinterAbsPrintPosition — 页模式绝对水平位置（除以 X 分辨率，缺省 42）" hidden>
+                                        <td class="k">页水平位置</td>
+                                        <td><input type="number" min="0" step="1" value="42" data-dd-key="PrinterAbsPrintPosition" data-dd-remark="打印机绝对水平打印位置" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="page" data-dbkey="PrinterAbsVerticalPrintPosition" data-desc="DB 键：PrinterAbsVerticalPrintPosition — 页模式绝对垂直位置（缺省 2）" hidden>
+                                        <td class="k">页垂直位置</td>
+                                        <td><input type="number" min="0" step="1" value="2" data-dd-key="PrinterAbsVerticalPrintPosition" data-dd-remark="打印机绝对垂直打印位置" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="page" data-dbkey="PrinterPrintAreaWidth" data-desc="DB 键：PrinterPrintAreaWidth — 页模式打印区域宽度（缺省 72）" hidden>
+                                        <td class="k">页宽</td>
+                                        <td><input type="number" min="1" step="1" value="72" data-dd-key="PrinterPrintAreaWidth" data-dd-remark="打印机打印区域宽度" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="page" data-dbkey="PrinterPrintAreaHeight" data-desc="DB 键：PrinterPrintAreaHeight — 页模式打印区域高度（缺省 6）" hidden>
+                                        <td class="k">页高</td>
+                                        <td><input type="number" min="1" step="1" value="6" data-dd-key="PrinterPrintAreaHeight" data-dd-remark="打印机打印区域高度" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="qr" data-dbkey="PrinterQRCodeWidth" data-desc="DB 键：PrinterQRCodeWidth — 模式 0 SDK 二维码宽度（1-16，默认 12）" hidden>
+                                        <td class="k">二维码宽</td>
+                                        <td><input type="number" min="1" max="16" step="1" value="12" data-dd-key="PrinterQRCodeWidth" data-dd-remark="二维码宽度 默认12" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="qr" data-dbkey="PrinterQRCodeHeight" data-desc="DB 键：PrinterQRCodeHeight — 模式 0 SDK 二维码高度（1-16，默认 12）" hidden>
+                                        <td class="k">二维码高</td>
+                                        <td><input type="number" min="1" max="16" step="1" value="12" data-dd-key="PrinterQRCodeHeight" data-dd-remark="二维码高度  默认12" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="qr" data-dbkey="PrinterQRCodeAlignment" data-desc="DB 键：PrinterQRCodeAlignment — 0 左对齐 / 1 居中 / 2 右对齐" hidden>
+                                        <td class="k">二维码对齐</td>
+                                        <td>
+                                            <select data-dd-key="PrinterQRCodeAlignment" data-dd-remark="二维码对齐方式" data-dd-msg="markModeMsg">
+                                                <option value="0" selected>0 左</option>
+                                                <option value="1">1 中</option>
+                                                <option value="2">2 右</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="qr" data-dbkey="PrinterQRCodeErrorCorrectionLevel" data-desc="DB 键：PrinterQRCodeErrorCorrectionLevel — 48:L 49:M 50:Q 51:H" hidden>
+                                        <td class="k">纠错级别</td>
+                                        <td>
+                                            <select data-dd-key="PrinterQRCodeErrorCorrectionLevel" data-dd-remark="二维码纠错级别 48:L 49:M 50:Q 51:H" data-dd-msg="markModeMsg">
+                                                <option value="48" selected>48 L</option>
+                                                <option value="49">49 M</option>
+                                                <option value="50">50 Q</option>
+                                                <option value="51">51 H</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="qr" data-dbkey="PrinterFeedLine" data-desc="DB 键：PrinterFeedLine — 二维码打完后走纸行数，默认 3（0 时图片二维码不额外走纸）" hidden>
+                                        <td class="k">结束走纸</td>
+                                        <td><input type="number" min="0" max="20" step="1" value="3" data-dd-key="PrinterFeedLine" data-dd-remark="打印结束换行数量" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextAlignment" data-desc="DB 键：PrinterTextAlignment — 模式 1 文本对齐（0 左 / 1 中 / 2 右）" hidden>
+                                        <td class="k">文本对齐</td>
+                                        <td>
+                                            <select data-dd-key="PrinterTextAlignment" data-dd-remark="打印机文本对齐方式" data-dd-msg="markModeMsg">
+                                                <option value="0" selected>0 左</option>
+                                                <option value="1">1 中</option>
+                                                <option value="2">2 右</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextSize" data-desc="DB 键：PrinterTextSize — 模式 1 文本字号（默认 20）" hidden>
+                                        <td class="k">字号</td>
+                                        <td><input type="number" min="1" max="64" step="1" value="20" data-dd-key="PrinterTextSize" data-dd-remark="打印机文本大小" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextPreFeedLine" data-desc="DB 键：PrinterTextPreFeedLine — 文本前走纸行数（默认 3）" hidden>
+                                        <td class="k">前走行</td>
+                                        <td><input type="number" min="0" max="20" step="1" value="3" data-dd-key="PrinterTextPreFeedLine" data-dd-remark="打印机文本前走纸行数" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextAfterFeedLine" data-desc="DB 键：PrinterTextAfterFeedLine — 文本后走纸行数（默认 3）" hidden>
+                                        <td class="k">后走行</td>
+                                        <td><input type="number" min="0" max="20" step="1" value="3" data-dd-key="PrinterTextAfterFeedLine" data-dd-remark="打印机文本后走纸行数" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextPos" data-desc="DB 键：PrinterTextPos — 文本水平位置（默认 42，除以 X 分辨率）" hidden>
+                                        <td class="k">水平位置</td>
+                                        <td><input type="number" min="0" step="1" value="42" data-dd-key="PrinterTextPos" data-dd-remark="打印机文本位置" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextVerticalPos" data-desc="DB 键：PrinterTextVerticalPos — 文本垂直位置（默认 2，除以 Y 分辨率）" hidden>
+                                        <td class="k">垂直位置</td>
+                                        <td><input type="number" min="0" step="1" value="2" data-dd-key="PrinterTextVerticalPos" data-dd-remark="打印机文本垂直位置" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextBold" data-desc="DB 键：PrinterTextBold — 0 否 / 1 粗体" hidden>
+                                        <td class="k">粗体</td>
+                                        <td>
+                                            <select data-dd-key="PrinterTextBold" data-dd-remark="打印机文本粗体" data-dd-msg="markModeMsg">
+                                                <option value="0">0 否</option>
+                                                <option value="1" selected>1 是</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterTextFont" data-desc="DB 键：PrinterTextFont — 字体编号（0-8，默认 0）" hidden>
+                                        <td class="k">字体</td>
+                                        <td><input type="number" min="0" max="8" step="1" value="0" data-dd-key="PrinterTextFont" data-dd-remark="打印机文本字体" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterXRes" data-desc="DB 键：PrinterXRes — X 分辨率 mm/dot（默认 0.125）" hidden>
+                                        <td class="k">X 分辨率</td>
+                                        <td><input type="number" min="0" step="0.0001" value="0.125" data-dd-key="PrinterXRes" data-dd-remark="打印机X分辨率" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+                                    <tr data-ds-kv="text" data-dbkey="PrinterYRes" data-desc="DB 键：PrinterYRes — Y 分辨率 mm/dot（为 0 或未设置时沿用 0.0625 / X 分辨率）" hidden>
+                                        <td class="k">Y 分辨率</td>
+                                        <td><input type="number" min="0" step="0.0001" placeholder="未设置" data-dd-key="PrinterYRes" data-dd-remark="打印机Y分辨率" data-dd-msg="markModeMsg"></td>
+                                    </tr>
+
+                                    <tr data-ds-kv="hw" data-desc="实时硬件命令：打印速度，连接后点击下方「应用速度/浓度」下发" hidden>
+                                        <td class="k">打印速度</td>
+                                        <td>
+                                            <select id="printSpeed">
+                                                <option value="0" data-i18n="slow">Slow</option>
+                                                <option value="1" selected data-i18n="normal">Normal</option>
+                                                <option value="2" data-i18n="fast">Fast</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="hw" data-desc="实时硬件命令：打印浓度，连接后点击下方「应用速度/浓度」下发" hidden>
+                                        <td class="k">打印浓度</td>
+                                        <td>
+                                            <select id="density">
+                                                <option value="0" data-i18n="light">Light</option>
+                                                <option value="1" selected data-i18n="normal">Normal</option>
+                                                <option value="2" data-i18n="dark">Dark</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="hw" data-desc="实时硬件命令：字体 / 行距 / 代码页，点击下方「应用文本设置」下发" hidden>
+                                        <td class="k">硬件字体</td>
+                                        <td>
+                                            <select id="fontSelect">
+                                                <option value="0" data-i18n="fontA">Font A</option>
+                                                <option value="1" data-i18n="fontB">Font B</option>
+                                                <option value="2" data-i18n="fontC">Font C</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="hw" data-desc="实时硬件命令：行距 dots（默认 30）" hidden>
+                                        <td class="k">行距</td>
+                                        <td><input type="number" id="lineSpace" value="30" min="0" max="255"></td>
+                                    </tr>
+                                    <tr data-ds-kv="hw" data-desc="实时硬件命令：字符代码页（PC437）" hidden>
+                                        <td class="k">代码页</td>
+                                        <td>
+                                            <select id="codePage">
+                                                <option value="437">PC437 (USA, Standard Europe)</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="hw" data-desc="下发以上速度/浓度与硬件文本参数到已连接打印机" hidden>
+                                        <td class="k">下发到设备</td>
+                                        <td>
+                                            <div class="d-flex gap-1 flex-wrap">
+                                                <button type="button" class="ds-btn compact" onclick="applySettings()"><span data-i18n="applySettings">应用速度/浓度</span></button>
+                                                <button type="button" class="ds-btn compact" onclick="applyTextSettings()"><span data-i18n="applyTextSettings">应用文本</span></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <span class="dd-msg" id="ddEnableMsg"></span>
+                            <span class="dd-msg" id="markModeMsg"></span>
+                        </div>
+                    </div>
+                    <div id="dsKvDesc" class="ds-kv-desc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <section class="ds-tests">
+                    <button type="button" class="ds-btn primary compact" onclick="testPrint()"><span data-i18n="testPrint">测试页</span></button>
+                    <button type="button" class="ds-btn compact" onclick="testQRCode()"><span data-i18n="testQRCode">测试二维码</span></button>
+                    <button type="button" class="ds-btn compact" onclick="testText()"><span data-i18n="testTextBtn">测试文本</span></button>
+                    <button type="button" class="ds-btn compact" onclick="printProductionMark()" title="do_print">生产打标</button>
+                    <button type="button" class="ds-btn compact" onclick="getPrinterStatus()"><span data-i18n="getStatus">查硬件状态</span></button>
+                    <button type="button" class="ds-btn compact" onclick="feedLine()"><span data-i18n="feedLine">走纸</span></button>
+                    <button type="button" class="ds-btn danger compact" onclick="cutPaper()"><span data-i18n="cutPaper">切纸</span></button>
+                    <span id="testQrPrintError" class="pr-alert d-none" role="alert"></span>
+                </section>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs" id="printerTabs" role="tablist">
+                        <button type="button" class="on" data-ds-tab="qr" id="qr-tab"><span data-i18n="tabQR">二维码 &amp; 打印测试</span></button>
+                        <button type="button" data-ds-tab="text" id="text-tab"><span data-i18n="tabText">文本打印</span></button>
+                        <button type="button" data-ds-tab="control" id="control-tab"><span data-i18n="tabControl">状态 &amp; 设备信息</span></button>
+                        <button type="button" data-ds-tab="labelcal" id="labelcal-tab"><span data-i18n="tabLabelCal">标签标定</span></button>
+                        <button type="button" data-ds-tab="qrimage" id="qrimage-tab"><span data-i18n="tabQRImage">反色图二维码</span></button>
+                        <button type="button" data-ds-tab="pagemode" id="pagemode-tab"><span data-i18n="tabPageMode">页模式</span></button>
+                        <button type="button" data-ds-tab="logs" id="logs-tab"><span data-i18n="tabLogs">计数 &amp; 硬件信息</span></button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <section class="ds-notes-sec">
+                                <h3>1. 启用与模式说明</h3>
+                                <ul>
+                                    <li title="IsEnableESCPrinter / IsEnablePrinterEndMark">启用和布尾停机默认都是关。验布程序仍会创建打印机，贴标前再读开关，下一张就生效。</li>
+                                    <li title="IsEnableESCPrinter">本页测试按钮直接走打印接口，不受启用开关限制。</li>
+                                    <li title="PrinterDefectMarkMode / PrinterDefectMarkText">疵点贴标模式：0 是缸卷批二维码，1 是标签机文本，2 是正反色图片二维码。</li>
+                                </ul>
+                            </section>
+                            <section class="ds-notes-sec">
+                                <h3>2. 页模式与坐标换算</h3>
+                                <ul>
+                                    <li title="PrinterDirection">二维码、图片和文本打印前都先进入页模式。方向默认从左到右。</li>
+                                    <li title="PrinterXRes / PrinterYRes">横向位置除以横向分辨率，为 0 时按 0.125。纵向位置和页高除以纵向分辨率，为 0 时沿用横向分辨率。</li>
+                                    <li>内容超出页宽或页高时，自动扩到坐标加内容，再加 8 点。</li>
+                                </ul>
+                            </section>
+                            <section class="ds-notes-sec">
+                                <h3>3. 模式 2（正反色图）与标签标定</h3>
+                                <ul>
+                                    <li title="PrinterQRImageOriginX">正反色图片码页可以预览并测试 16 毫米和 20 毫米标签。横向起点必须是 8 的倍数，默认 288，对应 20 毫米。</li>
+                                    <li title="1E 46 / 1E 47">上电或换纸后如果多走纸，或印在标签缝上，到标签定位页发送两条指令：传感器到加热头，以及打印前回退。</li>
+                                </ul>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- QR Code Printing Tab -->
+                    <div class="ds-panel" data-ds-panel="qr" id="qr" role="tabpanel">
+                        <div class="pr-stack">
+                            <section class="pr-card">
+                                <div class="pr-card-h">
+                                    <h4 title="do_print">生产打标</h4>
+                                    <span id="doPrintMsg" class="ds-msg" style="margin:0;"></span>
+                                </div>
+                                <p class="pr-desc" title="PrinterQRCodeWidth / PrinterQRCodeHeight / PrinterQRCodeAlignment / IsEnableESCPrinter">和验布打标同一格式：码长按 0.1 米取整，距布边按毫米四舍五入，都限制在 0 到 9999。宽、高和对齐用左侧二维码参数，不看启用开关。</p>
+                                <div class="pr-fgrid c6">
+                                    <div class="pr-f"><label for="doPrintType">疵点类型</label><input id="doPrintType" type="number" value="1"></div>
+                                    <div class="pr-f"><label for="doPrintIndex">序号</label><input id="doPrintIndex" type="number" value="1"></div>
+                                    <div class="pr-f"><label for="doPrintX">码长 m</label><input id="doPrintX" type="number" step="0.1" value="1"></div>
+                                    <div class="pr-f"><label for="doPrintY">距布边 mm</label><input id="doPrintY" type="number" step="1" value="100"></div>
+                                    <div class="pr-f">
+                                        <label for="doPrintRepair">可修复</label>
+                                        <select id="doPrintRepair">
+                                            <option value="">不传（不可修复）</option>
+                                            <option value="1">1 可修复</option>
+                                            <option value="0">0 不可修复</option>
+                                        </select>
+                                    </div>
+                                    <button type="button" class="ds-btn danger compact" onclick="printProductionMark()">打标</button>
+                                </div>
+                            </section>
+
+                            <div class="pr-grid-3">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="singleQRCode">Single QR Code</h4></div>
+                                    <div class="pr-f">
+                                        <label for="qrData" data-i18n="qrData">QR Data:</label>
+                                        <input type="text" id="qrData" value="Test QR Code Data">
+                                    </div>
+                                    <div class="pr-fgrid c3">
+                                        <div class="pr-f"><label for="qrWidth" data-i18n="width">Width:</label><input type="number" id="qrWidth" value="12" min="1" max="16"></div>
+                                        <div class="pr-f"><label for="qrHeight" data-i18n="height">Height:</label><input type="number" id="qrHeight" value="12" min="1" max="16"></div>
+                                        <div class="pr-f">
+                                            <label for="qrAlignment" data-i18n="alignment">Alignment:</label>
+                                            <select id="qrAlignment">
+                                                <option value="0" data-i18n="left">Left</option>
+                                                <option value="1" selected data-i18n="center">Center</option>
+                                                <option value="2" data-i18n="right">Right</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn primary compact" onclick="printQRCode()"><span data-i18n="printQRCode">Print QR Code</span></button>
+                                    </div>
+                                    <div id="qrPrintError" class="pr-alert d-none" role="alert"></div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="qrCodeWithText">QR Code with Text</h4></div>
+                                    <div class="pr-f"><label for="qrWithTextData" data-i18n="qrData">QR Data:</label><input type="text" id="qrWithTextData" value="QR123456"></div>
+                                    <div class="pr-f"><label for="qrText" data-i18n="text">文本:</label><input type="text" id="qrText" value="示例文本"></div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn primary compact" onclick="printQRCodeWithText()"><span data-i18n="printQRText">Print QR + Text</span></button>
+                                    </div>
+                                    <div id="qrWithTextPrintError" class="pr-alert d-none" role="alert"></div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="twoQRCodes">Two QR Codes</h4></div>
+                                    <div class="pr-f"><label for="qrData1" data-i18n="qrData1">QR Data 1:</label><input type="text" id="qrData1" value="QR1"></div>
+                                    <div class="pr-f"><label for="qrData2" data-i18n="qrData2">QR Data 2:</label><input type="text" id="qrData2" value="QR2"></div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn primary compact" onclick="printTwoQRCodes()"><span data-i18n="printTwoQRCodes">Print Two QR Codes</span></button>
+                                    </div>
+                                    <div id="twoQrPrintError" class="pr-alert d-none" role="alert"></div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Invert / image QR Tab (PrinterDefectMarkMode=2) -->
+                    <div class="ds-panel" data-ds-panel="qrimage" id="qrimage" role="tabpanel" hidden>
+                        <div class="pr-grid-asym">
+                            <section class="pr-card">
+                                <div class="pr-card-h"><h4 data-i18n="qrImageTitle">Image QR (normal / invert)</h4></div>
+                                <p class="pr-desc" data-i18n="qrImageHint" title="POST /api/v0/devices/printer/printqrcodeimage / PrinterDefectMarkMode=2">POST /api/v0/devices/printer/printqrcodeimage — same path as PrinterDefectMarkMode=2. Defect default black (invert=0), edge default invert=1.</p>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f"><label for="qrImageData" data-i18n="qrData">QR Data:</label><input type="text" id="qrImageData" value="LOT&&&ROLL&&&BATCH"></div>
+                                    <div class="pr-f">
+                                        <label for="qrImageInvert" data-i18n="qrImageInvert">Invert:</label>
+                                        <select id="qrImageInvert">
+                                            <option value="0" selected data-i18n="qrImageNormal">0 — Black modules (defect default)</option>
+                                            <option value="1" data-i18n="qrImageInverted">1 — Inverted (edge default)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pr-fgrid c4">
+                                    <div class="pr-f">
+                                        <label for="qrImageLabelMm" data-i18n="qrImageLabelMm">Label (mm):</label>
+                                        <select id="qrImageLabelMm" onchange="onQrImageLabelPresetChange()">
+                                            <option value="20" selected>20×20</option>
+                                            <option value="16">16×16</option>
+                                        </select>
+                                    </div>
+                                    <div class="pr-f"><label for="qrImageMarginMm" data-i18n="qrImageMarginMm">Margin (mm):</label><input type="number" id="qrImageMarginMm" value="1" min="0" max="5" step="0.5"></div>
+                                    <div class="pr-f"><label for="qrImageSizeMm" data-i18n="qrImageSizeMm">Size (mm, 0=auto):</label><input type="number" id="qrImageSizeMm" value="0" min="0" max="50"></div>
+                                    <div class="pr-f"><label for="qrImageBorder" data-i18n="qrImageBorder">Border modules:</label><input type="number" id="qrImageBorder" value="2" min="0" max="8"></div>
+                                </div>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f"><label for="qrImageScaleMode" data-i18n="qrImageScaleMode">Scale mode:</label><input type="number" id="qrImageScaleMode" value="0" min="0" max="3"></div>
+                                    <div class="pr-f"><label for="qrImageOriginX" data-i18n="qrImageOriginX">Origin X (dots, multiple of 8):</label><input type="number" id="qrImageOriginX" value="288" min="0" max="2000" step="8" title="须为8的倍数，默认288（20mm）"></div>
+                                </div>
+                                <p class="pr-desc" data-i18n="qrImageOriginHint">Must be a multiple of 8. Default 288 (20 mm). Shift 1 mm = 8 dots.</p>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f">
+                                        <label for="qrImageInvertDefect">疵点反色 <code>PrinterQRImageInvertDefect</code></label>
+                                        <select id="qrImageInvertDefect">
+                                            <option value="0" selected>0 黑码正色</option>
+                                            <option value="1">1 反色</option>
+                                        </select>
+                                    </div>
+                                    <div class="pr-f">
+                                        <label for="qrImageInvertEdge">布边反色 <code>PrinterQRImageInvertEdge</code></label>
+                                        <select id="qrImageInvertEdge">
+                                            <option value="0">0 黑码正色</option>
+                                            <option value="1" selected>1 反色</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f">
+                                        <label for="qrImageDumpEnable">落盘 PNG <code>PrinterQRImageDumpEnable</code></label>
+                                        <select id="qrImageDumpEnable">
+                                            <option value="0" selected>0 关</option>
+                                            <option value="1">1 开</option>
+                                        </select>
+                                    </div>
+                                    <div class="pr-f"><label for="qrImageDumpDir">落盘目录 <code>PrinterQRImageDumpDir</code></label><input type="text" id="qrImageDumpDir" value="temp/esc-qr"></div>
+                                </div>
+                                <div class="pr-actions">
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImageLabel(20, false)"><span data-i18n="qrImagePrint20Norm">Print 20×20 normal</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImageLabel(20, true)"><span data-i18n="qrImagePrint20Inv">Print 20×20 invert</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImageLabel(16, false)"><span data-i18n="qrImagePrint16Norm">Print 16×16 normal</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImageLabel(16, true)"><span data-i18n="qrImagePrint16Inv">Print 16×16 invert</span></button>
+                                </div>
+                                <div class="pr-actions">
+                                    <button type="button" class="ds-btn compact" onclick="previewQRCodeImage(false)"><span data-i18n="qrImagePreviewNormal">Preview normal</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="previewQRCodeImage(true)"><span data-i18n="qrImagePreviewInvert">Preview invert</span></button>
+                                    <button type="button" class="ds-btn primary compact" onclick="printQRCodeImage(false)"><span data-i18n="qrImagePrintNormal">Print normal (black)</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImage(true)"><span data-i18n="qrImagePrintInvert">Print inverted</span></button>
+                                    <button type="button" class="ds-btn compact" onclick="printQRCodeImageFromForm()"><span data-i18n="qrImagePrintForm">Print with form invert</span></button>
+                                </div>
+                                <div id="qrImagePrintError" class="pr-alert d-none" role="alert"></div>
+                            </section>
+
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4>点阵预览</h4></div>
+                                    <div class="pr-preview-box">
+                                        <img id="qrImagePreview" alt="QR preview" style="max-width:180px;image-rendering:pixelated;display:none;border:1px solid var(--dbg-border);background:var(--dbg-surface);" />
+                                        <div id="qrImagePreviewMeta" class="pr-desc">点击左侧「预览正色 / 预览反色」查看点阵</div>
+                                    </div>
+                                </section>
+                                <section class="pr-card">
+                                    <div class="pr-card-h">
+                                        <h4 data-i18n="qrImageParamsTitle">Mode-2 system params</h4>
+                                        <button type="button" class="ds-btn primary compact" onclick="saveQrImageSystemParams()"><span data-i18n="qrImageSaveParams">Save parameters</span></button>
+                                    </div>
+                                    <p class="pr-desc" data-i18n="qrImageParamsLead">Saved into memory immediately. The next print reads the new origin. 20 mm and 16 mm share one origin, default 288, and the value is aligned to a multiple of 8.</p>
+                                    <ul class="pr-list">
+                                        <li><code>PrinterQRImageOriginX</code> — <span data-i18n="qrImageOriginDesc">horizontal start in dots, default 288, multiple of 8</span></li>
+                                        <li><code>PrinterQRImageLabelMm</code> — <span data-i18n="qrImageLabelDesc">label edge mm, 16 or 20</span></li>
+                                        <li><code>PrinterQRImageSizeMm</code> — <span data-i18n="qrImageSizeDesc">0 = image fills the label</span></li>
+                                        <li><code>PrinterQRImageMarginMm</code> — <span data-i18n="qrImageMarginDesc">not used to shrink the image, recommend 0</span></li>
+                                        <li><code>PrinterQRImageBorder</code> — <span data-i18n="qrImageBorderDesc">quiet zone modules, default 2</span></li>
+                                        <li><code>PrinterQRImageInvertDefect</code> / <code>PrinterQRImageInvertEdge</code> — 验布疵点/布边反色（默认 0 / 1）</li>
+                                        <li><code>PrinterQRImageDumpEnable</code> / <code>PrinterQRImageDumpDir</code> — 落盘 PNG 开关与目录（默认关，<code>temp/esc-qr</code>）</li>
+                                    </ul>
+                                    <div id="qrImageParamMsg" class="ds-msg" style="margin:0;"></div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Text Printing Tab -->
+                    <div class="ds-panel" data-ds-panel="text" id="text" role="tabpanel" hidden>
+                        <div class="pr-grid-2">
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="textPrinting">Text Printing</h4></div>
+                                    <div class="pr-f">
+                                        <label for="printText" data-i18n="text">Text:</label>
+                                        <textarea id="printText" rows="3" data-i18n-placeholder="printTextPlaceholder" placeholder="输入要打印的文字">打印示例</textarea>
+                                    </div>
+                                    <div class="pr-fgrid c3">
+                                        <div class="pr-f">
+                                            <label for="textAlignment" data-i18n="alignment">Alignment:</label>
+                                            <select id="textAlignment">
+                                                <option value="0" data-i18n="left">Left</option>
+                                                <option value="1" selected data-i18n="center">Center</option>
+                                                <option value="2" data-i18n="right">Right</option>
+                                            </select>
+                                        </div>
+                                        <div class="pr-f">
+                                            <label for="textSize" data-i18n="textSize">Text Size:</label>
+                                            <select id="textSize">
+                                                <option value="0" data-i18n="normal">Normal</option>
+                                                <option value="1" data-i18n="doubleHeight">Double Height</option>
+                                                <option value="2" data-i18n="doubleWidth">Double Width</option>
+                                                <option value="3" data-i18n="doubleSize">Double Size</option>
+                                            </select>
+                                        </div>
+                                        <label class="pr-check" for="textBold"><input type="checkbox" id="textBold"> <span data-i18n="bold">Bold</span></label>
+                                    </div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn primary compact" onclick="printText()"><span data-i18n="printText">Print Text</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="paperControl">Paper Control</h4></div>
+                                    <div class="pr-fgrid c2">
+                                        <div class="pr-f"><label for="feedLines" data-i18n="feedLines">Feed Lines:</label><input type="number" id="feedLines" value="3" min="1" max="10"></div>
+                                        <div class="pr-actions">
+                                            <button type="button" class="ds-btn compact" onclick="feedLine()"><span data-i18n="feedLine">Feed Line</span></button>
+                                            <button type="button" class="ds-btn danger compact" onclick="cutPaper()"><span data-i18n="cutPaper">Cut Paper</span></button>
+                                        </div>
+                                    </div>
+                                </section>
+                            </div>
+
+                            <section class="pr-card">
+                                <div class="pr-card-h"><h4 data-i18n="labelDefectTitle">Defect label text (PLC path)</h4></div>
+                                <p class="pr-desc" data-i18n="labelDefectHint" title="PLCCommunication::do_print_label_string / printLabelDefectText">POST /api/v0/devices/printer/printlabeldefecttext — same flow as PLC do_print_label_string / printLabelDefectText.</p>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f"><label for="labelDefectText" data-i18n="labelDefectTextLabel">Text:</label><input type="text" id="labelDefectText" value="X" maxlength="64"></div>
+                                    <div class="pr-f">
+                                        <label for="labelDefectAlign" data-i18n="labelDefectAlign">Align:</label>
+                                        <select id="labelDefectAlign">
+                                            <option value="" data-i18n="labelDefectAlignSys">System default</option>
+                                            <option value="0" data-i18n="left">Left</option>
+                                            <option value="1" data-i18n="center">Center</option>
+                                            <option value="2" data-i18n="right">Right</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="pr-fgrid c3">
+                                    <div class="pr-f"><label for="labelDefectPreFeed" data-i18n="labelDefectPreFeed">Pre-feed lines (empty=sys):</label><input type="number" id="labelDefectPreFeed" value="" min="0" max="20" placeholder="-"></div>
+                                    <div class="pr-f"><label for="labelDefectAfterFeed" data-i18n="labelDefectAfterFeed">After-feed lines (empty=sys / counter):</label><input type="number" id="labelDefectAfterFeed" value="" min="0" max="20" placeholder="-"></div>
+                                    <div class="pr-f"><label for="labelDefectDelay">打印后延迟 ms <code>PrinterDelay</code></label><input type="number" id="labelDefectDelay" min="0" max="5000" step="1" value="100" data-dd-key="PrinterDelay" data-dd-remark="打印机打印后延迟时间 单位ms" data-dd-msg="labelDefectDelayMsg" data-dd-default="100"></div>
+                                </div>
+                                <div class="pr-fgrid c3">
+                                    <div class="pr-f"><label for="labelDefectTextSize" data-i18n="labelDefectTextSize">Text size (empty=sys):</label><input type="number" id="labelDefectTextSize" value="" min="0" max="255" placeholder="-"></div>
+                                    <div class="pr-f"><label for="labelDefectTextPos" data-i18n="labelDefectTextPos">Text pos X:</label><input type="number" id="labelDefectTextPos" value="" min="0" max="576" placeholder="-"></div>
+                                    <div class="pr-f"><label for="labelDefectTextVerticalPos" data-i18n="labelDefectTextVerticalPos">Text pos Y:</label><input type="number" id="labelDefectTextVerticalPos" value="" min="0" max="1000" placeholder="-"></div>
+                                </div>
+                                <div class="pr-fgrid c2">
+                                    <div class="pr-f">
+                                        <label for="labelDefectBold" data-i18n="labelDefectBold">Bold:</label>
+                                        <select id="labelDefectBold">
+                                            <option value="" data-i18n="labelDefectSysDefault">System default</option>
+                                            <option value="0" data-i18n="labelDefectNormal">Normal</option>
+                                            <option value="1" data-i18n="labelDefectBoldOn">Bold</option>
+                                        </select>
+                                    </div>
+                                    <div class="pr-f">
+                                        <label for="labelDefectFont" data-i18n="labelDefectFont">Font:</label>
+                                        <select id="labelDefectFont">
+                                            <option value="" data-i18n="labelDefectSysDefault">System default</option>
+                                            <option value="0">Font 0</option>
+                                            <option value="1">Font 1</option>
+                                            <option value="2">Font 2</option>
+                                            <option value="3">Font 3</option>
+                                            <option value="4">Font 4</option>
+                                            <option value="5">Font 5</option>
+                                            <option value="6">Font 6</option>
+                                            <option value="7">Font 7</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <p class="pr-desc">走纸后等待 <code>PrinterDelay</code> ms（保存参数后下一张生效）；空值沿用系统设置。</p>
+                                <div class="pr-actions">
+                                    <button type="button" class="ds-btn primary compact" onclick="printLabelDefectText()"><span data-i18n="printLabelDefectBtn">Print defect label text</span></button>
+                                    <span class="dd-msg" id="labelDefectDelayMsg"></span>
+                                </div>
+                            </section>
+                        </div>
+                    </div>
+
+                    <!-- Page Mode Tab -->
+                    <div class="ds-panel" data-ds-panel="pagemode" id="pagemode" role="tabpanel" hidden>
+                        <div class="pr-grid-2">
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h">
+                                        <h4 data-i18n="modeSelection">Mode Selection</h4>
+                                        <span class="ds-badge"><span data-i18n="currentMode">Current Mode:</span> <span id="currentMode" data-i18n="standard">Standard</span></span>
+                                    </div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn compact" onclick="selectStandardMode()"><span data-i18n="standardMode">Standard Mode</span></button>
+                                        <button type="button" class="ds-btn ok compact" onclick="selectPageMode()"><span data-i18n="pageMode">Page Mode</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="printAreaSettings">Print Area Settings</h4></div>
+                                    <div class="pr-fgrid c4">
+                                        <div class="pr-f"><label for="printAreaHorizontal" data-i18n="horizontalPosition">Horizontal Position:</label><input type="number" id="printAreaHorizontal" value="0" min="0" max="576"></div>
+                                        <div class="pr-f"><label for="printAreaVertical" data-i18n="verticalPosition">Vertical Position:</label><input type="number" id="printAreaVertical" value="0" min="0" max="1000"></div>
+                                        <div class="pr-f"><label for="printAreaWidth" data-i18n="width">Width:</label><input type="number" id="printAreaWidth" value="576" min="1" max="576"></div>
+                                        <div class="pr-f"><label for="printAreaHeight" data-i18n="height">Height:</label><input type="number" id="printAreaHeight" value="0" min="0" max="1000"></div>
+                                    </div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn primary compact" onclick="setPrintArea()"><span data-i18n="setPrintArea">Set Print Area</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="printDirection">Print Direction</h4></div>
+                                    <div class="pr-fgrid c2">
+                                        <div class="pr-f">
+                                            <label for="printDirection" data-i18n="direction">Direction:</label>
+                                            <select id="printDirection">
+                                                <option value="0" data-i18n="leftToRight">Left to Right</option>
+                                                <option value="1" data-i18n="bottomToTop">Bottom to Top</option>
+                                                <option value="2" data-i18n="rightToLeft">Right to Left</option>
+                                                <option value="3" data-i18n="topToBottom">Top to Bottom</option>
+                                            </select>
+                                        </div>
+                                        <button type="button" class="ds-btn primary compact" onclick="setPrintDirection()"><span data-i18n="setDirection">Set Direction</span></button>
+                                    </div>
+                                </section>
+                            </div>
+
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="positionControl">Position Control</h4></div>
+                                    <div class="pr-fgrid c2">
+                                        <div class="pr-f"><label for="absolutePosition" data-i18n="absolutePosition">Absolute Position:</label><input type="number" id="absolutePosition" value="0" min="0" max="576"></div>
+                                        <div class="pr-f"><label for="absoluteVerticalPosition" data-i18n="absoluteVerticalPosition">Absolute Vertical Position:</label><input type="number" id="absoluteVerticalPosition" value="0" min="0" max="1000"></div>
+                                    </div>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn compact" onclick="setAbsolutePosition()"><span data-i18n="setPosition">Set Position</span></button>
+                                        <button type="button" class="ds-btn compact" onclick="setAbsoluteVerticalPosition()"><span data-i18n="setVerticalPosition">Set Vertical Position</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="pageModeOps">Page Mode Operations</h4></div>
+                                    <div class="pr-btn-grid">
+                                        <button type="button" class="ds-btn danger compact" onclick="cancelPrintData()"><span data-i18n="cancelPrintData">Cancel Print Data</span></button>
+                                        <button type="button" class="ds-btn primary compact" onclick="printDataInPageMode()"><span data-i18n="printData">Print Data</span></button>
+                                        <button type="button" class="ds-btn compact" onclick="printAndReturnStandard()"><span data-i18n="printAndReturnStandard">Print &amp; Return to Standard</span></button>
+                                        <button type="button" class="ds-btn compact" onclick="positionNextLabel()"><span data-i18n="positionNextLabel">Position Next Label</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="pageModeTest">Page Mode Test Sequence</h4></div>
+                                    <div class="pr-fgrid c2">
+                                        <div class="pr-f"><label for="pageModeTestText" data-i18n="testText">Test Text:</label><input type="text" id="pageModeTestText" value="Page Mode Test" disabled></div>
+                                        <button type="button" class="ds-btn primary compact" onclick="runPageModeTest()"><span data-i18n="runCompleteTest">Run Complete Test</span></button>
+                                    </div>
+                                    <p class="pr-desc">按当前区域、方向和坐标依次下发页模式命令并打印页内数据。</p>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Printer Control Tab -->
+                    <div class="ds-panel" data-ds-panel="control" id="control" role="tabpanel" hidden>
+                        <div class="pr-grid-2">
+                            <section class="pr-card">
+                                <div class="pr-card-h">
+                                    <h4><span class="status-indicator" id="connectionStatus"></span> 设备信息 &amp; 硬件状态</h4>
+                                </div>
+                                <div class="pr-kv-mini">
+                                    <div class="pr-kv-pill"><span data-i18n="model">Model</span><span id="printerModel">-</span></div>
+                                    <div class="pr-kv-pill"><span data-i18n="ioSettings">IO Settings</span><span id="ioSettings">-</span></div>
+                                    <div class="pr-kv-pill"><span data-i18n="firmwareVersion">Firmware Version</span><span id="firmwareVersion">-</span></div>
+                                    <div class="pr-kv-pill"><span data-i18n="serialNumber">Serial Number</span><span id="serialNumber">-</span></div>
+                                </div>
+                                <div id="hardwareStatusPanel" class="hardware-status-panel status-idle">
+                                    <div class="hardware-status-label"><span data-i18n="getStatusLabel">GetPrinterState</span></div>
+                                    <div class="hardware-status-code"><span data-i18n="statusCode">Status Code</span>: <span id="hardwareStatusCode">-</span></div>
+                                    <div class="hardware-status-desc" id="hardwareStatusDesc">-</div>
+                                </div>
+                            </section>
+
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h">
+                                        <h4 data-i18n="printerStatus">Printer Status</h4>
+                                        <button type="button" class="ds-btn primary compact" onclick="getPrinterStatus()"><span data-i18n="getStatus">Get Status</span></button>
+                                    </div>
+                                    <div id="printerStatusInfo" class="pr-desc">点击右侧「获取状态」查询打印机实时状态</div>
+                                </section>
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="quickTests">Quick Tests</h4></div>
+                                    <p class="pr-desc">常用试打与走纸切纸按钮已固定在右上角操作栏；此处亦可直接触发单项测试。</p>
+                                    <div class="pr-actions">
+                                        <button type="button" class="ds-btn compact" onclick="testPrint()"><span data-i18n="testPrint">Test Print</span></button>
+                                        <button type="button" class="ds-btn compact" onclick="testQRCode()"><span data-i18n="testQRCode">Test QR Code</span></button>
+                                        <button type="button" class="ds-btn compact" onclick="testText()"><span data-i18n="testTextBtn">Test Text</span></button>
+                                    </div>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Label gap calibration: 1E 46 / 1E 47 -->
+                    <div class="ds-panel" data-ds-panel="labelcal" id="labelcal" role="tabpanel" hidden>
+                        <div class="pr-warn" data-i18n="labelCalWarn">
+                            These values are stored in the printer and apply on the next power-on gap seek. They do not pull back labels already fed. This page cannot read the value currently stored in the printer.
+                        </div>
+                        <div class="pr-grid-asym">
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="labelSensorTitle">1E 46 sensor to heater</h4></div>
+                                    <p class="pr-desc" data-i18n="labelSensorHelp">After the sensor finds the gap, the paper still travels this far so the gap lines up with the print line.</p>
+                                    <div class="pr-desc" data-i18n="labelFeedDir">Power-on: find the gap, then feed this far</div>
+                                    <div class="label-cal-track">
+                                        <div class="label-cal-tag label-cal-gap" data-i18n="labelGap">Gap</div>
+                                        <div class="label-cal-meter">
+                                            <div class="label-cal-fill" id="sensorFill"></div>
+                                            <div class="label-cal-caption" id="sensorCaption">12.000 mm</div>
+                                        </div>
+                                        <div class="label-cal-tag label-cal-head" data-i18n="labelHeater">Head</div>
+                                    </div>
+                                    <div class="label-cal-bytes" id="sensorBytes">1E 46 60 00</div>
+                                    <div class="pr-range-row">
+                                        <input type="range" id="labelSensorRange" min="0" max="50" step="0.125" value="12" oninput="syncLabelDistance('sensor', this.value)">
+                                        <input type="number" id="labelSensorMm" min="0" max="50" step="0.125" value="12" oninput="syncLabelDistance('sensor', this.value)">
+                                        <button type="button" class="ds-btn primary compact" onclick="sendLabelDistance('sensor')"><span data-i18n="labelSendSensor">Send 1E 46</span></button>
+                                    </div>
+                                </section>
+
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="labelBackfeedTitle">1E 47 backfeed before print</h4></div>
+                                    <p class="pr-desc" data-i18n="labelBackfeedHelp">In label mode the paper reverses by this distance before printing. Too far and the printer loses the gap and feeds extra labels.</p>
+                                    <div class="pr-desc" data-i18n="labelBackDir">Before print: reverse this far</div>
+                                    <div class="label-cal-track">
+                                        <div class="label-cal-tag label-cal-head" data-i18n="labelHeater">Head</div>
+                                        <div class="label-cal-meter">
+                                            <div class="label-cal-fill backfeed" id="backfeedFill"></div>
+                                            <div class="label-cal-caption" id="backfeedCaption">0.000 mm</div>
+                                        </div>
+                                        <div class="label-cal-tag label-cal-gap" data-i18n="labelGap">Gap</div>
+                                    </div>
+                                    <div class="label-cal-bytes" id="backfeedBytes">1E 47 00 00</div>
+                                    <div class="pr-range-row">
+                                        <input type="range" id="labelBackfeedRange" min="0" max="50" step="0.125" value="0" oninput="syncLabelDistance('backfeed', this.value)">
+                                        <input type="number" id="labelBackfeedMm" min="0" max="50" step="0.125" value="0" oninput="syncLabelDistance('backfeed', this.value)">
+                                        <button type="button" class="ds-btn danger compact" onclick="sendLabelDistance('backfeed')"><span data-i18n="labelSendBackfeed">Send 1E 47</span></button>
+                                    </div>
+                                </section>
+                            </div>
+
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="labelResult">Last result</h4></div>
+                                    <pre class="label-cal-bytes" id="labelCalResult" style="margin:0;">-</pre>
+                                </section>
+                                <section class="pr-card">
+                                    <div class="pr-card-h"><h4 data-i18n="label20Title">20 mm label starting point</h4></div>
+                                    <p class="pr-desc" data-i18n="label20Lead">These are starting values, not a measured TP805 distance. 1E 46 is the sensor-to-heater gap, not the label height. A 20 mm label plus a typical 2 mm gap is about 22 mm per label. Do not set either distance to 20 mm.</p>
+                                    <ul class="pr-list">
+                                        <li data-i18n="label20Sensor">1E 46 sensor to heater: 12 mm, command 1E 46 60 00.</li>
+                                        <li data-i18n="label20Back">1E 47 backfeed: 0 mm, command 1E 47 00 00.</li>
+                                        <li data-i18n="label20TuneFeed">Still feeding extra labels after power cycle: lower 1E 46 (e.g. 8 mm / 1E 46 40 00).</li>
+                                        <li data-i18n="label20TuneLow">Print too low: increase 1E 46 by 1–2 mm.</li>
+                                        <li data-i18n="label20TuneHigh">Print hits the gap: decrease 1E 46.</li>
+                                        <li data-i18n="label20TuneBack">Fine-tune higher: add 1E 47 by 1 mm (keep under ~5 mm).</li>
+                                    </ul>
+                                    <p class="pr-desc" data-i18n="labelCalFormulaTitle">How the bytes are built</p>
+                                    <p class="pr-desc" data-i18n="labelCalFormula">dots = round(mm / 0.125) = nL + nH × 256, dots ≤ 400 (50 mm). Reply 4F 4B (OK) or 4F 48.</p>
+                                </section>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Logs Tab -->
+                    <div class="ds-panel" data-ds-panel="logs" id="logs" role="tabpanel" hidden>
+                        <div class="pr-grid-asym-r">
+                            <div class="pr-stack">
+                                <section class="pr-card">
+                                    <div class="pr-card-h">
+                                        <h4>维护计数</h4>
+                                        <button type="button" class="ds-btn compact" onclick="readPrinterCounters()">读取计数</button>
+                                    </div>
+                                    <p class="pr-desc">需已连接；只读打印机累计值，不改参数。</p>
+                                    <div id="printerCounters" class="pr-desc">尚未读取</div>
+                                </section>
+                                <section class="pr-card">
+                                    <div class="pr-card-h">
+                                        <h4>硬件信息</h4>
+                                        <button type="button" class="ds-btn compact" onclick="readPrinterIdentity()">读取硬件信息</button>
+                                    </div>
+                                    <p class="pr-desc">只读网口、串口、浓度、切刀、蜂鸣器、加密模块、钱箱与抽屉（USB 机型部分项失败不影响其余）。</p>
+                                    <div id="printerIdentity" class="pr-desc">尚未读取</div>
+                                </section>
+                            </div>
+                            <section class="pr-card">
+                                <div class="pr-card-h">
+                                    <h4 data-i18n="printerLogs">Printer Logs</h4>
+                                    <button type="button" class="ds-btn primary compact" onclick="refreshLogs()"><span data-i18n="refresh">Refresh</span></button>
+                                </div>
+                                <div id="logContent" class="log-content"></div>
+                            </section>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <div class="ds-logmeta">
+                            <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                            <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        </div>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th>消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        // Language (i18n)
+        const LANG = {
+            en: {
+                printerConnectionStatus: 'Printer Connection Status',
+                status: 'Status', statusConnected: 'Connected', statusDisconnected: 'Disconnected',
+                model: 'Model', ioSettings: 'IO Settings', firmwareVersion: 'Firmware Version', serialNumber: 'Serial Number',
+                getStatusLabel: 'GetPrinterState (Hardware Status)', statusCode: 'Status Code',
+                hardwareStatusUnavailable: 'Unavailable (not connected or query failed)',
+                hardwareStatusReady: 'Ready — printer OK',
+                hwPaperOut: 'Paper out', hwCoverOpen: 'Cover open', hwPaperNearEnd: 'Paper near end',
+                hwOffline: 'Offline', hwError: 'Printer error',
+                hwStatusUnknown: 'Unknown status (code {0})',
+                connect: 'Connect', disconnect: 'Disconnect', refresh: 'Refresh', resetUsb: 'Reset USB',
+                resetUsbConfirm: 'Disconnect printer and soft-reset HPRT PT562 USB (disable/enable device)? Requires Administrator.',
+                resetUsbSuccess: 'USB reset OK. Reconnect the printer if needed.',
+                resetUsbFailed: 'USB reset failed: ',
+                resetUsbRunning: 'Resetting USB…',
+                printerModelPlaceholder: 'Printer Model', ioSettingsPlaceholder: 'IO Settings', printTextPlaceholder: 'Enter text to print',
+                tabQR: 'QR Code Printing', tabQRImage: 'Invert QR Image', tabText: 'Text Printing', tabPageMode: 'Page Mode', tabControl: 'Printer Control', tabSettings: 'Settings', tabLabelCal: 'Label calibration', tabLogs: 'Logs',
+                qrImageTitle: 'Image QR (normal / invert)',
+                qrImageHint: 'POST /api/v0/devices/printer/printqrcodeimage — same path as PrinterDefectMarkMode=2. Defect default black (invert=0), edge default invert=1.',
+                qrImageInvert: 'Invert:',
+                qrImageNormal: '0 — Black modules (defect default)',
+                qrImageInverted: '1 — Inverted (edge default)',
+                qrImageLabelMm: 'Label (mm):',
+                qrImageMarginMm: 'Margin (mm):',
+                qrImageSizeMm: 'Size (mm, 0=auto):',
+                qrImageBorder: 'Border modules:',
+                qrImageScaleMode: 'Scale mode:',
+                qrImageOriginX: 'Origin X (dots, multiple of 8):',
+                qrImageOriginHint: 'Must be a multiple of 8. Default 288 (20 mm). Shift 1 mm = 8 dots.',
+                qrImageOriginDesc: 'horizontal start in dots, default 288, multiple of 8',
+                qrImageParamsLead: 'Saved into memory immediately. The next print reads the new origin. 20 mm and 16 mm share one origin, default 288.',
+                qrImageParamsSaved: 'Saved. The next print uses these values.',
+                qrImageBorderDesc: 'quiet zone modules, default 2',
+                qrImageSaveParams: 'Save parameters',
+                qrImageParamsSaveFail: 'Failed to save parameters',
+                qrImagePreviewNormal: 'Preview normal',
+                qrImagePreviewInvert: 'Preview invert',
+                qrImagePrintNormal: 'Print normal (black)',
+                qrImagePrintInvert: 'Print inverted',
+                qrImagePrintForm: 'Print with form invert',
+                qrImagePrint20Norm: 'Print 20×20 normal',
+                qrImagePrint20Inv: 'Print 20×20 invert',
+                qrImagePrint16Norm: 'Print 16×16 normal',
+                qrImagePrint16Inv: 'Print 16×16 invert',
+                qrImageParamsTitle: 'Mode-2 system params',
+                qrImageModeDesc: 'image QR with invert',
+                qrImageDefectDesc: 'defect invert, default 0 (black)',
+                qrImageEdgeDesc: 'edge invert, default 1',
+                qrImageLabelDesc: 'label edge mm, 16 or 20',
+                qrImageMarginDesc: 'not used to shrink the image, recommend 0',
+                qrImageSizeDesc: '0 = image fills the label',
+                qrImagePrintedSuccess: 'Image QR printed successfully',
+                qrImagePreviewSuccess: 'QR image preview ready',
+                labelCalWarn: 'These values are stored in the printer and apply on the next power-on gap seek. They do not pull back labels already fed. This page cannot read the value currently stored in the printer.',
+                labelSensorTitle: '1E 46 sensor to heater',
+                labelSensorHelp: 'After the sensor finds the gap, the paper still travels this far so the gap lines up with the print line.',
+                labelBackfeedTitle: '1E 47 backfeed before print',
+                labelBackfeedHelp: 'In label mode the paper reverses by this distance before printing. Too far and the printer loses the gap and feeds extra labels.',
+                labelFeedDir: 'Power-on: find the gap, then feed this far',
+                labelBackDir: 'Before print: reverse this far',
+                labelGap: 'Gap', labelHeater: 'Head', labelMm: 'Distance (mm)',
+                labelSendSensor: 'Send 1E 46', labelSendBackfeed: 'Send 1E 47',
+                label20Title: '20 mm label starting point',
+                label20Lead: 'These are starting values, not a measured TP805 distance. 1E 46 is the sensor-to-heater gap, not the label height. A 20 mm label plus a typical 2 mm gap is about 22 mm per label. Do not set either distance to 20 mm.',
+                label20Sensor: '1E 46 sensor to heater: 12 mm, command 1E 46 60 00. The inputs on this page already start here.',
+                label20Back: '1E 47 backfeed: 0 mm, command 1E 47 00 00.',
+                label20TuneFeed: 'Still feeding extra labels after a power cycle: lower 1E 46, for example to 8 mm (1E 46 40 00).',
+                label20TuneLow: 'Print sits too low, with a large blank at the top: increase 1E 46 by 1 to 2 mm.',
+                label20TuneHigh: 'Print hits the gap or the previous label: decrease 1E 46.',
+                label20TuneBack: 'Only when the height is already right and you want it slightly higher: add 1E 47 by 1 mm at a time, and keep it under about 5 mm on a 20 mm label.',
+                labelCalFormulaTitle: 'How the bytes are built',
+                labelCalFormula: 'dots = round(mm / 0.125) = nL + nH × 256, and dots ≤ 400 (50 mm). A successful printer reply is 4F 4B (OK). 4F 48 is also accepted.',
+                labelCalStep1: 'On power-on the sensor searches for the label gap.',
+                labelCalStep2: 'The paper then feeds the 1E 46 distance so the gap meets the heater. If this is too long, several labels come out.',
+                labelCalStep3: 'Before the next print the paper backs up by 1E 47. Start this at 0, then power-cycle and check.',
+                labelResult: 'Last result',
+                labelCalSaved: 'Saved in the printer. Power-cycle it and see whether it still feeds three labels.',
+                labelCalInvalid: 'Distance must be 0 to 50 mm.',
+                singleQRCode: 'Single QR Code', qrData: 'QR Data:', width: 'Width:', height: 'Height:', alignment: 'Alignment:',
+                left: 'Left', center: 'Center', right: 'Right', printQRCode: 'Print QR Code',
+                qrCodeWithText: 'QR Code with Text', text: 'Text:', printQRText: 'Print QR + Text',
+                twoQRCodes: 'Two QR Codes', qrData1: 'QR Data 1:', qrData2: 'QR Data 2:', printTwoQRCodes: 'Print Two QR Codes',
+                textPrinting: 'Text Printing', textSize: 'Text Size:', normal: 'Normal', doubleHeight: 'Double Height', doubleWidth: 'Double Width', doubleSize: 'Double Size',
+                bold: 'Bold', printText: 'Print Text', paperControl: 'Paper Control', feedLines: 'Feed Lines:', feedLine: 'Feed Line', cutPaper: 'Cut Paper',
+                modeSelection: 'Mode Selection', standardMode: 'Standard Mode', pageMode: 'Page Mode', currentMode: 'Current Mode:', standard: 'Standard',
+                printAreaSettings: 'Print Area Settings', horizontalPosition: 'Horizontal Position:', verticalPosition: 'Vertical Position:',
+                printDirection: 'Print Direction', direction: 'Direction:', setPrintArea: 'Set Print Area', setDirection: 'Set Direction',
+                leftToRight: 'Left to Right', bottomToTop: 'Bottom to Top', rightToLeft: 'Right to Left', topToBottom: 'Top to Bottom',
+                positionControl: 'Position Control', absolutePosition: 'Absolute Position:', absoluteVerticalPosition: 'Absolute Vertical Position:',
+                setPosition: 'Set Position', setVerticalPosition: 'Set Vertical Position',
+                pageModeOps: 'Page Mode Operations', cancelPrintData: 'Cancel Print Data', printData: 'Print Data',
+                printAndReturnStandard: 'Print & Return to Standard', positionNextLabel: 'Position Next Label',
+                pageModeTest: 'Page Mode Test Sequence', testText: 'Test Text:', runCompleteTest: 'Run Complete Test',
+                printerStatus: 'Printer Status', getStatus: 'Get Status', quickTests: 'Quick Tests',
+                testPrint: 'Test Print', testQRCode: 'Test QR Code', testTextBtn: 'Test Text',
+                printSettings: 'Print Settings', printSpeed: 'Print Speed:', slow: 'Slow', fast: 'Fast', density: 'Density:', light: 'Light', dark: 'Dark',
+                applySettings: 'Apply Settings', textSettings: 'Text Settings', font: 'Font:', fontA: 'Font A', fontB: 'Font B', fontC: 'Font C',
+                lineSpace: 'Line Space:', codePage: 'Code Page:', applyTextSettings: 'Apply Text Settings',
+                printerLogs: 'Printer Logs',
+                printerConnectedSuccess: 'Printer connected successfully!', printerDisconnectedSuccess: 'Printer disconnected successfully!',
+                printerNotConnected: 'Printer not connected!', qrPrintedSuccess: 'QR Code printed successfully!',
+                qrWithTextSuccess: 'QR Code with text printed successfully!', twoQRCodesSuccess: 'Two QR Codes printed successfully!',
+                textPrintedSuccess: 'Text printed successfully!', labelDefectPrintedSuccess: 'Defect label text printed!',
+                labelDefectTitle: 'Defect label text (PLC path)', labelDefectHint: 'Same as PLCCommunication::do_print_label_string.',
+                labelDefectTextLabel: 'Text:', labelDefectAlign: 'Alignment:', labelDefectAlignSys: 'System default',
+                labelDefectPreFeed: 'Pre-feed lines (empty=system):', labelDefectAfterFeed: 'After-feed lines (empty=system/counter):',
+                labelDefectTextSize: 'Text size (empty=sys):',
+                labelDefectTextPos: 'Text pos X:', labelDefectTextVerticalPos: 'Text pos Y:',
+                labelDefectBold: 'Bold:', labelDefectFont: 'Font:',
+                labelDefectSysDefault: 'System default', labelDefectNormal: 'Normal', labelDefectBoldOn: 'Bold',
+                printLabelDefectBtn: 'Print defect label text',
+                paperFedSuccess: 'Paper fed successfully!', paperCutSuccess: 'Paper cut successfully!',
+                settingsAppliedSuccess: 'Settings applied successfully!', textSettingsAppliedSuccess: 'Text settings applied successfully!',
+                testPrintSuccess: 'Test print completed successfully!', testQRSuccess: 'QR Code test completed successfully!', testTextSuccess: 'Text test completed successfully!',
+                failedConnect: 'Failed to connect: ', failedDisconnect: 'Failed to disconnect: ', failedPrint: 'Failed to print: ',
+                errorLoadingLogs: 'Error loading logs: ',
+                lastError: 'Last error', ioSettingsHint: 'USB examples: USB | USB,DeviceName | USB,vid=0x20d1,pid=0x7007'
+            },
+            zh: {
+                printerConnectionStatus: '打印机连接状态',
+                status: '状态', statusConnected: '已连接', statusDisconnected: '未连接',
+                model: '型号', ioSettings: 'IO 设置', firmwareVersion: '固件版本', serialNumber: '序列号',
+                getStatusLabel: 'GetPrinterState（硬件状态）', statusCode: '状态码',
+                hardwareStatusUnavailable: '不可用（未连接或查询失败）',
+                hardwareStatusReady: '就绪 — 打印机正常',
+                hwPaperOut: '缺纸', hwCoverOpen: '开盖', hwPaperNearEnd: '纸将尽',
+                hwOffline: '离线', hwError: '打印机错误',
+                hwStatusUnknown: '未知状态（码 {0}）',
+                connect: '连接', disconnect: '断开', refresh: '刷新', resetUsb: '重置 USB',
+                resetUsbConfirm: '将断开打印机并软复位 HPRT PT562 USB（禁用/启用设备）。需要管理员权限，是否继续？',
+                resetUsbSuccess: 'USB 复位完成。如需使用请重新连接打印机。',
+                resetUsbFailed: 'USB 复位失败: ',
+                resetUsbRunning: '正在重置 USB…',
+                printerModelPlaceholder: '打印机型号', ioSettingsPlaceholder: 'IO 设置', printTextPlaceholder: '输入要打印的文字',
+                tabQR: '二维码打印', tabQRImage: '正反色图片码', tabText: '文本打印', tabPageMode: '页模式', tabControl: '打印机控制', tabSettings: '设置', tabLabelCal: '标签定位', tabLogs: '日志',
+                qrImageTitle: '图片二维码（正色 / 反色）',
+                qrImageHint: '和疵点贴标模式 2 走同一条路径。疵点默认黑码，布边默认反色。',
+                qrImageInvert: '反色：',
+                qrImageNormal: '0 — 黑码正色（疵点默认）',
+                qrImageInverted: '1 — 反色（布边默认）',
+                qrImageLabelMm: '标签边长 (mm)：',
+                qrImageMarginMm: '边距 (mm)：',
+                qrImageSizeMm: '内容边长 (mm，0=自动)：',
+                qrImageBorder: '边距模块数：',
+                qrImageScaleMode: '缩放模式：',
+                qrImageOriginX: '水平起点（点，须为8的倍数）：',
+                qrImageOriginHint: '须为8的倍数。默认 288（20mm）。左移 1 mm 减 8 点。',
+                qrImageOriginDesc: '水平起点，单位点，默认 288。本页保存时，空值和负数写成 288，再向下对齐到 8 的倍数。打印时若键里仍是负数，按 0',
+                qrImageParamsLead: '保存后立刻进内存，下一张打印就读新起点。20mm 与 16mm 共用起点，缺省 288，会按 8 的倍数对齐。',
+                qrImageBorderDesc: '安静区模块数，默认 2',
+                qrImageSaveParams: '保存参数',
+                qrImageParamsSaved: '已保存，下一张打印生效',
+                qrImageParamsSaveFail: '参数保存失败',
+                qrImagePreviewNormal: '预览正色',
+                qrImagePreviewInvert: '预览反色',
+                qrImagePrintNormal: '打印正色（黑码）',
+                qrImagePrintInvert: '打印反色',
+                qrImagePrintForm: '按表单反色打印',
+                qrImagePrint20Norm: '打印 20×20 正色',
+                qrImagePrint20Inv: '打印 20×20 反色',
+                qrImagePrint16Norm: '打印 16×16 正色',
+                qrImagePrint16Inv: '打印 16×16 反色',
+                qrImageParamsTitle: '模式 2 系统参数',
+                qrImageModeDesc: '图片二维码正反色',
+                qrImageDefectDesc: '疵点反色，默认 0=黑码',
+                qrImageEdgeDesc: '布边反色，默认 1',
+                qrImageLabelDesc: '标签边长 mm，支持 16 / 20',
+                qrImageMarginDesc: '不再缩小图像，推荐 0',
+                qrImageSizeDesc: '0=图像铺满标签',
+                qrImagePrintedSuccess: '图片二维码打印成功',
+                qrImagePreviewSuccess: '图片二维码预览已生成',
+                labelCalWarn: '这两个距离写在打印机里，下次上电寻缝才生效，拉不回已经吐出的标签。本页读不到打印机里当前保存的值。',
+                labelSensorTitle: '1E 46 光电到加热线',
+                labelSensorHelp: '光电找到标签缝之后，纸还要再走这段，缝才对齐到加热线（打印位置）。这段设得太长，上电就会连吐多张。',
+                labelBackfeedTitle: '1E 47 打印前回退',
+                labelBackfeedHelp: '标签模式下，打印前纸张按这段距离回退。回退太大时纸会退过缝隙，固件再向前找缝，同样会连吐多张。',
+                labelFeedDir: '上电：先找到缝，再向前走这段',
+                labelBackDir: '打印前：沿箭头回退这段',
+                labelGap: '缝隙', labelHeater: '加热线', labelMm: '距离 (mm)',
+                labelSendSensor: '下发 1E 46', labelSendBackfeed: '下发 1E 47',
+                label20Title: '20 mm 标签起点',
+                label20Lead: '这是起点，不是 TP805 的实测距离。1E 46 是光电到加热线，不是标签高度。20 mm 标签加上常见 2 mm 缝，一张大约 22 mm。不要把两条距离都设成 20 mm。',
+                label20Sensor: '1E 46 光电到加热线：12 mm，指令 1E 46 60 00。本页输入框已经按这个值预填。',
+                label20Back: '1E 47 打印前回退：0 mm，指令 1E 47 00 00。',
+                label20TuneFeed: '断电后仍连吐多张：把 1E 46 再减小，例如 8 mm（1E 46 40 00）。',
+                label20TuneLow: '内容偏下、上方空白大：把 1E 46 加大 1～2 mm。',
+                label20TuneHigh: '内容顶到缝或印进上一张：减小 1E 46。',
+                label20TuneBack: '上下已经对、只想再靠上一点时，才把 1E 47 按 1 mm 增加。20 mm 标签不要超过大约 5 mm。',
+                labelCalFormulaTitle: '字节怎么组成',
+                labelCalFormula: 'dots = round(mm / 0.125) = nL + nH × 256，且 dots ≤ 400（50 mm）。成功应答是 4F 4B（OK），也接受文档里的 4F 48。',
+                labelCalStep1: '上电后光电寻找标签缝。',
+                labelCalStep2: '找到缝后再走 1E 46，让缝对齐加热线。这段过长就会吐出多张标签。',
+                labelCalStep3: '下次打印前回退 1E 47。先从 0 开始，下发后断电再上电看是否还吐三张。',
+                labelResult: '最近一次结果',
+                labelCalSaved: '已写入打印机。请断电再上电，看是否还吐三张标签。',
+                labelCalInvalid: '距离必须在 0 到 50 mm。',
+                singleQRCode: '单个二维码', qrData: '二维码数据:', width: '宽度:', height: '高度:', alignment: '对齐:',
+                left: '左', center: '居中', right: '右', printQRCode: '打印二维码',
+                qrCodeWithText: '二维码+文本', text: '文本:', printQRText: '打印二维码+文本',
+                twoQRCodes: '两个二维码', qrData1: '二维码数据 1:', qrData2: '二维码数据 2:', printTwoQRCodes: '打印两个二维码',
+                textPrinting: '文本打印', textSize: '字号:', normal: '正常', doubleHeight: '双高', doubleWidth: '双宽', doubleSize: '双倍',
+                bold: '粗体', printText: '打印文本', paperControl: '走纸控制', feedLines: '走纸行数:', feedLine: '走纸', cutPaper: '切纸',
+                modeSelection: '模式选择', standardMode: '标准模式', pageMode: '页模式', currentMode: '当前模式:', standard: '标准',
+                printAreaSettings: '打印区域设置', horizontalPosition: '水平位置:', verticalPosition: '垂直位置:',
+                printDirection: '打印方向', direction: '方向:', setPrintArea: '设置打印区域', setDirection: '设置方向',
+                leftToRight: '左到右', bottomToTop: '下到上', rightToLeft: '右到左', topToBottom: '上到下',
+                positionControl: '位置控制', absolutePosition: '绝对位置:', absoluteVerticalPosition: '绝对垂直位置:',
+                setPosition: '设置位置', setVerticalPosition: '设置垂直位置',
+                pageModeOps: '页模式操作', cancelPrintData: '取消打印数据', printData: '打印数据',
+                printAndReturnStandard: '打印并返回标准模式', positionNextLabel: '下一标签位置',
+                pageModeTest: '页模式测试', testText: '测试文本:', runCompleteTest: '运行完整测试',
+                printerStatus: '打印机状态', getStatus: '获取状态', quickTests: '快速测试',
+                testPrint: '测试打印', testQRCode: '测试二维码', testTextBtn: '测试文本',
+                printSettings: '打印设置', printSpeed: '打印速度:', slow: '慢', fast: '快', density: '浓度:', light: '浅', dark: '深',
+                applySettings: '应用设置', textSettings: '文本设置', font: '字体:', fontA: '字体 A', fontB: '字体 B', fontC: '字体 C',
+                lineSpace: '行距:', codePage: '代码页:', applyTextSettings: '应用文本设置',
+                printerLogs: '打印机日志',
+                printerConnectedSuccess: '打印机连接成功！', printerDisconnectedSuccess: '打印机已断开！',
+                printerNotConnected: '打印机未连接！', qrPrintedSuccess: '二维码打印成功！',
+                qrWithTextSuccess: '二维码+文本打印成功！', twoQRCodesSuccess: '两个二维码打印成功！',
+                textPrintedSuccess: '文本打印成功！', labelDefectPrintedSuccess: '疵点标签文本已打印',
+                labelDefectTitle: '疵点标签文本（PLC 同款）', labelDefectHint: '和验布里的疵点文本贴标同一套流程。',
+                labelDefectTextLabel: '文本:', labelDefectAlign: '对齐:', labelDefectAlignSys: '系统默认',
+                labelDefectPreFeed: '前走纸行数（空=系统）:', labelDefectAfterFeed: '后走纸行数（空=系统/计数）:',
+                labelDefectTextSize: '字体大小（空=系统）:',
+                labelDefectTextPos: '文本位置 X:', labelDefectTextVerticalPos: '文本位置 Y:',
+                labelDefectBold: '粗体:', labelDefectFont: '字体:',
+                labelDefectSysDefault: '系统默认', labelDefectNormal: '正常', labelDefectBoldOn: '粗体',
+                printLabelDefectBtn: '打印疵点标签文本',
+                paperFedSuccess: '走纸成功！', paperCutSuccess: '切纸成功！',
+                settingsAppliedSuccess: '设置已应用！', textSettingsAppliedSuccess: '文本设置已应用！',
+                testPrintSuccess: '测试打印完成！', testQRSuccess: '二维码测试完成！', testTextSuccess: '文本测试完成！',
+                failedConnect: '连接失败: ', failedDisconnect: '断开失败: ', failedPrint: '打印失败: ',
+                errorLoadingLogs: '加载日志失败: ',
+                lastError: '最近错误', ioSettingsHint: 'USB 示例: USB | USB,DeviceName | USB,vid=0x20d1,pid=0x7007'
+            }
+        };
+        let currentLang = localStorage.getItem('debug_lang') || 'en';
+        function t(key) { return (LANG[currentLang] && LANG[currentLang][key] !== undefined) ? LANG[currentLang][key] : (LANG.en[key] || key); }
+        function isNavbarI18nElement(el) {
+            return el.closest('#debug-navbar') || el.closest('#debugNavbar');
+        }
+        function applyLanguage() {
+            document.querySelectorAll('[data-i18n]').forEach(function(el) {
+                if (isNavbarI18nElement(el)) return;
+                var key = el.getAttribute('data-i18n');
+                if (key && t(key)) el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+                if (isNavbarI18nElement(el)) return;
+                var key = el.getAttribute('data-i18n-placeholder');
+                if (key && t(key)) el.placeholder = t(key);
+            });
+            if (typeof getDebugNavT !== 'function') {
+                document.title = currentLang === 'zh' ? '调试 - ESC 打印机' : 'Debug - ESC Printer';
+            }
+        }
+        document.addEventListener('debugnav:langchange', function(e) {
+            currentLang = e.detail.lang;
+            applyLanguage();
+            refreshStatus();
+        });
+
+        // Global variables
+        let isConnected = false;
+
+        // Initialize page
+        let dsShell = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            initDebugNavbar('debugprinter');
+            currentLang = getDebugNavLang();
+            if (window.DebugShell) {
+                const appEl = document.getElementById('dsApp');
+                dsShell = DebugShell.init(appEl, {
+                    onSaveParams: async function () {
+                        const r = await DebugShell.saveAllDdKeys(appEl);
+                        if (typeof saveQrImageSystemParams === 'function') {
+                            try { await saveQrImageSystemParams(); } catch (e) {}
+                        }
+                        dsShell.log(r.ok ? ('参数已保存（' + r.count + ' 项）') : ('部分参数保存失败：' + r.errors.join('；')), r.ok ? 'ok' : 'err');
+                        DebugShell.toast(r.ok ? '参数已保存' : '部分参数保存失败');
+                    }
+                });
+            }
+            applyLanguage();
+            refreshStatus();
+            refreshLogs();
+            syncLabelDistance('sensor', document.getElementById('labelSensorMm').value);
+            syncLabelDistance('backfeed', document.getElementById('labelBackfeedMm').value);
+            loadQrImageSystemParams();
+        });
+
+        // Connection functions
+        async function connectPrinter() {
+            clearInlineError('connectError');
+            const model = document.getElementById('printerModelInput').value.trim();
+            const ioSettings = document.getElementById('ioSettingsInput').value.trim();
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/connect?model=' + encodeURIComponent(model) + '&ioSettings=' + encodeURIComponent(ioSettings), {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('printerConnectedSuccess', 'success');
+                    refreshStatus();
+                } else {
+                    showInlineError('connectError', result);
+                    showAlert(t('failedConnect') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('connectError', err);
+                showAlert('Connection error: ' + error.message, 'danger');
+            }
+        }
+
+        async function disconnectPrinter() {
+            try {
+                const response = await fetch('/api/v0/devices/printer/disconnect', {
+                    method: 'GET'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('printerDisconnectedSuccess', 'success');
+                    refreshStatus();
+                } else {
+                    showAlert(t('failedDisconnect') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Disconnection error: ' + error.message, 'danger');
+            }
+        }
+
+        async function resetUsbPrinter() {
+            if (!confirm(t('resetUsbConfirm'))) {
+                return;
+            }
+            clearInlineError('connectError');
+            const btn = document.getElementById('btnResetUsb');
+            if (btn) btn.disabled = true;
+            showAlert(t('resetUsbRunning'), 'info');
+            try {
+                const response = await fetch('/api/v0/devices/printer/resetusb?delay=2', {
+                    method: 'GET'
+                });
+                const result = await response.json();
+                if (result.output) {
+                    console.log('[resetusb]', result.output);
+                }
+                if (result.success) {
+                    showAlert(t('resetUsbSuccess'), 'success');
+                    refreshStatus();
+                } else {
+                    const detail = formatApiError(result) + (result.output ? ('\n' + result.output) : '');
+                    showInlineError('connectError', { error: detail });
+                    showAlert(t('resetUsbFailed') + formatApiError(result), 'danger');
+                    refreshStatus();
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('connectError', err);
+                showAlert(t('resetUsbFailed') + error.message, 'danger');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        async function refreshStatus() {
+            try {
+                const response = await fetch('/api/v0/devices/printer/status');
+                const result = await response.json();
+
+                updateStatusDisplay(result);
+            } catch (error) {
+                console.error('Error refreshing status:', error);
+            }
+        }
+
+        function describeHardwareStatus(code) {
+            if (code === undefined || code === null || code < 0) {
+                return t('hardwareStatusUnavailable');
+            }
+            if (code === 0) {
+                return t('hardwareStatusReady');
+            }
+            const parts = [];
+            if (code & 1) parts.push(t('hwPaperOut'));
+            if (code & 2) parts.push(t('hwCoverOpen'));
+            if (code & 4) parts.push(t('hwPaperNearEnd'));
+            if (code & 8) parts.push(t('hwOffline'));
+            if (code & 16) parts.push(t('hwError'));
+            if (parts.length === 0) {
+                return t('hwStatusUnknown').replace('{0}', code);
+            }
+            return parts.join('; ');
+        }
+
+        function updateHardwareStatusPanel(hardwareStatus, descriptionOverride) {
+            const panel = document.getElementById('hardwareStatusPanel');
+            const codeSpan = document.getElementById('hardwareStatusCode');
+            const descSpan = document.getElementById('hardwareStatusDesc');
+            if (!panel || !codeSpan || !descSpan) {
+                return;
+            }
+
+            panel.classList.remove('status-ok', 'status-warn', 'status-error', 'status-idle');
+
+            if (hardwareStatus === undefined || hardwareStatus === null || hardwareStatus < 0) {
+                panel.classList.add('status-idle');
+                codeSpan.textContent = '-';
+                descSpan.textContent = t('hardwareStatusUnavailable');
+                return;
+            }
+
+            codeSpan.textContent = String(hardwareStatus);
+            const description = descriptionOverride || describeHardwareStatus(hardwareStatus);
+            descSpan.textContent = description;
+
+            if (hardwareStatus === 0) {
+                panel.classList.add('status-ok');
+            } else if (hardwareStatus & 16 || hardwareStatus & 1 || hardwareStatus & 8) {
+                panel.classList.add('status-error');
+            } else {
+                panel.classList.add('status-warn');
+            }
+        }
+
+        function updateStatusDisplay(status) {
+            const statusIndicator = document.getElementById('connectionStatus');
+            const statusText = document.getElementById('statusText');
+            const modelSpan = document.getElementById('printerModel');
+            const ioSettingsSpan = document.getElementById('ioSettings');
+            const firmwareSpan = document.getElementById('firmwareVersion');
+            const serialSpan = document.getElementById('serialNumber');
+            const modelInput = document.getElementById('printerModelInput');
+            const ioSettingsInput = document.getElementById('ioSettingsInput');
+
+            isConnected = status.connected;
+
+            if (status.model && status.model !== '-') {
+                modelInput.value = status.model;
+            }
+            if (status.ioSettings && status.ioSettings !== '-') {
+                ioSettingsInput.value = status.ioSettings;
+            }
+
+            if (status.connected) {
+                statusIndicator.className = 'status-indicator status-connected';
+                statusText.textContent = t('statusConnected');
+                modelSpan.textContent = status.model || '-';
+                ioSettingsSpan.textContent = status.ioSettings || '-';
+                firmwareSpan.textContent = status.firmwareVersion || '-';
+                serialSpan.textContent = status.serialNumber || '-';
+                updateHardwareStatusPanel(status.hardwareStatus);
+                clearInlineError('connectError');
+            } else {
+                statusIndicator.className = 'status-indicator status-disconnected';
+                statusText.textContent = t('statusDisconnected');
+                modelSpan.textContent = status.model || '-';
+                ioSettingsSpan.textContent = status.ioSettings || '-';
+                firmwareSpan.textContent = '-';
+                serialSpan.textContent = '-';
+                updateHardwareStatusPanel(-1);
+                if (status.lastError) {
+                    showInlineError('connectError', { error: status.lastError });
+                }
+            }
+            if (dsShell) {
+                dsShell.setConn(
+                    status.connected ? 'ok' : 'err',
+                    status.connected ? '已连接' : '未连接',
+                    (status.model || 'TP805') + ' · ' + (status.ioSettings || 'USB')
+                );
+            }
+        }
+
+        // QR Code functions
+        async function printQRCode() {
+            clearInlineError('qrPrintError');
+            if (!isConnected) {
+                const err = { error: t('printerNotConnected') };
+                showInlineError('qrPrintError', err);
+                showAlert(t('failedPrint') + err.error, 'danger');
+                return;
+            }
+
+            const data = document.getElementById('qrData').value;
+            const width = parseInt(document.getElementById('qrWidth').value);
+            const height = parseInt(document.getElementById('qrHeight').value);
+            const alignment = parseInt(document.getElementById('qrAlignment').value);
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printqrcode?data=' + encodeURIComponent(data) + '&width=' + width + '&height=' + height + '&alignment=' + alignment, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('qrPrintedSuccess', 'success');
+                } else {
+                    showInlineError('qrPrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('qrPrintError', err);
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        function alignQrOriginDots(value) {
+            const n = parseInt(value, 10);
+            const dots = isNaN(n) || n < 0 ? 288 : n;
+            return dots - (dots % 8);
+        }
+
+        function qrImageParamSpecs() {
+            const origin = alignQrOriginDots(document.getElementById('qrImageOriginX').value);
+            document.getElementById('qrImageOriginX').value = String(origin);
+            return [
+                ['PrinterQRImageOriginX', String(origin), '图片二维码水平起点点，默认288（20mm），须为8的倍数'],
+                ['PrinterQRImageLabelMm', document.getElementById('qrImageLabelMm').value, '图片二维码标签边长mm，默认20'],
+                ['PrinterQRImageMarginMm', document.getElementById('qrImageMarginMm').value, '图片二维码边距mm，图片码不扣边距，推荐0'],
+                ['PrinterQRImageSizeMm', document.getElementById('qrImageSizeMm').value, '图片二维码内容边长mm，0=铺满标签边长'],
+                ['PrinterQRImageBorder', document.getElementById('qrImageBorder').value, '图片二维码 quiet zone 模块数'],
+                ['PrinterQRImageScaleMode', document.getElementById('qrImageScaleMode').value, '图片二维码 PrintBitMapData scaleMode 默认0=1:1'],
+                ['PrinterQRImageInvertDefect', document.getElementById('qrImageInvertDefect').value, '图片二维码疵点反色 0=黑码正色 1=反色'],
+                ['PrinterQRImageInvertEdge', document.getElementById('qrImageInvertEdge').value, '图片二维码布边反色 0=黑码正色 1=反色(默认)'],
+                ['PrinterQRImageDumpEnable', document.getElementById('qrImageDumpEnable').value, '图片二维码调试落盘 0关1开'],
+                ['PrinterQRImageDumpDir', document.getElementById('qrImageDumpDir').value.trim() || 'temp/esc-qr', '图片二维码调试落盘目录']
+            ];
+        }
+
+        function setQrImageParamMsg(text, ok) {
+            const el = document.getElementById('qrImageParamMsg');
+            if (!el) return;
+            el.textContent = text || '';
+            el.className = 'small mt-2 ' + (ok ? 'text-success' : 'text-danger');
+        }
+
+        async function getQrImageSetting(key) {
+            const response = await fetch('/api/v0/settings/advanced/get?key=' + encodeURIComponent(key));
+            return response.json();
+        }
+
+        async function setQrImageSetting(key, val, remark) {
+            const params = new URLSearchParams({ key: key, val: String(val), remark: remark });
+            const response = await fetch('/api/v0/settings/advanced/set?' + params.toString());
+            return response.json();
+        }
+
+        async function loadQrImageSystemParams() {
+            const fields = [
+                ['PrinterQRImageOriginX', 'qrImageOriginX', '288'],
+                ['PrinterQRImageLabelMm', 'qrImageLabelMm', '20'],
+                ['PrinterQRImageMarginMm', 'qrImageMarginMm', '0'],
+                ['PrinterQRImageSizeMm', 'qrImageSizeMm', '0'],
+                ['PrinterQRImageBorder', 'qrImageBorder', '2'],
+                ['PrinterQRImageScaleMode', 'qrImageScaleMode', '0'],
+                ['PrinterQRImageInvertDefect', 'qrImageInvertDefect', '0'],
+                ['PrinterQRImageInvertEdge', 'qrImageInvertEdge', '1'],
+                ['PrinterQRImageDumpEnable', 'qrImageDumpEnable', '0'],
+                ['PrinterQRImageDumpDir', 'qrImageDumpDir', 'temp/esc-qr']
+            ];
+            await Promise.all(fields.map(async function (item) {
+                const el = document.getElementById(item[1]);
+                if (!el) return;
+                try {
+                    const data = await getQrImageSetting(item[0]);
+                    const raw = data && data.KeyValue != null ? String(data.KeyValue).trim() : '';
+                    el.value = raw !== '' ? raw : item[2];
+                } catch (e) {
+                    el.value = item[2];
+                }
+            }));
+            const originEl = document.getElementById('qrImageOriginX');
+            if (originEl) originEl.value = String(alignQrOriginDots(originEl.value));
+        }
+
+        async function saveQrImageSystemParams() {
+            setQrImageParamMsg('', true);
+            try {
+                const specs = qrImageParamSpecs();
+                const results = await Promise.all(specs.map(function (item) {
+                    return setQrImageSetting(item[0], item[1], item[2]);
+                }));
+                const saved = results.every(function (d) { return d && d.success; });
+                if (!saved) {
+                    setQrImageParamMsg(t('qrImageParamsSaveFail'), false);
+                    return false;
+                }
+                setQrImageParamMsg(t('qrImageParamsSaved'), true);
+                return true;
+            } catch (error) {
+                setQrImageParamMsg(t('qrImageParamsSaveFail') + ': ' + error.message, false);
+                return false;
+            }
+        }
+
+        function onQrImageLabelPresetChange() {
+            // 切换 16/20 标签时默认自动内容边长（留 1mm margin）
+            document.getElementById('qrImageSizeMm').value = '0';
+            if (!document.getElementById('qrImageMarginMm').value) {
+                document.getElementById('qrImageMarginMm').value = '1';
+            }
+        }
+
+        function qrImageRequestBody(forceInvert, labelOverride) {
+            const invert = (typeof forceInvert === 'boolean')
+                ? (forceInvert ? 1 : 0)
+                : parseInt(document.getElementById('qrImageInvert').value, 10);
+            const labelMm = (typeof labelOverride === 'number')
+                ? labelOverride
+                : parseInt(document.getElementById('qrImageLabelMm').value, 10);
+            const marginMm = parseFloat(document.getElementById('qrImageMarginMm').value);
+            const sizeMm = (typeof labelOverride === 'number')
+                ? 0
+                : parseInt(document.getElementById('qrImageSizeMm').value, 10);
+            return {
+                data: document.getElementById('qrImageData').value,
+                invert: invert,
+                sizeMm: sizeMm,
+                border: parseInt(document.getElementById('qrImageBorder').value, 10),
+                scaleMode: parseInt(document.getElementById('qrImageScaleMode').value, 10),
+                labelMm: labelMm,
+                marginMm: isNaN(marginMm) ? 1 : marginMm,
+                dump: 1
+            };
+        }
+
+        async function previewQRCodeImage(forceInvert) {
+            clearInlineError('qrImagePrintError');
+            if (!(await saveQrImageSystemParams())) {
+                return;
+            }
+            try {
+                const response = await fetch('/api/v0/devices/printer/previewqrcodeimage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(qrImageRequestBody(forceInvert))
+                });
+                const result = await response.json();
+                if (!result.success) {
+                    showInlineError('qrImagePrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                    return;
+                }
+                const img = document.getElementById('qrImagePreview');
+                img.src = 'data:image/png;base64,' + result.pngBase64;
+                img.style.display = 'block';
+                document.getElementById('qrImagePreviewMeta').textContent =
+                    'invert=' + result.invert +
+                    ' label=' + result.labelMm + 'x' + result.labelMm +
+                    ' margin=' + result.marginMm +
+                    ' content=' + result.contentMm +
+                    ' imgSize=' + result.imgSize +
+                    ' abs=' + result.absDots +
+                    ' page=' + result.pageDots +
+                    ' modules=' + result.modules +
+                    ' ppm=' + result.ppm +
+                    ' pngBytes=' + result.pngBytes +
+                    (result.dumpPath ? (' dump=' + result.dumpPath) : '');
+                showAlert('qrImagePreviewSuccess', 'success');
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('qrImagePrintError', err);
+                showAlert('Preview error: ' + error.message, 'danger');
+            }
+        }
+
+        async function printQRCodeImage(forceInvert, labelOverride) {
+            clearInlineError('qrImagePrintError');
+            if (!(await saveQrImageSystemParams())) {
+                return;
+            }
+            if (!isConnected) {
+                const err = { error: t('printerNotConnected') };
+                showInlineError('qrImagePrintError', err);
+                showAlert(t('failedPrint') + err.error, 'danger');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printqrcodeimage', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(qrImageRequestBody(forceInvert, labelOverride))
+                });
+                const result = await response.json();
+                if (result.success) {
+                    const meta = 'label=' + result.labelMm + ' content=' + result.contentMm +
+                        ' abs=' + result.absDots + ' page=' + result.pageDots;
+                    document.getElementById('qrImagePreviewMeta').textContent = meta;
+                    showAlert('qrImagePrintedSuccess', 'success');
+                } else {
+                    showInlineError('qrImagePrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('qrImagePrintError', err);
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        function printQRCodeImageLabel(labelMm, invert) {
+            document.getElementById('qrImageLabelMm').value = String(labelMm);
+            onQrImageLabelPresetChange();
+            return printQRCodeImage(!!invert, labelMm);
+        }
+
+        function printQRCodeImageFromForm() {
+            return printQRCodeImage();
+        }
+
+        async function printQRCodeWithText() {
+            clearInlineError('qrWithTextPrintError');
+            if (!isConnected) {
+                const err = { error: t('printerNotConnected') };
+                showInlineError('qrWithTextPrintError', err);
+                showAlert(t('failedPrint') + err.error, 'danger');
+                return;
+            }
+
+            const qrData = document.getElementById('qrWithTextData').value;
+            const text = document.getElementById('qrText').value;
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printqrcodewithtext?qrData=' + encodeURIComponent(qrData) + '&text=' + encodeURIComponent(text), {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('qrWithTextSuccess', 'success');
+                } else {
+                    showInlineError('qrWithTextPrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('qrWithTextPrintError', err);
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        async function printTwoQRCodes() {
+            clearInlineError('twoQrPrintError');
+            if (!isConnected) {
+                const err = { error: t('printerNotConnected') };
+                showInlineError('twoQrPrintError', err);
+                showAlert(t('failedPrint') + err.error, 'danger');
+                return;
+            }
+
+            const data1 = document.getElementById('qrData1').value;
+            const data2 = document.getElementById('qrData2').value;
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printtwoqrcodes?data1=' + encodeURIComponent(data1) + '&data2=' + encodeURIComponent(data2), {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('twoQRCodesSuccess', 'success');
+                } else {
+                    showInlineError('twoQrPrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('twoQrPrintError', err);
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        // Text printing functions
+        async function printText() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            const text = document.getElementById('printText').value;
+            const alignment = parseInt(document.getElementById('textAlignment').value);
+            const textSize = parseInt(document.getElementById('textSize').value);
+            const bold = document.getElementById('textBold').checked;
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printtext?text=' + encodeURIComponent(text) + '&alignment=' + alignment + '&textSize=' + textSize + '&bold=' + bold, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('textPrintedSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        async function printLabelDefectText() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+            const text = (document.getElementById('labelDefectText').value || '').trim();
+            if (!text) {
+                showAlert(t('failedPrint') + 'text empty', 'warning');
+                return;
+            }
+            const body = { text };
+            const alignSel = document.getElementById('labelDefectAlign').value;
+            if (alignSel !== '') {
+                body.alignment = parseInt(alignSel, 10);
+            }
+            const pre = document.getElementById('labelDefectPreFeed').value;
+            if (pre !== '') {
+                body.preFeedLines = parseInt(pre, 10);
+            }
+            const aft = document.getElementById('labelDefectAfterFeed').value;
+            if (aft !== '') {
+                body.afterFeedLines = parseInt(aft, 10);
+            }
+            const ts = document.getElementById('labelDefectTextSize').value;
+            if (ts !== '') {
+                body.textSize = parseInt(ts, 10);
+            }
+            const tp = document.getElementById('labelDefectTextPos').value;
+            if (tp !== '') {
+                body.printTextPos = parseInt(tp, 10);
+            }
+            const tvp = document.getElementById('labelDefectTextVerticalPos').value;
+            if (tvp !== '') {
+                body.printTextVerticalPos = parseInt(tvp, 10);
+            }
+            const b = document.getElementById('labelDefectBold').value;
+            if (b !== '') {
+                body.bold = parseInt(b, 10);
+            }
+            const f = document.getElementById('labelDefectFont').value;
+            if (f !== '') {
+                body.font = parseInt(f, 10);
+            }
+            try {
+                const response = await fetch('/api/v0/devices/printer/printlabeldefecttext', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('labelDefectPrintedSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + (result.error || 'unknown'), 'danger');
+                }
+            } catch (error) {
+                showAlert('Print error: ' + error.message, 'danger');
+            }
+        }
+
+        async function feedLine() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            const lines = parseInt(document.getElementById('feedLines').value);
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/feedline?lines=' + lines, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('paperFedSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Feed error: ' + error.message, 'danger');
+            }
+        }
+
+        async function cutPaper() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/cutpaper', {
+                    method: 'GET'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('paperCutSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Cut error: ' + error.message, 'danger');
+            }
+        }
+
+        // Settings functions
+        async function applySettings() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            const speed = parseInt(document.getElementById('printSpeed').value);
+            const density = parseInt(document.getElementById('density').value);
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/settings?speed=' + speed + '&density=' + density, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('settingsAppliedSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Settings error: ' + error.message, 'danger');
+            }
+        }
+
+        async function applyTextSettings() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            const font = parseInt(document.getElementById('fontSelect').value);
+            const lineSpace = parseInt(document.getElementById('lineSpace').value);
+            const codePage = parseInt(document.getElementById('codePage').value);
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/textsettings?font=' + font + '&lineSpace=' + lineSpace + '&codePage=' + codePage, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('textSettingsAppliedSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Text settings error: ' + error.message, 'danger');
+            }
+        }
+
+        // Status functions
+        async function getPrinterStatus() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/printerstatus');
+                const result = await response.json();
+
+                if (result.success) {
+                    updateHardwareStatusPanel(result.statusCode, result.description);
+                    const statusInfo = document.getElementById('printerStatusInfo');
+                    statusInfo.innerHTML = `
+                        <div class="alert alert-info mb-0">
+                            <strong>Printer Status:</strong> ${result.status}<br>
+                            <strong>Status Code:</strong> ${result.statusCode}<br>
+                            <strong>Description:</strong> ${result.description}
+                        </div>
+                    `;
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Status error: ' + error.message, 'danger');
+            }
+        }
+
+        // Test functions
+        async function testPrint() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/testprint', {
+                    method: 'GET'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('testPrintSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Test print error: ' + error.message, 'danger');
+            }
+        }
+
+        async function testQRCode() {
+            clearInlineError('testQrPrintError');
+            if (!isConnected) {
+                const err = { error: t('printerNotConnected') };
+                showInlineError('testQrPrintError', err);
+                showAlert(t('failedPrint') + err.error, 'danger');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/testqrcode', {
+                    method: 'GET'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('testQRSuccess', 'success');
+                } else {
+                    showInlineError('testQrPrintError', result);
+                    showAlert(t('failedPrint') + formatApiError(result), 'danger');
+                }
+            } catch (error) {
+                const err = { error: error.message };
+                showInlineError('testQrPrintError', err);
+                showAlert('QR Code test error: ' + error.message, 'danger');
+            }
+        }
+
+        async function testText() {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/v0/devices/printer/testtext', {
+                    method: 'GET'
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('testTextSuccess', 'success');
+                } else {
+                    showAlert(t('failedPrint') + result.error, 'danger');
+                }
+            } catch (error) {
+                showAlert('Text test error: ' + error.message, 'danger');
+            }
+        }
+
+        async function printProductionMark() {
+            if (!window.confirm('按生产打标路径出一张。继续？')) return;
+            const box = document.getElementById('doPrintMsg');
+            const q = new URLSearchParams({
+                type: document.getElementById('doPrintType').value,
+                index: document.getElementById('doPrintIndex').value,
+                xcoord: document.getElementById('doPrintX').value,
+                ycoord: document.getElementById('doPrintY').value
+            });
+            const repair = document.getElementById('doPrintRepair').value;
+            if (repair !== '') q.set('isRepairable', repair);
+            box.textContent = '发送中…';
+            try {
+                const response = await fetch('/api/v0/devices/printer/do_print?' + q.toString());
+                const data = await response.json();
+                box.textContent = data && data.success ? '已打出生产格式二维码' : ('失败：' + ((data && (data.error || data.message)) || response.status));
+            } catch (error) {
+                box.textContent = '失败：' + error.message;
+            }
+        }
+
+        async function readPrinterCounters() {
+            const items = [
+                ['走纸行数', '/api/v0/devices/printer/paperfeedlinesnumber', 'paperFeedLinesNumber'],
+                ['打印头激励次数', '/api/v0/devices/printer/headenergizingstrokesnumber', 'headEnergizingStrokesNumber'],
+                ['切刀动作次数', '/api/v0/devices/printer/autocutteroperationsnumber', 'autocutterOperationsNumber'],
+                ['运行时间', '/api/v0/devices/printer/printeroperationperiod', 'printerOperationPeriod'],
+                ['过温次数', '/api/v0/devices/printer/overtemperatureerrorreportnumber', 'overTemperatureErrorReportNumber'],
+                ['打印点数', '/api/v0/devices/printer/printerpointsnumber', 'printerPointsNumber'],
+                ['切刀错误', '/api/v0/devices/printer/cuttererrornumber', 'cutterErrorNumber'],
+                ['开机开盖次数', '/api/v0/devices/printer/poweronopencovernumber', 'powerOnOpenCoverNumber'],
+                ['半切次数', '/api/v0/devices/printer/halfcutnumber', 'halfCutNumber'],
+                ['全切次数', '/api/v0/devices/printer/totalcutnumber', 'totalCutNumber']
+            ];
+            const box = document.getElementById('printerCounters');
+            box.textContent = '读取中…';
+            const lines = [];
+            for (let i = 0; i < items.length; i++) {
+                const label = items[i][0];
+                const url = items[i][1];
+                const key = items[i][2];
+                try {
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    if (data && data.success) lines.push(label + '：' + data[key]);
+                    else lines.push(label + '：' + ((data && data.error) || '失败'));
+                } catch (error) {
+                    lines.push(label + '：' + error.message);
+                }
+            }
+            box.textContent = lines.join('\n');
+            box.style.whiteSpace = 'pre-wrap';
+        }
+
+        async function readPrinterIdentity() {
+            const box = document.getElementById('printerIdentity');
+            box.textContent = '读取中…';
+            box.style.whiteSpace = 'pre-wrap';
+            async function one(url) {
+                try {
+                    const response = await fetch(url);
+                    return await response.json();
+                } catch (error) {
+                    return { success: false, error: error.message };
+                }
+            }
+            const eth = await one('/api/v0/devices/printer/ethernetinfo');
+            const serial = await one('/api/v0/devices/printer/serialportinfo');
+            const density = await one('/api/v0/devices/printer/density');
+            const cutter = await one('/api/v0/devices/printer/cutter');
+            const buzzer = await one('/api/v0/devices/printer/buzzer2');
+            const volume = await one('/api/v0/devices/printer/buzzervolume');
+            const enc = await one('/api/v0/devices/printer/encryptionmodulenumber');
+            const cash = await one('/api/v0/devices/printer/cashdrawerstate');
+            const drawer = await one('/api/v0/devices/printer/drawerstate');
+            function fail(data) { return (data && data.error) || '失败'; }
+            const lines = [];
+            lines.push(eth && eth.success
+                ? ('网口：mode ' + eth.mode + ' · ' + eth.ip + ' / ' + eth.ipmask + ' · gw ' + eth.gateway + ' · ' + eth.macaddress)
+                : ('网口：' + fail(eth)));
+            lines.push(serial && serial.success
+                ? ('串口：' + serial.baudrate + ' ' + serial.bytesize + ' parity ' + serial.parity + ' stop ' + serial.stopbit + ' flow ' + serial.flowctrl)
+                : ('串口：' + fail(serial)));
+            lines.push(density && density.success ? ('浓度：' + density.density) : ('浓度：' + fail(density)));
+            lines.push(cutter && cutter.success ? ('切刀：' + cutter.description) : ('切刀：' + fail(cutter)));
+            lines.push(buzzer && buzzer.success ? ('蜂鸣器：' + buzzer.description) : ('蜂鸣器：' + fail(buzzer)));
+            lines.push(volume && volume.success ? ('蜂鸣器音量：' + volume.volume) : ('蜂鸣器音量：' + fail(volume)));
+            lines.push(enc && enc.success ? ('加密模块：' + enc.moduleNumber) : ('加密模块：' + fail(enc)));
+            lines.push(cash && cash.success ? ('钱箱：' + cash.description + ' (' + cash.drawerState + ')') : ('钱箱：' + fail(cash)));
+            lines.push(drawer && drawer.success ? ('抽屉：' + drawer.description + ' (' + drawer.drawerState + ')') : ('抽屉：' + fail(drawer)));
+            box.textContent = lines.join('\n');
+        }
+
+        // Log functions
+        async function refreshLogs() {
+            try {
+                const response = await fetch('/api/v0/debug/tasklog?task=ESC_Printer');
+                const result = await response.text();
+
+                const logContent = document.getElementById('logContent');
+                logContent.textContent = result;
+            } catch (error) {
+                document.getElementById('logContent').textContent = t('errorLoadingLogs') + error.message;
+            }
+        }
+
+        // Utility functions
+        function formatApiError(result) {
+            if (!result) {
+                return 'unknown error';
+            }
+            let msg = result.error || result.message || 'unknown error';
+            if (result.statusCode !== undefined && result.statusCode !== null) {
+                msg += ' (statusCode: ' + result.statusCode;
+                if (result.description) {
+                    msg += ', ' + result.description;
+                }
+                msg += ')';
+            }
+            return msg;
+        }
+
+        function showInlineError(elementId, result) {
+            const el = document.getElementById(elementId);
+            if (!el) {
+                return;
+            }
+            el.textContent = formatApiError(result);
+            el.classList.remove('d-none');
+        }
+
+        function clearInlineError(elementId) {
+            const el = document.getElementById(elementId);
+            if (!el) {
+                return;
+            }
+            el.textContent = '';
+            el.classList.add('d-none');
+        }
+
+        function labelDistanceBytes(subHex, mmText) {
+            const mm = Number(mmText);
+            if (!Number.isFinite(mm)) {
+                return null;
+            }
+            const dots = Math.round(mm / 0.125);
+            if (dots < 0 || dots > 400) {
+                return null;
+            }
+            const nL = dots & 0xFF;
+            const nH = (dots >> 8) & 0xFF;
+            const hexByte = function(n) {
+                return n.toString(16).toUpperCase().padStart(2, '0');
+            };
+            return {
+                dots: dots,
+                nL: nL,
+                nH: nH,
+                mm: dots * 0.125,
+                hex: '1E ' + subHex + ' ' + hexByte(nL) + ' ' + hexByte(nH)
+            };
+        }
+
+        function syncLabelDistance(which, mmText) {
+            const isSensor = which === 'sensor';
+            const encoded = labelDistanceBytes(isSensor ? '46' : '47', mmText);
+            const mmInput = document.getElementById(isSensor ? 'labelSensorMm' : 'labelBackfeedMm');
+            const rangeInput = document.getElementById(isSensor ? 'labelSensorRange' : 'labelBackfeedRange');
+            const fill = document.getElementById(isSensor ? 'sensorFill' : 'backfeedFill');
+            const caption = document.getElementById(isSensor ? 'sensorCaption' : 'backfeedCaption');
+            const bytes = document.getElementById(isSensor ? 'sensorBytes' : 'backfeedBytes');
+            if (document.activeElement !== mmInput) {
+                mmInput.value = mmText;
+            }
+            if (document.activeElement !== rangeInput) {
+                rangeInput.value = mmText;
+            }
+            if (!encoded) {
+                fill.style.width = '0%';
+                caption.textContent = t('labelCalInvalid');
+                bytes.textContent = '-';
+                return;
+            }
+            fill.style.width = (encoded.dots / 400 * 100) + '%';
+            caption.textContent = encoded.mm.toFixed(3) + ' mm  /  ' + encoded.dots + ' dots';
+            bytes.textContent = encoded.hex + '    nL=' + encoded.nL + '  nH=' + encoded.nH;
+        }
+
+        async function sendLabelDistance(which) {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return;
+            }
+            const mmText = document.getElementById(which === 'sensor' ? 'labelSensorMm' : 'labelBackfeedMm').value;
+            const encoded = labelDistanceBytes(which === 'sensor' ? '46' : '47', mmText);
+            const resultBox = document.getElementById('labelCalResult');
+            if (!encoded) {
+                resultBox.textContent = t('labelCalInvalid');
+                showAlert('labelCalInvalid', 'warning');
+                return;
+            }
+            try {
+                const response = await fetch('/api/v0/devices/printer/labeldistance', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ which: which, mm: encoded.mm })
+                });
+                const result = await response.json();
+                const lines = [
+                    (result.command || encoded.hex),
+                    'reply: ' + (result.reply || '-'),
+                    result.success ? t('labelCalSaved') : (result.error || t('failedPrint'))
+                ];
+                resultBox.textContent = lines.join('\n');
+                showAlert(result.success ? 'labelCalSaved' : ((result.error || t('failedPrint'))), result.success ? 'success' : 'danger');
+            } catch (error) {
+                resultBox.textContent = error.message;
+                showAlert('Settings error: ' + error.message, 'danger');
+            }
+        }
+
+        async function printerCmd(path) {
+            if (!isConnected) {
+                showAlert('printerNotConnected', 'warning');
+                return null;
+            }
+            const response = await fetch(path);
+            const data = await response.json();
+            if (!data || data.success === false) {
+                showAlert(formatApiError(data), 'danger');
+                return null;
+            }
+            return data;
+        }
+
+        async function selectStandardMode() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/selectstandard');
+            if (!data) return;
+            document.getElementById('currentMode').textContent = 'Standard';
+            showAlert(data.message || 'standard mode', 'success');
+        }
+
+        async function selectPageMode() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/selectpage');
+            if (!data) return;
+            document.getElementById('currentMode').textContent = 'Page';
+            showAlert(data.message || 'page mode', 'success');
+        }
+
+        async function setPrintArea() {
+            const q = new URLSearchParams({
+                horizontal: document.getElementById('printAreaHorizontal').value,
+                vertical: document.getElementById('printAreaVertical').value,
+                width: document.getElementById('printAreaWidth').value,
+                height: document.getElementById('printAreaHeight').value
+            });
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/setprintarea?' + q.toString());
+            if (data) showAlert(data.message || 'print area', 'success');
+        }
+
+        async function setPrintDirection() {
+            const q = new URLSearchParams({ direction: document.getElementById('printDirection').value });
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/setprintdirection?' + q.toString());
+            if (data) showAlert(data.message || 'direction', 'success');
+        }
+
+        async function setAbsolutePosition() {
+            const q = new URLSearchParams({ position: document.getElementById('absolutePosition').value });
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/setabsoluteposition?' + q.toString());
+            if (data) showAlert(data.message || 'position', 'success');
+        }
+
+        async function setAbsoluteVerticalPosition() {
+            const q = new URLSearchParams({ position: document.getElementById('absoluteVerticalPosition').value });
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/setabsoluteverticalposition?' + q.toString());
+            if (data) showAlert(data.message || 'vertical position', 'success');
+        }
+
+        async function cancelPrintData() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/cancelprintdata');
+            if (data) showAlert(data.message || 'cancelled', 'success');
+        }
+
+        async function printDataInPageMode() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/printdata');
+            if (data) showAlert(data.message || 'printed', 'success');
+        }
+
+        async function printAndReturnStandard() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/printandreturnstandard');
+            if (!data) return;
+            document.getElementById('currentMode').textContent = 'Standard';
+            showAlert(data.message || 'printed and returned', 'success');
+        }
+
+        async function positionNextLabel() {
+            const data = await printerCmd('/api/v0/devices/printer/pagemode/positionnextlabel');
+            if (data) showAlert(data.message || 'next label', 'success');
+        }
+
+        async function runPageModeTest() {
+            const area = new URLSearchParams({
+                horizontal: document.getElementById('printAreaHorizontal').value,
+                vertical: document.getElementById('printAreaVertical').value,
+                width: document.getElementById('printAreaWidth').value,
+                height: document.getElementById('printAreaHeight').value
+            });
+            const steps = [
+                '/api/v0/devices/printer/pagemode/selectpage',
+                '/api/v0/devices/printer/pagemode/setprintarea?' + area.toString(),
+                '/api/v0/devices/printer/pagemode/setprintdirection?direction=' + encodeURIComponent(document.getElementById('printDirection').value),
+                '/api/v0/devices/printer/pagemode/setabsoluteposition?position=' + encodeURIComponent(document.getElementById('absolutePosition').value),
+                '/api/v0/devices/printer/pagemode/setabsoluteverticalposition?position=' + encodeURIComponent(document.getElementById('absoluteVerticalPosition').value),
+                '/api/v0/devices/printer/pagemode/printdata'
+            ];
+            for (let i = 0; i < steps.length; i++) {
+                const data = await printerCmd(steps[i]);
+                if (!data) return;
+            }
+            document.getElementById('currentMode').textContent = 'Page';
+            showAlert('page mode sequence sent', 'success');
+        }
+
+        function showAlert(message, type) {
+            var msg = (LANG[currentLang] && LANG[currentLang][message] !== undefined) ? LANG[currentLang][message] : message;
+            const lvl = (type === 'danger' || type === 'error') ? 'err' : (type === 'success' ? 'ok' : 'info');
+            if (dsShell && typeof dsShell.log === 'function') {
+                dsShell.log(msg, lvl);
+            }
+            if (window.DebugShell && typeof DebugShell.toast === 'function') {
+                DebugShell.toast(msg);
+            }
+        }
+    </script>
+</body>
+
+</html>

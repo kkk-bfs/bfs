@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - 机器信息</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: var(--dbg-bg, #E4E7EB);
+            color: var(--dbg-text, #1F2328);
+            font-size: var(--fs-md, 14px);
+        }
+
+        .mc-shell {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 8px 12px 10px !important;
+            margin: 0 !important;
+            height: 100%;
+            min-height: 0;
+            overflow: hidden !important;
+            box-sizing: border-box;
+        }
+
+        /* ── Compact Top Bar (Title + Inline KPIs + Controls) ── */
+        .mc-topbar {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 7px 12px;
+            background: var(--dbg-panel, #F4F5F7);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .mc-bar-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 10px;
+        }
+
+        .mc-bar-row + .mc-bar-row {
+            padding-top: 6px;
+            border-top: 1px solid var(--dbg-border-soft, #E4E7EB);
+        }
+
+        .mc-title {
+            font-size: var(--fs-xl, 18px) !important;
+            font-weight: 700;
+            color: var(--dbg-text-strong, #000000);
+            margin: 0 !important;
+            line-height: 1.25;
+            white-space: nowrap;
+        }
+
+        .mc-kpi-group {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mc-kpi {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: var(--ctl-radius-sm, 4px);
+            background: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            font-size: var(--fs-sm, 13px);
+            color: var(--dbg-muted, #4B5563);
+            white-space: nowrap;
+        }
+
+        .mc-kpi strong {
+            color: var(--dbg-text-strong, #000000);
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mc-kpi.ok {
+            background: var(--dbg-ok-bg, #EEF8F2);
+            border-color: var(--dbg-ok-border, #B9DFC8);
+            color: var(--dbg-ok, #0F7B4C);
+        }
+
+        .mc-kpi.ok strong { color: var(--dbg-ok, #0F7B4C); }
+
+        .mc-kpi.bad {
+            background: var(--dbg-err-bg, #FDF2F2);
+            border-color: var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-err, #B42318);
+        }
+
+        .mc-kpi.bad strong { color: var(--dbg-err, #B42318); }
+
+        .mc-kpi.warn {
+            background: var(--dbg-warn-bg, #FFF6DE);
+            border-color: var(--dbg-warn-border, #E6D08A);
+            color: var(--dbg-warn, #9A6700);
+        }
+
+        .mc-kpi.warn strong { color: var(--dbg-warn, #9A6700); }
+
+        .mc-topbar .form-control,
+        .mc-topbar .form-select {
+            background: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-color: var(--dbg-border, #C5CAD0);
+            min-height: var(--ctl-h-sm, 32px);
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .chip-btn {
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            background: var(--dbg-surface, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border-radius: var(--ctl-radius, 6px);
+            min-height: var(--ctl-h-sm, 32px);
+            padding: 3px 10px;
+            font-size: var(--fs-sm, 13px);
+            line-height: 1.4;
+            cursor: pointer;
+            transition: background 0.12s, border-color 0.12s, color 0.12s;
+        }
+
+        .chip-btn:hover {
+            background: var(--dbg-header, #D5D8DC);
+        }
+
+        .chip-btn.active {
+            background: var(--dbg-accent, #4B5563);
+            border-color: var(--dbg-accent, #4B5563);
+            color: var(--dbg-accent-contrast, #F5F5F5);
+            font-weight: 600;
+        }
+
+        .refresh-time {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #4B5563);
+            font-family: var(--font-mono);
+            white-space: nowrap;
+        }
+
+        /* ── Main Scrollable Body ── */
+        .mc-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 2px;
+        }
+
+        .mc-body::-webkit-scrollbar,
+        .json-box::-webkit-scrollbar,
+        .detail-table-wrap::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+
+        .mc-body::-webkit-scrollbar-track,
+        .json-box::-webkit-scrollbar-track,
+        .detail-table-wrap::-webkit-scrollbar-track {
+            background: var(--dbg-bg, #E4E7EB);
+        }
+
+        .mc-body::-webkit-scrollbar-thumb,
+        .json-box::-webkit-scrollbar-thumb,
+        .detail-table-wrap::-webkit-scrollbar-thumb {
+            background: var(--dbg-scroll-thumb, #8C939C);
+            border-radius: 4px;
+        }
+
+        .mc-section {
+            background: var(--dbg-panel, #F4F5F7);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 6px;
+            padding: 7px 10px 9px;
+        }
+
+        .mc-sec-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .mc-sec-title {
+            font-size: var(--fs-lg, 15px);
+            font-weight: 700;
+            color: var(--dbg-text-strong, #F0F4FA);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .mc-sec-count {
+            font-size: var(--fs-xs, 12px);
+            font-weight: 600;
+            color: var(--dbg-muted, #4B5563);
+            background: var(--dbg-header, #D5D8DC);
+            border-radius: 999px;
+            padding: 0 8px;
+            line-height: 1.55;
+        }
+
+        .mc-sec-hint {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #4B5563);
+        }
+
+        /* ── Dense Clickable Tiles ── */
+        .tile-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+            gap: 6px;
+        }
+
+        .tile-grid.settings-grid {
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        }
+
+        .mc-tile {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            width: 100%;
+            min-width: 0;
+            padding: 6px 9px;
+            text-align: left;
+            background: transparent;
+            border: 1px solid var(--dbg-border-soft, #C5CAD0);
+            border-radius: 4px;
+            color: var(--dbg-text, #1F2328);
+            cursor: pointer;
+            transition: background 0.12s, border-color 0.12s, box-shadow 0.12s;
+        }
+
+        .mc-tile:hover {
+            background: var(--dbg-panel-alt, #EEF0F2);
+            border-color: var(--dbg-accent, #4B5563);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .mc-tile.ok { border-left-color: var(--dbg-ok, #0F7B4C); }
+        .mc-tile.warn { border-left-color: var(--dbg-warn, #9A6700); }
+        .mc-tile.bad { border-left-color: var(--dbg-err, #B42318); }
+        .mc-tile.off { border-left-color: var(--dbg-subtle, #8C939C); opacity: 0.78; }
+        .mc-tile.off:hover { opacity: 1; }
+
+        .mc-tile-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .mc-tile-name {
+            font-size: var(--fs-md, 14px);
+            font-weight: 600;
+            color: var(--dbg-text-strong, #F0F4FA);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            min-width: 0;
+            flex: 1 1 auto;
+        }
+
+        .mc-tile-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            flex-shrink: 0;
+        }
+
+        .mc-tile-sub {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-muted, #4B5563);
+            font-family: var(--font-mono);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .mc-tile-err {
+            font-size: var(--fs-xs, 12px);
+            color: var(--dbg-err, #B42318);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pill {
+            display: inline-block;
+            border-radius: var(--ctl-radius-sm, 4px);
+            padding: 0 6px;
+            font-size: var(--fs-xs, 12px);
+            line-height: 1.5;
+            background: var(--dbg-panel-alt, #E8EAED);
+            color: var(--dbg-text, #1F2328);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            white-space: nowrap;
+        }
+
+        .pill.ok { background: var(--dbg-ok-bg, #E5F6EA); border-color: var(--dbg-ok-border, #B9DFC8); color: var(--dbg-ok, #0F7B4C); }
+        .pill.bad { background: var(--dbg-err-bg, #FDF2F2); border-color: var(--dbg-err-border, #E8B4B8); color: var(--dbg-err, #B42318); }
+        .pill.warn { background: var(--dbg-warn-bg, #FFF6DE); border-color: var(--dbg-warn-border, #E6D08A); color: var(--dbg-warn, #9A6700); }
+
+        .empty-hint {
+            color: var(--dbg-muted, #5C6570);
+            background: var(--dbg-surface, #F7F8F9);
+            border: 1px dashed var(--dbg-border, #C5CAD0);
+            border-radius: 5px;
+            padding: 10px 14px;
+            text-align: center;
+            font-size: var(--fs-sm, 13px);
+        }
+
+        /* ── Detail Modal ── */
+        .modal-content {
+            background: var(--dbg-panel, #F4F5F7);
+            color: var(--dbg-text, #1F2328);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+        }
+
+        .modal-header {
+            background: var(--dbg-header, #D5D8DC);
+            border-bottom: 1px solid var(--dbg-border, #C5CAD0);
+            padding: 10px 14px;
+        }
+
+        .modal-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .modal-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--dbg-text-strong, #000000);
+            line-height: 1.3;
+        }
+
+        .modal-sub {
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+            font-family: var(--font-mono);
+        }
+
+        .modal-body {
+            padding: 12px 14px;
+            max-height: 74vh;
+            overflow-y: auto;
+        }
+
+        .detail-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .detail-err-box {
+            padding: 7px 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            background: var(--dbg-err-bg, #FDF2F2);
+            border: 1px solid var(--dbg-err-border, #E8B4B8);
+            color: var(--dbg-err, #B42318);
+            font-size: var(--fs-sm, 13px);
+            word-break: break-word;
+        }
+
+        .detail-desc {
+            margin: 0 0 10px;
+            font-size: 13px;
+            color: var(--dbg-text, #1F2328);
+        }
+
+        .kv {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 8px 12px;
+            margin: 0 0 10px;
+            padding: 8px 10px;
+            background: var(--dbg-surface, #FFFFFF);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 5px;
+        }
+
+        .kv div { min-width: 0; }
+        .kv dt { font-size: var(--fs-xs, 12px); color: var(--dbg-muted, #4B5563); margin: 0; }
+        .kv dd { margin: 0; font-size: 13px; word-break: break-all; font-family: var(--font-mono); }
+
+        .detail-tools {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .detail-tools-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--dbg-muted, #4B5563);
+        }
+
+        .json-box {
+            margin: 0;
+            background: var(--dbg-input-bg, #FFFFFF);
+            color: var(--dbg-text, #1F2328);
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 5px;
+            padding: 8px 10px;
+            max-height: 46vh;
+            overflow: auto;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .detail-table-wrap {
+            max-height: 52vh;
+            overflow: auto;
+            border: 1px solid var(--dbg-border, #C5CAD0);
+            border-radius: 5px;
+            background: var(--dbg-surface, #FFFFFF);
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--fs-sm, 13px);
+        }
+
+        .detail-table th,
+        .detail-table td {
+            border-bottom: 1px solid var(--dbg-border, #C5CAD0);
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        .detail-table th {
+            position: sticky;
+            top: 0;
+            background: var(--dbg-header, #D5D8DC);
+            color: var(--dbg-text, #1F2328);
+            font-weight: 600;
+            white-space: nowrap;
+            z-index: 1;
+        }
+
+        .detail-table tbody tr:nth-child(even) td {
+            background: var(--dbg-panel, #F4F5F7);
+        }
+
+        .detail-table tbody tr:hover td {
+            background: var(--dbg-hover, #C5CAD0);
+        }
+
+        .detail-table .mono {
+            font-family: var(--font-mono);
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <div id="debug-navbar"></div>
+
+    <div class="container-fluid mc-shell">
+        <div class="mc-topbar">
+            <div class="mc-bar-row">
+                <h1 class="mc-title" title="GET /api/v0/machine/info · 「已初始化」表示初始化执行过，不代表端口实时在线">机器信息</h1>
+                <div class="mc-kpi-group">
+                    <span class="mc-kpi" id="kpiMachine">机器 <strong id="statName">--</strong> · <span id="statState">--</span></span>
+                    <span class="mc-kpi" id="kpiDevices">设备 <strong id="statDevices">0</strong> (<span id="statDevicesSub">初始化 0 / 启用 0</span>)</span>
+                    <span class="mc-kpi" id="kpiTasks">任务 <strong id="statTasks">0</strong> (<span id="statTasksSub">运行 0 / 调试 0</span>)</span>
+                    <span class="mc-kpi" id="kpiErrors">异常 <strong id="statErrors">0</strong></span>
+                </div>
+                <span class="refresh-time ms-auto">更新 <span id="lastUpdate">--</span></span>
+            </div>
+            <div class="mc-bar-row">
+                <input type="text" id="filterKeyword" class="form-control form-control-sm" placeholder="筛选：名称 / 类型 / 描述 / JSON" style="width: 210px;">
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" id="filterIssueOnly">
+                    <label class="form-check-label" for="filterIssueOnly" style="font-size:12px;cursor:pointer;user-select:none;">仅异常/未初始化</label>
+                </div>
+                <div class="d-flex align-items-center gap-1" id="sectionChips">
+                    <button type="button" class="chip-btn active" data-section="all">全部</button>
+                    <button type="button" class="chip-btn" data-section="devices">设备</button>
+                    <button type="button" class="chip-btn" data-section="tasks">任务</button>
+                    <button type="button" class="chip-btn" data-section="settings">设置</button>
+                </div>
+                <select id="refreshInterval" class="form-select form-select-sm" style="width: 96px;" aria-label="刷新间隔">
+                    <option value="2000">2 秒</option>
+                    <option value="5000" selected>5 秒</option>
+                    <option value="10000">10 秒</option>
+                    <option value="0">暂停</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-primary" id="btnRefresh">刷新</button>
+                <span class="mc-sec-hint ms-auto">点击任意卡片查看完整详情与 JSON</span>
+            </div>
+        </div>
+
+        <div id="loadError" class="empty-hint d-none"></div>
+
+        <div class="mc-body">
+            <section id="secDevices" class="mc-section">
+                <div class="mc-sec-head">
+                    <div class="mc-sec-title">设备 <span class="mc-sec-count" id="deviceCount">0</span></div>
+                    <span class="mc-sec-hint">绿=已初始化 · 黄=启用未初始化 · 红=异常 · 灰=未启用</span>
+                </div>
+                <div class="tile-grid" id="deviceCards"></div>
+            </section>
+
+            <section id="secTasks" class="mc-section">
+                <div class="mc-sec-head">
+                    <div class="mc-sec-title">任务 <span class="mc-sec-count" id="taskCount">0</span></div>
+                    <span class="mc-sec-hint">绿=运行中 · 红=异常</span>
+                </div>
+                <div class="tile-grid" id="taskCards"></div>
+            </section>
+
+            <section id="secSettings" class="mc-section">
+                <div class="mc-sec-head">
+                    <div class="mc-sec-title">设置与检验单 <span class="mc-sec-count" id="settingCount">0</span></div>
+                    <span class="mc-sec-hint">点击查看表格或 JSON</span>
+                </div>
+                <div class="tile-grid settings-grid" id="settingCards"></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div class="modal-title-wrap">
+                        <h5 class="modal-title" id="detailModalTitle">详情</h5>
+                        <div class="modal-sub" id="detailModalSub"></div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="detailCopyBtn">复制 JSON</button>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                    </div>
+                </div>
+                <div class="modal-body" id="detailModalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function () { initDebugNavbar('debugmachine'); });</script>
+    <script>
+        (function () {
+            const API_URL = '/api/v0/machine/info';
+            const STATE_TEXT = { stop: '停止', running: '运行', suspend: '暂停' };
+            const SETTING_LABELS = {
+                systemSetting: '系统设置',
+                defectsetting: '疵点设置',
+                sheet: '检验单'
+            };
+            const DEFECT_COLS = [
+                { i: 0, label: '疵点名称' },
+                { i: 1, label: '检测', flag: true },
+                { i: 2, label: '精度' },
+                { i: 3, label: 'X最小尺寸' },
+                { i: 4, label: 'X最大尺寸' },
+                { i: 5, label: 'Y最小尺寸' },
+                { i: 6, label: 'Y最大尺寸' },
+                { i: 7, label: '自动打票', flag: true }
+            ];
+
+            let refreshTimer = null;
+            let lastPayload = null;
+            let section = 'all';
+            let activeDetail = null;
+            let activeModalJson = '';
+            let modalMode = 'table';
+            let modalFilterText = '';
+
+            const filterInput = document.getElementById('filterKeyword');
+            const issueOnlyCheck = document.getElementById('filterIssueOnly');
+            const intervalSelect = document.getElementById('refreshInterval');
+            const lastUpdateEl = document.getElementById('lastUpdate');
+            const loadErrorEl = document.getElementById('loadError');
+            const detailModalEl = document.getElementById('detailModal');
+            const detailModalTitle = document.getElementById('detailModalTitle');
+            const detailModalSub = document.getElementById('detailModalSub');
+            const detailModalBody = document.getElementById('detailModalBody');
+            const detailCopyBtn = document.getElementById('detailCopyBtn');
+            const detailModal = new bootstrap.Modal(detailModalEl);
+
+            function esc(s) {
+                const t = document.createElement('div');
+                t.textContent = s == null ? '' : String(s);
+                return t.innerHTML;
+            }
+
+            function formatTime() {
+                return new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            }
+
+            function pill(text, kind) {
+                return '<span class="pill ' + (kind || '') + '">' + esc(text) + '</span>';
+            }
+
+            function boolPill(label, val) {
+                return pill(label + ' ' + (val ? '是' : '否'), val ? 'ok' : 'bad');
+            }
+
+            function hasText(v) {
+                return v != null && String(v).trim().length > 0;
+            }
+
+            function matches(obj) {
+                const kw = (filterInput.value || '').trim().toLowerCase();
+                if (!kw) return true;
+                return JSON.stringify(obj).toLowerCase().indexOf(kw) !== -1;
+            }
+
+            function kvItem(label, value) {
+                if (!hasText(value) && value !== 0) return '';
+                return '<div><dt>' + esc(label) + '</dt><dd>' + esc(value) + '</dd></div>';
+            }
+
+            function jsonTextOf(obj) {
+                if (obj && typeof obj.json === 'string' && obj.json.length) return obj.json;
+                const copy = Object.assign({}, obj || {});
+                delete copy.json;
+                return JSON.stringify(copy, null, 2);
+            }
+
+            function tileClass(kind, obj) {
+                if (hasText(obj.error)) return 'mc-tile bad';
+                if (kind === 'device') {
+                    if (obj.enabled === false) return 'mc-tile off';
+                    return obj.connected ? 'mc-tile ok' : 'mc-tile warn';
+                }
+                if (kind === 'task') return obj.running ? 'mc-tile ok' : 'mc-tile';
+                return 'mc-tile';
+            }
+
+            function renderEntityTile(kind, obj, dupNames) {
+                const rawTitle = obj.name || obj.key || '';
+                const isDup = dupNames && obj.name && dupNames[obj.name] > 1 && obj.key && obj.key !== obj.name;
+                const title = isDup ? (obj.name + ' (' + obj.key + ')') : rawTitle;
+                const badges = [];
+                if (hasText(obj.error)) {
+                    badges.push(pill('异常', 'bad'));
+                } else if (kind === 'device') {
+                    if (obj.enabled === false) badges.push(pill('未启用'));
+                    else if (obj.connected) badges.push(pill('已初始化', 'ok'));
+                    else badges.push(pill('未初始化', 'warn'));
+                } else {
+                    badges.push(obj.running ? pill('运行', 'ok') : pill('空闲'));
+                    if (obj.debug) badges.push(pill('调试', 'warn'));
+                }
+
+                const subHtml = hasText(obj.error)
+                    ? '<div class="mc-tile-err" title="' + esc(obj.error) + '">' + esc(obj.error) + '</div>'
+                    : '<div class="mc-tile-sub">' + esc(obj.key || '') + (obj.type ? ' · ' + esc(obj.type) : '') + '</div>';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = tileClass(kind, obj);
+                btn.innerHTML =
+                    '<div class="mc-tile-top">' +
+                    '  <span class="mc-tile-name" title="' + esc(title) + '">' + esc(title) + '</span>' +
+                    '  <span class="mc-tile-badges">' + badges.join('') + '</span>' +
+                    '</div>' + subHtml;
+                btn.addEventListener('click', function () {
+                    openDetailModal(kind, obj.key);
+                });
+                return btn;
+            }
+
+            function renderSettingTile(key, value) {
+                const label = SETTING_LABELS[key] || key;
+                const count = value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).length : 0;
+                const unit = key === 'defectsetting' ? '项疵点' : '个字段';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'mc-tile';
+                btn.innerHTML =
+                    '<div class="mc-tile-top">' +
+                    '  <span class="mc-tile-name">' + esc(label) + '</span>' +
+                    '  <span class="mc-tile-badges">' + pill(count + ' ' + unit) + '</span>' +
+                    '</div>' +
+                    '<div class="mc-tile-sub">' + esc(key) + ' · 点击查看详情</div>';
+                btn.addEventListener('click', function () {
+                    modalMode = 'table';
+                    modalFilterText = '';
+                    openDetailModal('setting', key);
+                });
+                return btn;
+            }
+
+            function defectCell(raw, flag) {
+                const text = raw == null ? '' : String(raw);
+                if (!flag) return esc(text);
+                if (text === '1') return pill('是', 'ok');
+                if (text === '0') return pill('否', 'bad');
+                return esc(text);
+            }
+
+            function renderDetailContent() {
+                if (!activeDetail || !lastPayload) return;
+                const kind = activeDetail.kind;
+                const key = activeDetail.key;
+
+                if (kind === 'device' || kind === 'task') {
+                    const map = kind === 'device' ? lastPayload.devices : lastPayload.tasks;
+                    const raw = map && map[key];
+                    if (!raw) {
+                        detailModalBody.innerHTML = '<div class="empty-hint">该项已不存在</div>';
+                        return;
+                    }
+                    const obj = Object.assign({ key: key }, raw);
+                    const title = obj.name || obj.key || '';
+                    detailModalTitle.textContent = title;
+                    detailModalSub.textContent = (kind === 'device' ? '设备' : '任务') + ' · ' + (obj.key || '') + (obj.type ? ' · ' + obj.type : '');
+
+                    const badges = [];
+                    if (kind === 'device') {
+                        badges.push(boolPill('启用', !!obj.enabled));
+                        badges.push(boolPill('初始化', !!obj.connected));
+                    } else {
+                        badges.push(boolPill('初始化', !!obj.init));
+                        badges.push(boolPill('运行', !!obj.running));
+                        badges.push(boolPill('调试', !!obj.debug));
+                    }
+                    if (hasText(obj.error)) badges.push(pill('异常', 'bad'));
+
+                    const fields = kind === 'device'
+                        ? kvItem('ID', obj.id) + kvItem('gindex', obj.gindex) + kvItem('类型', obj.type) +
+                          kvItem('厂商', obj.manufacture) + kvItem('版本', obj.version) + kvItem('配置文件', obj.configFile)
+                        : kvItem('ID', obj.id) + kvItem('类型', obj.type) + kvItem('键', obj.key);
+
+                    activeModalJson = jsonTextOf(obj);
+                    detailModalBody.innerHTML =
+                        '<div class="detail-badges">' + badges.join('') + '</div>' +
+                        (hasText(obj.error) ? '<div class="detail-err-box"><strong>错误信息：</strong>' + esc(obj.error) + '</div>' : '') +
+                        (hasText(obj.description) ? '<p class="detail-desc">' + esc(obj.description) + '</p>' : '') +
+                        (fields ? '<dl class="kv">' + fields + '</dl>' : '') +
+                        '<div class="detail-tools"><div class="detail-tools-left"><span>JSON 详情</span></div></div>' +
+                        '<pre class="json-box"></pre>';
+                    detailModalBody.querySelector('.json-box').textContent = activeModalJson;
+                    return;
+                }
+
+                if (kind === 'setting') {
+                    const value = lastPayload[key];
+                    const label = SETTING_LABELS[key] || key;
+                    detailModalTitle.textContent = label;
+                    detailModalSub.textContent = key;
+                    activeModalJson = JSON.stringify(value == null ? {} : value, null, 2);
+
+                    const toolbarHtml =
+                        '<div class="detail-tools">' +
+                        '  <div class="detail-tools-left">' +
+                        '    <input type="text" class="form-control form-control-sm" id="modalFilterInput" placeholder="在当前配置中筛选..." style="width:220px;">' +
+                        '    <span id="modalMatchCount"></span>' +
+                        '  </div>' +
+                        '  <div class="d-flex gap-1">' +
+                        '    <button type="button" class="chip-btn ' + (modalMode === 'table' ? 'active' : '') + '" data-mode="table">表格</button>' +
+                        '    <button type="button" class="chip-btn ' + (modalMode === 'json' ? 'active' : '') + '" data-mode="json">原始 JSON</button>' +
+                        '  </div>' +
+                        '</div>' +
+                        '<div id="modalSettingView"></div>';
+                    detailModalBody.innerHTML = toolbarHtml;
+
+                    const filterEl = document.getElementById('modalFilterInput');
+                    filterEl.value = modalFilterText;
+                    const viewEl = document.getElementById('modalSettingView');
+                    const countEl = document.getElementById('modalMatchCount');
+
+                    function renderSettingView() {
+                        const kw = (modalFilterText || '').trim().toLowerCase();
+                        if (modalMode === 'json') {
+                            countEl.textContent = '';
+                            viewEl.innerHTML = '<pre class="json-box"></pre>';
+                            viewEl.querySelector('.json-box').textContent = activeModalJson;
+                            return;
+                        }
+                        if (key === 'defectsetting' && value && typeof value === 'object' && !Array.isArray(value)) {
+                            const rows = Object.keys(value).map(function (id) {
+                                return { id: id, arr: Array.isArray(value[id]) ? value[id] : [] };
+                            });
+                            const visible = rows.filter(function (row) {
+                                return !kw || (row.id + ' ' + row.arr.join(' ')).toLowerCase().indexOf(kw) !== -1;
+                            });
+                            const maxLen = rows.reduce(function (n, row) { return Math.max(n, row.arr.length); }, 0);
+                            const cols = DEFECT_COLS.slice();
+                            for (let i = DEFECT_COLS.length; i < maxLen; i++) cols.push({ i: i, label: '字段' + i });
+                            countEl.textContent = '显示 ' + visible.length + ' / ' + rows.length + ' 项';
+
+                            const head = '<th>疵点ID</th>' + cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('');
+                            const body = visible.map(function (row) {
+                                const cells = cols.map(function (c) { return '<td>' + defectCell(row.arr[c.i], c.flag) + '</td>'; }).join('');
+                                return '<tr><td class="mono">' + esc(row.id) + '</td>' + cells + '</tr>';
+                            }).join('');
+                            const emptyRow = visible.length ? '' : '<tr><td colspan="' + (cols.length + 1) + '" class="text-center text-muted py-3">没有匹配的疵点</td></tr>';
+                            viewEl.innerHTML = '<div class="detail-table-wrap"><table class="detail-table"><thead><tr>' + head + '</tr></thead><tbody>' + body + emptyRow + '</tbody></table></div>';
+                            return;
+                        }
+
+                        const entries = value && typeof value === 'object' && !Array.isArray(value) ? Object.entries(value) : [];
+                        const visible = entries.filter(function (pair) {
+                            if (!kw) return true;
+                            const valStr = typeof pair[1] === 'object' ? JSON.stringify(pair[1]) : String(pair[1] == null ? '' : pair[1]);
+                            return (pair[0] + ' ' + valStr).toLowerCase().indexOf(kw) !== -1;
+                        });
+                        countEl.textContent = '显示 ' + visible.length + ' / ' + entries.length + ' 项';
+                        const body = visible.map(function (pair) {
+                            const valStr = Array.isArray(pair[1]) ? pair[1].join(', ') : (pair[1] && typeof pair[1] === 'object' ? JSON.stringify(pair[1]) : String(pair[1] == null ? '' : pair[1]));
+                            return '<tr><td class="mono" style="width:36%;">' + esc(pair[0]) + '</td><td class="mono">' + esc(valStr) + '</td></tr>';
+                        }).join('');
+                        const emptyRow = visible.length ? '' : '<tr><td colspan="2" class="text-center text-muted py-3">没有匹配的字段</td></tr>';
+                        viewEl.innerHTML = '<div class="detail-table-wrap"><table class="detail-table"><thead><tr><th>字段</th><th>值</th></tr></thead><tbody>' + body + emptyRow + '</tbody></table></div>';
+                    }
+
+                    filterEl.addEventListener('input', function () {
+                        modalFilterText = filterEl.value;
+                        renderSettingView();
+                    });
+                    detailModalBody.querySelectorAll('[data-mode]').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            modalMode = btn.getAttribute('data-mode');
+                            detailModalBody.querySelectorAll('[data-mode]').forEach(function (b) {
+                                b.classList.toggle('active', b === btn);
+                            });
+                            renderSettingView();
+                        });
+                    });
+                    renderSettingView();
+                }
+            }
+
+            function openDetailModal(kind, key) {
+                activeDetail = { kind: kind, key: key };
+                renderDetailContent();
+                detailModal.show();
+            }
+
+            detailModalEl.addEventListener('hidden.bs.modal', function () {
+                activeDetail = null;
+            });
+
+            detailCopyBtn.addEventListener('click', function () {
+                if (!activeModalJson) return;
+                const done = function () {
+                    detailCopyBtn.textContent = '已复制';
+                    setTimeout(function () { detailCopyBtn.textContent = '复制 JSON'; }, 1200);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(activeModalJson).then(done).catch(done);
+                }
+            });
+
+            function fillGrid(el, nodes, emptyText) {
+                el.innerHTML = '';
+                if (!nodes.length) {
+                    const div = document.createElement('div');
+                    div.className = 'empty-hint';
+                    div.style.gridColumn = '1 / -1';
+                    div.textContent = emptyText;
+                    el.appendChild(div);
+                    return;
+                }
+                nodes.forEach(function (node) { el.appendChild(node); });
+            }
+
+            function showSection(id, visible) {
+                document.getElementById(id).classList.toggle('d-none', !visible);
+            }
+
+            function render() {
+                const data = lastPayload || {};
+                const machine = data.machine || {};
+                const devices = data.devices && typeof data.devices === 'object' ? data.devices : {};
+                const tasks = data.tasks && typeof data.tasks === 'object' ? data.tasks : {};
+
+                const issueOnly = issueOnlyCheck && issueOnlyCheck.checked;
+                const deviceList = Object.keys(devices).map(function (k) {
+                    return Object.assign({ key: k }, devices[k]);
+                }).filter(function (d) {
+                    if (issueOnly && !hasText(d.error) && !(d.enabled !== false && !d.connected)) return false;
+                    return matches(d);
+                });
+                const taskList = Object.keys(tasks).map(function (k) {
+                    return Object.assign({ key: k }, tasks[k]);
+                }).filter(function (t) {
+                    if (issueOnly && !hasText(t.error)) return false;
+                    return matches(t);
+                });
+
+                const allDevices = Object.keys(devices).map(function (k) { return devices[k]; });
+                const allTasks = Object.keys(tasks).map(function (k) { return tasks[k]; });
+                const connected = allDevices.filter(function (d) { return d && d.connected; }).length;
+                const enabled = allDevices.filter(function (d) { return d && d.enabled; }).length;
+                const running = allTasks.filter(function (t) { return t && t.running; }).length;
+                const debugN = allTasks.filter(function (t) { return t && t.debug; }).length;
+                const errors = allDevices.concat(allTasks).filter(function (x) { return x && hasText(x.error); }).length;
+
+                document.getElementById('statName').textContent = machine.name || '--';
+                document.getElementById('statState').textContent =
+                    (STATE_TEXT[machine.stateName] || machine.stateName || '--') +
+                    (machine.state != null ? ' · ' + machine.state : '');
+                const kpiMachine = document.getElementById('kpiMachine');
+                kpiMachine.className = 'mc-kpi' + (machine.stateName === 'running' ? ' ok' : machine.stateName === 'suspend' ? ' warn' : '');
+
+                document.getElementById('statDevices').textContent = String(machine.deviceCount != null ? machine.deviceCount : allDevices.length);
+                document.getElementById('statDevicesSub').textContent = '初始化 ' + connected + ' / 启用 ' + enabled;
+                document.getElementById('statTasks').textContent = String(machine.taskCount != null ? machine.taskCount : allTasks.length);
+                document.getElementById('statTasksSub').textContent = '运行 ' + running + ' / 调试 ' + debugN;
+                document.getElementById('statErrors').textContent = String(errors);
+                document.getElementById('kpiErrors').className = 'mc-kpi' + (errors > 0 ? ' bad' : ' ok');
+
+                const showDevices = section === 'all' || section === 'devices';
+                const showTasks = section === 'all' || section === 'tasks';
+                const showSettings = section === 'all' || section === 'settings';
+                showSection('secDevices', showDevices);
+                showSection('secTasks', showTasks);
+                showSection('secSettings', showSettings);
+
+                const devNameCounts = Object.create(null);
+                Object.keys(devices).forEach(function (k) {
+                    const nm = devices[k] && devices[k].name;
+                    if (nm) devNameCounts[nm] = (devNameCounts[nm] || 0) + 1;
+                });
+                const taskNameCounts = Object.create(null);
+                Object.keys(tasks).forEach(function (k) {
+                    const nm = tasks[k] && tasks[k].name;
+                    if (nm) taskNameCounts[nm] = (taskNameCounts[nm] || 0) + 1;
+                });
+
+                if (showDevices) {
+                    document.getElementById('deviceCount').textContent = String(deviceList.length);
+                    fillGrid(
+                        document.getElementById('deviceCards'),
+                        deviceList.map(function (d) { return renderEntityTile('device', d, devNameCounts); }),
+                        (filterInput.value || '').trim() ? '没有匹配的设备' : '没有设备'
+                    );
+                }
+                if (showTasks) {
+                    document.getElementById('taskCount').textContent = String(taskList.length);
+                    fillGrid(
+                        document.getElementById('taskCards'),
+                        taskList.map(function (t) { return renderEntityTile('task', t, taskNameCounts); }),
+                        (filterInput.value || '').trim() ? '没有匹配的任务' : '没有任务'
+                    );
+                }
+                if (showSettings) {
+                    const settingNodes = ['systemSetting', 'defectsetting', 'sheet']
+                        .filter(function (k) { return Object.prototype.hasOwnProperty.call(data, k); })
+                        .filter(function (k) { return matches({ key: k, label: SETTING_LABELS[k], value: data[k] }); })
+                        .map(function (k) { return renderSettingTile(k, data[k]); });
+                    document.getElementById('settingCount').textContent = String(settingNodes.length);
+                    fillGrid(document.getElementById('settingCards'), settingNodes, '没有设置数据');
+                }
+
+                // 若弹窗当前打开的是设备/任务，实时刷新内容；设置弹窗保持用户当前筛选/滚动位置
+                if (activeDetail && (activeDetail.kind === 'device' || activeDetail.kind === 'task')) {
+                    renderDetailContent();
+                }
+            }
+
+            function showError(msg) {
+                loadErrorEl.textContent = msg;
+                loadErrorEl.classList.remove('d-none');
+            }
+
+            function withJson(obj) {
+                if (obj && typeof obj.json === 'string' && obj.json.length) return obj;
+                const copy = Object.assign({}, obj || {});
+                delete copy.json;
+                copy.json = JSON.stringify(copy, null, 2);
+                return copy;
+            }
+
+            function normalizePayload(data) {
+                if (data && data.devices && data.tasks && data.machine) return data;
+                const devices = {};
+                const tasks = {};
+                const next = { machine: { name: '', stateName: '', deviceCount: 0, taskCount: 0 } };
+                Object.keys(data || {}).forEach(function (k) {
+                    const v = data[k];
+                    const isObj = v && typeof v === 'object' && !Array.isArray(v);
+                    if (isObj && Object.prototype.hasOwnProperty.call(v, 'connected') &&
+                        Object.prototype.hasOwnProperty.call(v, 'enabled')) {
+                        devices[k] = withJson(Object.assign({ key: k }, v));
+                    } else if (isObj && Object.prototype.hasOwnProperty.call(v, 'debug') &&
+                        !Object.prototype.hasOwnProperty.call(v, 'connected')) {
+                        tasks[k] = withJson(Object.assign({ key: k }, v));
+                    } else if (k === 'systemSetting' || k === 'defectsetting' || k === 'sheet') {
+                        next[k] = v;
+                    }
+                });
+                next.devices = devices;
+                next.tasks = tasks;
+                next.machine.deviceCount = Object.keys(devices).length;
+                next.machine.taskCount = Object.keys(tasks).length;
+                return next;
+            }
+
+            function fetchAndRender() {
+                fetch(API_URL)
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
+                        lastUpdateEl.textContent = formatTime();
+                        if (!data || data.success === false) {
+                            lastPayload = null;
+                            showError(data && (data.error || data.message) ? (data.error || data.message) : '机器未初始化');
+                            document.getElementById('deviceCards').innerHTML = '';
+                            document.getElementById('taskCards').innerHTML = '';
+                            document.getElementById('settingCards').innerHTML = '';
+                            return;
+                        }
+                        loadErrorEl.classList.add('d-none');
+                        lastPayload = normalizePayload(data);
+                        render();
+                    })
+                    .catch(function (err) {
+                        showError('请求失败: ' + (err && err.message ? err.message : err));
+                    });
+            }
+
+            function startInterval() {
+                if (refreshTimer) {
+                    clearInterval(refreshTimer);
+                    refreshTimer = null;
+                }
+                const ms = parseInt(intervalSelect.value, 10);
+                if (ms > 0) refreshTimer = setInterval(fetchAndRender, ms);
+            }
+
+            document.getElementById('sectionChips').addEventListener('click', function (ev) {
+                const btn = ev.target.closest('[data-section]');
+                if (!btn) return;
+                section = btn.getAttribute('data-section');
+                document.querySelectorAll('#sectionChips .chip-btn').forEach(function (el) {
+                    el.classList.toggle('active', el === btn);
+                });
+                if (lastPayload) render();
+            });
+            filterInput.addEventListener('input', function () { if (lastPayload) render(); });
+            issueOnlyCheck.addEventListener('change', function () { if (lastPayload) render(); });
+            intervalSelect.addEventListener('change', startInterval);
+            document.getElementById('btnRefresh').addEventListener('click', fetchAndRender);
+
+            fetchAndRender();
+            startInterval();
+        })();
+    </script>
+</body>
+</html>

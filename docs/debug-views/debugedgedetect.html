@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>调试面板 - 布边检测</title>
+  <link href="../css/bootstrap.min.css" rel="stylesheet" />
+  <link href="../css/scada-gray.css" rel="stylesheet" />
+  <link href="../css/debug-navbar.css" rel="stylesheet" />
+  <link href="../css/debug-shell.css" rel="stylesheet" />
+  <style>
+    .ed-raw {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 36vh;
+      overflow: auto;
+      margin: 10px 0 0;
+      padding: 10px 12px;
+      background: var(--dbg-panel, #0d1016);
+      border: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.08));
+      border-radius: 6px;
+      color: var(--dbg-text, #c9d0dc);
+    }
+    .ed-banner {
+      font-size: 12px;
+      color: var(--dbg-warn, #e0b84a);
+      background: var(--dbg-warn-bg, rgba(224, 184, 74, 0.11));
+      border: 1px solid var(--dbg-warn-border, rgba(224, 184, 74, 0.38));
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-bottom: 12px;
+    }
+    .ed-banner[hidden] { display: none !important; }
+    .ds-badge.warn {
+      border-color: var(--dbg-warn-border, #e6cf9e);
+      background: var(--dbg-warn-bg, #fcf6e8);
+      color: var(--dbg-warn, #9a6700);
+    }
+    .ds-badge.muted {
+      border-color: var(--dbg-border, #c5cad0);
+      background: var(--dbg-panel-alt, #eef0f2);
+      color: var(--dbg-subtle, #5c6570);
+    }
+  </style>
+</head>
+<body class="ds-body">
+  <div id="debug-navbar" data-debug-active-page="debugedgedetect"></div>
+  <div id="dsApp">
+    <div class="ds-shell">
+      <aside class="ds-col">
+        <section class="ds-conn">
+          <div class="ds-conn-h">
+            <span class="ds-dot" id="dsConnDot"></span>
+            <h1 class="ds-title">布边检测调试</h1>
+            <span class="ds-conn-state" id="dsConnState">加载中</span>
+          </div>
+          <div class="ds-dev-item">
+            <span class="ds-dev-name ds-mono" id="stName">edgedetect</span>
+            <span class="ds-dev-sub" id="stEdgeLive">左 — · 右 —</span>
+          </div>
+          <div class="ds-actions">
+            <button type="button" class="ds-btn ok compact" data-act="refreshStatus">刷新状态</button>
+            <button type="button" class="ds-btn compact" data-act="reloadParams">重载参数</button>
+          </div>
+          <div class="ds-conn-summary" id="dsConnSummary">machine/status + globalVars</div>
+        </section>
+
+        <section class="ds-props">
+          <div class="ds-props-h">
+            <span>参数设置</span>
+            <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+          </div>
+          <div class="ds-props-body">
+            <nav class="ds-groups">
+              <button type="button" class="on" data-ds-group="enable">启用</button>
+              <button type="button" data-ds-group="mode">模式</button>
+              <button type="button" data-ds-group="margin">边距</button>
+              <button type="button" data-ds-group="perf">性能</button>
+            </nav>
+            <div class="ds-kv">
+              <table class="ds-kvtable">
+                <tbody>
+                  <tr data-ds-kv="enable" data-dbkey="IsEnabledShowEdge" data-desc="0 时直接按固定整幅边缘处理；1 时依次尝试传感器、针孔与 DetectEdgeMode。修改后建议重启。">
+                    <td class="k">布边检测</td>
+                    <td><input type="checkbox" id="devEnable" /></td>
+                  </tr>
+                  <tr data-ds-kv="enable" data-dbkey="IsEnabledPinhole" data-desc="双针孔布边检测开关（次优先，仅幅宽传感器未命中时尝试）。">
+                    <td class="k">双针孔</td>
+                    <td><input type="checkbox" id="IsEnabledPinhole" /></td>
+                  </tr>
+                  <tr data-ds-kv="enable" data-dbkey="IsEnableWidthDetectorEdge" data-desc="1：用左右幅宽传感器读数换算图像布边，成功不再估边。">
+                    <td class="k">传感器跟边</td>
+                    <td><input type="checkbox" id="IsEnableWidthDetectorEdge" /></td>
+                  </tr>
+
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgeMode" data-desc="视觉边缘检测模式：0 整幅(fixed)，1 Canny，2 KMeans，3 边缘卷积(conv)，4 灰度 BLOB，5 自适应掩膜(fabric_mask)。" hidden>
+                    <td class="k">布边模式</td>
+                    <td>
+                      <select id="DetectEdgeMode">
+                        <option value="0">0 — 整幅 (fixed)</option>
+                        <option value="1">1 — Canny</option>
+                        <option value="2">2 — KMeans</option>
+                        <option value="3">3 — 边缘卷积 (conv)</option>
+                        <option value="4">4 — 灰度 BLOB</option>
+                        <option value="5">5 — 自适应掩膜 (fabric_mask)</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgeROIHeight" data-desc="布边检测区域 ROI 高度（px，默认 100）。" hidden>
+                    <td class="k">ROI 高 px</td>
+                    <td><input type="number" id="DetectEdgeROIHeight" min="1" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgeThreshold" data-desc="检测边距阈值（默认 10）。" hidden>
+                    <td class="k">边缘阈值</td>
+                    <td><input type="number" id="DetectEdgeThreshold" min="0" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgePixelFilter" data-desc="边距像素过滤（px，默认 500）。" hidden>
+                    <td class="k">像素过滤 px</td>
+                    <td><input type="number" id="DetectEdgePixelFilter" min="0" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgeCannyLow" data-desc="模式 1 Canny 低阈值（默认 10）。" hidden>
+                    <td class="k">Canny 低</td>
+                    <td><input type="number" id="DetectEdgeCannyLow" min="0" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="mode" data-dbkey="DetectEdgeCannyHigh" data-desc="模式 1 Canny 高阈值（默认 150）。" hidden>
+                    <td class="k">Canny 高</td>
+                    <td><input type="number" id="DetectEdgeCannyHigh" min="0" step="1" /></td>
+                  </tr>
+
+                  <tr data-ds-kv="margin" data-dbkey="DistanceToLeftEdge" data-desc="左边距裁切（mm，0～450）。" hidden>
+                    <td class="k">左边距 mm</td>
+                    <td><input type="number" id="DistanceToLeftEdge" min="0" max="450" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="margin" data-dbkey="DistanceToRightEdge" data-desc="右边距裁切（mm，0～450）。" hidden>
+                    <td class="k">右边距 mm</td>
+                    <td><input type="number" id="DistanceToRightEdge" min="0" max="450" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="margin" data-dbkey="DetectEdgeGap" data-desc="视觉检测间隔（mm，默认 500）。" hidden>
+                    <td class="k">检测间隔 mm</td>
+                    <td><input type="number" id="DetectEdgeGap" min="0" max="1000" step="1" /></td>
+                  </tr>
+
+                  <tr data-ds-kv="perf" data-dbkey="Common.EdgeDetectTimeoutMs" data-desc="布边检测超时时间（ms），超时改用缓存布边，运行中会重读。" hidden>
+                    <td class="k">超时 ms</td>
+                    <td><input type="number" id="EdgeTimeout" min="0" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="perf" data-dbkey="Common.EdgeDetectBacklogLimit" data-desc="积压上限，超过后改用缓存布边，运行中会重读。" hidden>
+                    <td class="k">积压上限</td>
+                    <td><input type="number" id="EdgeBacklog" min="0" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="perf" data-dbkey="Common.EdgeDetectWorkerCount" data-desc="布边检测线程数（1～4），初始化时生效，改完需重启。" hidden>
+                    <td class="k">线程数</td>
+                    <td><input type="number" id="EdgeWorkers" min="1" max="4" step="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="perf" data-dbkey="Common.EdgeDetectMaxInFlight" data-desc="最大在途帧数（1～8），初始化时生效，改完需重启。" hidden>
+                    <td class="k">最大在途</td>
+                    <td><input type="number" id="EdgeInFlight" min="1" max="8" step="1" /></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+        </section>
+      </aside>
+
+      <section class="ds-main">
+        <div class="ds-tests">
+          <button type="button" class="ds-btn ok compact" data-act="refreshStatus">刷新实时边</button>
+          <label class="ds-field" style="flex:1;min-width:180px;max-width:360px">
+            <span style="white-space:nowrap">测试图路径</span>
+            <input type="text" id="testImagePath" placeholder="D:/path/to/image.png" style="width:100%;min-width:0" />
+          </label>
+          <button type="button" class="ds-btn primary compact" data-act="testEdge">离线测边</button>
+          <a class="ds-btn compact" href="/views/debugwidthsensor">幅宽传感器</a>
+          <a class="ds-btn compact" href="/views/debugdetector">检测设置</a>
+        </div>
+
+        <section class="ds-detail">
+          <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="live">实时读数</button>
+                        <button type="button" data-ds-tab="offline">离线测试</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+          <div class="ds-panel" data-ds-panel="notes" hidden>
+            <div class="ds-notes">
+              <div class="ds-notes-sec">
+                <h3>怎么测</h3>
+                <ul>
+                  <li>左侧「启用 / 模式 / 边距 / 性能」改完后点「保存参数」；保存后会触发系统参数重载。</li>
+                  <li>右上「刷新实时边」查看运行中左右像素边；填写本机可读图像路径后点「离线测边」（须停机）。</li>
+                  <li>「实时读数」Tab 对照 <code>DetectEdgeLeft</code> / <code>DetectEdgeRight</code> 与设备状态；「离线测试」Tab 查看算法 JSON 输出。</li>
+                </ul>
+              </div>
+              <div class="ds-notes-sec">
+                <h3>运行链路与优先级</h3>
+                <ul>
+                  <li><code>IsEnabledShowEdge</code> 关闭时直接按固定整幅边缘处理；开启后依次尝试：幅宽传感器跟边 → 双针孔 → <code>DetectEdgeMode</code> 视觉算法。</li>
+                  <li>实时左右像素来自 <code>/api/v0/realtime/globalvars</code>，设备状态来自 <code>/api/v0/machine/status</code>。</li>
+                  <li>幅宽传感器 PLC 读数、偏移标定与采样停机已独立保留在「幅宽传感器」页面。</li>
+                </ul>
+              </div>
+              <div class="ds-notes-sec">
+                <h3>离线测试与重启提示</h3>
+                <ul>
+                  <li>离线测试接口 <code>/api/v0/edge/testdetect*</code> 须<strong>停机</strong>且路径本机可读；mode=0 (fixed) 时默认按 Canny 对比测试。</li>
+                  <li><code>Common.EdgeDetectWorkerCount</code>（1～4）和 <code>Common.EdgeDetectMaxInFlight</code>（1～8）仅在初始化时生效，修改后需<strong>重启主程序</strong>。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="live">
+            <div class="ds-grid">
+              <div class="ds-card"><div class="k">启用</div><div class="v" id="stEnabled">—</div></div>
+              <div class="ds-card"><div class="k">连接</div><div class="v" id="stConnected">—</div></div>
+              <div class="ds-card"><div class="k">DetectEdgeLeft</div><div class="v ds-mono" id="stLeft">—</div></div>
+              <div class="ds-card"><div class="k">DetectEdgeRight</div><div class="v ds-mono" id="stRight">—</div></div>
+              <div class="ds-card" id="cardEdgeErr" style="grid-column:1/-1"><div class="k">错误</div><div class="v" id="stErr" style="font-size:12px">—</div></div>
+            </div>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="offline" hidden>
+            <p class="ed-banner" id="fixedModeWarn">当前 DetectEdgeMode = 0 (fixed)，离线测试将默认以 Canny 模式运行对比。</p>
+            <div class="ds-grid">
+              <div class="ds-card"><div class="k">Left</div><div class="v ds-mono" id="resLeft">—</div></div>
+              <div class="ds-card"><div class="k">Right</div><div class="v ds-mono" id="resRight">—</div></div>
+              <div class="ds-card"><div class="k">宽度 / 状态</div><div class="v" id="resWidth">—</div></div>
+            </div>
+            <pre class="ed-raw" id="testResult">{}</pre>
+          </div>
+        </section>
+
+        <footer class="ds-logbar">
+          <div class="ds-loghead">
+            <span>调试日志</span>
+            <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+            <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+            <span class="ds-logmeta">
+              <select id="dsPoll" aria-label="轮询">
+                <option value="0">暂停</option>
+                <option value="2000" selected>2s</option>
+                <option value="5000">5s</option>
+              </select>
+              <button type="button" class="ds-btn compact" data-act="refreshStatus">刷新</button>
+              <span id="dsLastUpdate">—</span>
+            </span>
+          </div>
+          <div class="ds-log-box">
+            <table class="ds-log-table">
+              <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+              <tbody id="dsLog"></tbody>
+            </table>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/debug-navbar.js"></script>
+  <script src="../js/debug-shell.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(s) {
+        return DebugShell.esc(s);
+      }
+
+      function advVal(data) {
+        return data && data.KeyValue != null ? String(data.KeyValue).trim() : "";
+      }
+
+      function boolOn(v) {
+        return v === true || v === 1 || v === "1" || String(v).toLowerCase() === "true";
+      }
+
+      function errMsg(e) {
+        return e && e.message ? e.message : String(e);
+      }
+
+      function boolBadge(val) {
+        if (val === true) return '<span class="ds-badge ok">true</span>';
+        if (val === false) return '<span class="ds-badge bad">false</span>';
+        return '<span class="ds-badge muted">—</span>';
+      }
+
+      async function apiGetJson(url) {
+        const res = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (_) {
+          data = { raw: text };
+        }
+        if (!res.ok) {
+          throw new Error((data && (data.error || data.message || data.raw)) || ("HTTP " + res.status));
+        }
+        return data || {};
+      }
+
+      async function apiSaveKey(key, val, remark) {
+        const q = new URLSearchParams({
+          key: key,
+          val: String(val),
+          remark: remark || key,
+          source: "debug-edgedetect",
+        });
+        try {
+          const res = await fetch("/api/v0/settings/syssetvalue/set?" + q.toString(), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
+          });
+          if (res.ok) {
+            const text = await res.text();
+            try {
+              const json = text ? JSON.parse(text) : null;
+              if (json && json.success === false) {
+                throw new Error(json.error || json.message || "save failed");
+              }
+              return json || { success: true };
+            } catch (parseErr) {
+              if (parseErr && parseErr.message && parseErr.message !== "save failed") {
+                return { success: true };
+              }
+              throw parseErr;
+            }
+          }
+        } catch (_) {
+          /* fallback to advanced/set */
+        }
+        return DebugShell.setAdv(key, val, remark || key);
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        if (typeof initDebugNavbar === "function") initDebugNavbar("debugedgedetect");
+
+        const app = document.getElementById("dsApp");
+        const $ = function (id) { return document.getElementById(id); };
+
+        const PARAM_KEYS = [
+          ["DetectEdgeMode", "DetectEdgeMode", "0", "视觉边缘检测模式"],
+          ["DistanceToLeftEdge", "DistanceToLeftEdge", "0", "左边距(mm)"],
+          ["DistanceToRightEdge", "DistanceToRightEdge", "0", "右边距(mm)"],
+          ["DetectEdgeGap", "DetectEdgeGap", "500", "检测间隔(mm)"],
+          ["DetectEdgeROIHeight", "DetectEdgeROIHeight", "100", "检测区域高度(px)"],
+          ["DetectEdgeThreshold", "DetectEdgeThreshold", "10", "检测边距阈值"],
+          ["DetectEdgePixelFilter", "DetectEdgePixelFilter", "500", "边距像素过滤(px)"],
+          ["DetectEdgeCannyLow", "DetectEdgeCannyLow", "10", "Canny低阈值"],
+          ["DetectEdgeCannyHigh", "DetectEdgeCannyHigh", "150", "Canny高阈值"],
+          ["EdgeTimeout", "Common.EdgeDetectTimeoutMs", "500", "通用布边检测超时时间(ms)"],
+          ["EdgeBacklog", "Common.EdgeDetectBacklogLimit", "10", "通用布边检测积压上限"],
+          ["EdgeWorkers", "Common.EdgeDetectWorkerCount", "2", "通用布边检测线程数(1~4)"],
+          ["EdgeInFlight", "Common.EdgeDetectMaxInFlight", "4", "通用布边检测最大在途帧数(1~8)"],
+        ];
+
+        const BOOL_KEYS = [
+          ["devEnable", "IsEnabledShowEdge", "是否开启在图片中显示左右边距标记线"],
+          ["IsEnabledPinhole", "IsEnabledPinhole", "双针孔布边检测"],
+          ["IsEnableWidthDetectorEdge", "IsEnableWidthDetectorEdge", "幅宽检测器边缘检测"],
+        ];
+
+        const shell = DebugShell.init(app, { onSaveParams: saveParams });
+        const log = shell.log;
+
+        function syncFixedModeWarn() {
+          const w = $("fixedModeWarn");
+          if (w) w.hidden = String($("DetectEdgeMode").value) !== "0";
+        }
+
+        async function loadParams(silent) {
+          await Promise.all(
+            PARAM_KEYS.map(function (item) {
+              const id = item[0], key = item[1], defVal = item[2];
+              return DebugShell.getAdv(key)
+                .then(function (raw) {
+                  const v = advVal(raw);
+                  $(id).value = (v !== "" ? v : defVal).replace(/,/g, ".");
+                })
+                .catch(function () {
+                  $(id).value = defVal;
+                });
+            }).concat(
+              BOOL_KEYS.map(function (item) {
+                const id = item[0], key = item[1];
+                return DebugShell.getAdv(key)
+                  .then(function (raw) { $(id).checked = boolOn(advVal(raw)); })
+                  .catch(function () { /* keep current */ });
+              })
+            )
+          );
+          syncFixedModeWarn();
+          if (!silent) log("布边参数已重新加载", "ok");
+        }
+
+        async function saveParams() {
+          const workers = Number($("EdgeWorkers").value);
+          const inFlight = Number($("EdgeInFlight").value);
+          if (!Number.isFinite(workers) || workers < 1 || workers > 4) {
+            log("线程数范围是 1～4", "err");
+            DebugShell.toast("线程数范围 1～4");
+            return;
+          }
+          if (!Number.isFinite(inFlight) || inFlight < 1 || inFlight > 8) {
+            log("最大在途帧范围是 1～8", "err");
+            DebugShell.toast("最大在途帧范围 1～8");
+            return;
+          }
+          const reqs = PARAM_KEYS.map(function (item) {
+            const val = String($(item[0]).value).trim().replace(/,/g, ".");
+            return apiSaveKey(item[1], val, item[3]);
+          }).concat(
+            BOOL_KEYS.map(function (item) {
+              const val = $(item[0]).checked ? "1" : "0";
+              return apiSaveKey(item[1], val, item[2]);
+            })
+          );
+          const results = await Promise.all(reqs);
+          const ok = results.every(function (r) { return !r || r.success !== false; });
+          if (ok) await DebugShell.reloadSettings();
+          log(ok ? "布边参数已保存并重载" : "部分布边参数保存失败", ok ? "ok" : "err");
+          DebugShell.toast(ok ? "参数已保存" : "部分保存失败");
+        }
+
+        function findEdgeDevice(ms) {
+          if (!ms || typeof ms !== "object") return null;
+          const keys = Object.keys(ms);
+          for (let i = 0; i < keys.length; i++) {
+            const k = keys[i];
+            if (k === "systemSetting" || k === "success" || k === "error" || k === "message" || k === "msg") continue;
+            const d = ms[k];
+            if (!d || typeof d !== "object" || Array.isArray(d)) continue;
+            const blob = (k + " " + (d.name || "") + " " + (d.type || "")).toLowerCase();
+            if (blob.indexOf("edgedetect") >= 0 || blob.indexOf("edge_detect") >= 0) {
+              return { key: k, d: d };
+            }
+          }
+          return null;
+        }
+
+        async function refreshStatus(silent) {
+          try {
+            const pair = await Promise.all([
+              apiGetJson("/api/v0/machine/status").catch(function () { return {}; }),
+              apiGetJson("/api/v0/realtime/globalvars").catch(function () { return {}; }),
+            ]);
+            const ms = pair[0] || {};
+            const gv = pair[1] || {};
+            const found = findEdgeDevice(ms);
+            const d = found ? found.d : null;
+            $("stName").textContent = (found && (d.name || found.key)) || "edgedetect";
+            $("stEnabled").innerHTML = d ? boolBadge(!!d.enabled) : boolBadge(null);
+            $("stConnected").innerHTML = d ? boolBadge(!!d.connected) : boolBadge(null);
+            const errTxt = (d && d.error) || gv["devices.edgedetect.lastError"] || "";
+            $("stErr").textContent = errTxt || "—";
+            const errCard = $("cardEdgeErr");
+            if (errCard) errCard.classList.toggle("warn", !!errTxt);
+            const left = gv.DetectEdgeLeft != null ? gv.DetectEdgeLeft : null;
+            const right = gv.DetectEdgeRight != null ? gv.DetectEdgeRight : null;
+            $("stLeft").textContent = left != null ? String(left) : "—";
+            $("stRight").textContent = right != null ? String(right) : "—";
+            $("stEdgeLive").textContent = "左 " + (left != null ? left : "—") + " · 右 " + (right != null ? right : "—");
+            shell.setConn(
+              found ? (errTxt ? "err" : "ok") : "busy",
+              found ? (errTxt ? "异常" : "已读取") : "未注册",
+              errTxt || (found ? "设备已在 machine/status" : "未找到 edgedetect")
+            );
+            shell.setUpdated();
+            if (!silent) log("已刷新实时布边状态", "ok");
+          } catch (e) {
+            shell.setConn("err", "异常", errMsg(e));
+            if (!silent) log("刷新布边状态失败：" + errMsg(e), "err");
+          }
+        }
+
+        function modeEndpoint() {
+          const m = parseInt($("DetectEdgeMode").value, 10) || 0;
+          if (m === 2) return { kind: "kmeans", path: "/api/v0/edge/testdetectkmeans" };
+          if (m === 3) return { kind: "conv", path: "/api/v0/edge/testdetectconv" };
+          if (m === 4) return { kind: "blob", path: "/api/v0/edge/testdetect_blobAnalysis" };
+          if (m === 5) return { kind: "mask", path: "/api/v0/edge/testdetect_fabricmask" };
+          return { kind: "canny", path: "/api/v0/edge/testdetect" };
+        }
+
+        function buildTestParams() {
+          return {
+            threshold: parseInt($("DetectEdgeThreshold").value, 10) || 10,
+            gaussianKernelSize: 7,
+            gaussianSigmaX: 0.1,
+            gaussianSigmaY: 0.1,
+            medianBlurKernelSize: 5,
+            cannyThreshold1: parseInt($("DetectEdgeCannyLow").value, 10) || 50,
+            cannyThreshold2: parseInt($("DetectEdgeCannyHigh").value, 10) || 150,
+            roiHeight: parseInt($("DetectEdgeROIHeight").value, 10) || 100,
+            edgePixelFilter: parseInt($("DetectEdgePixelFilter").value, 10) || 500,
+            minPixelWidth: 5000,
+          };
+        }
+
+        async function runEdgeTest() {
+          const imgPath = ($("testImagePath").value || "").trim();
+          if (!imgPath) {
+            DebugShell.toast("请填写测试图路径");
+            return;
+          }
+          shell.showTab("offline");
+          const ep = modeEndpoint();
+          const q = new URLSearchParams({
+            path: imgPath,
+            params: JSON.stringify(buildTestParams()),
+          });
+          $("resLeft").textContent = "—";
+          $("resRight").textContent = "—";
+          $("resWidth").textContent = "测试中…";
+          $("testResult").textContent = "测试中…";
+          try {
+            const raw = await apiGetJson(ep.path + "?" + q.toString());
+            $("testResult").textContent = JSON.stringify(raw, null, 2);
+            const d = (raw && raw.data && typeof raw.data === "object") ? raw.data : (raw || {});
+            const lVal = d.left != null ? d.left : d.leftEdge;
+            const rVal = d.right != null ? d.right : d.rightEdge;
+            $("resLeft").textContent = lVal != null ? String(lVal) : "—";
+            $("resRight").textContent = rVal != null ? String(rVal) : "—";
+            $("resWidth").textContent =
+              lVal != null && rVal != null && isFinite(rVal - lVal)
+                ? String(Number(rVal) - Number(lVal)) + " px"
+                : d.success === false ? (d.error || "ERR") : "OK";
+            log("离线测边完成（" + ep.kind + "）", "ok");
+          } catch (e) {
+            $("resWidth").textContent = "ERR";
+            $("testResult").textContent = errMsg(e);
+            log("离线测边失败：" + errMsg(e), "err");
+            DebugShell.toast(errMsg(e));
+          }
+        }
+
+        $("DetectEdgeMode").addEventListener("change", syncFixedModeWarn);
+
+        const actions = {
+          refreshStatus: function () { return refreshStatus(false); },
+          reloadParams: function () { return loadParams(false); },
+          testEdge: runEdgeTest,
+        };
+
+        app.addEventListener("click", function (ev) {
+          const btn = ev.target.closest("[data-act]");
+          if (!btn || !app.contains(btn)) return;
+          const act = btn.getAttribute("data-act");
+          if (actions[act]) {
+            ev.preventDefault();
+            Promise.resolve(actions[act]()).catch(function (e) {
+              log(errMsg(e), "err");
+              DebugShell.toast(errMsg(e));
+            });
+          }
+        });
+
+        loadParams(true).then(function () { return refreshStatus(true); });
+        DebugShell.startPoll(function () { return refreshStatus(true); }, $("dsPoll"), 2000);
+        log("布边检测调试已加载", "info");
+      });
+    })();
+  </script>
+</body>
+</html>

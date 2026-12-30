@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>调试面板 - 检测设置</title>
+  <link href="../css/bootstrap.min.css" rel="stylesheet" />
+  <link href="../css/scada-gray.css" rel="stylesheet" />
+  <link href="../css/debug-navbar.css" rel="stylesheet" />
+  <link href="../css/debug-shell.css" rel="stylesheet" />
+  <style>
+    .dd-section-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--dbg-border-soft, #e4e7eb);
+    }
+    .dd-section-head h2 {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dbg-text, #1f2328);
+    }
+    .dd-section-head .hint {
+      font-size: 12px;
+      color: var(--dbg-muted, #4b5563);
+    }
+    .dd-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      padding: 6px 0 10px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+      border-radius: 0;
+    }
+    .dd-toggle-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+      padding: 6px 0 10px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+      border-radius: 0;
+      margin-bottom: 12px;
+    }
+    .dd-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 32px;
+      font-size: var(--fs-sm, 13px);
+      font-weight: 500;
+      color: var(--dbg-text, #c9d0dc);
+      cursor: pointer;
+      margin: 0;
+    }
+    .dd-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin: 0;
+      accent-color: var(--dbg-accent, #6b9aff);
+      cursor: pointer;
+    }
+    .dd-form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px 14px;
+    }
+    .dd-form-grid .ds-field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .dd-form-grid .ds-field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--dbg-muted, #4b5563);
+    }
+    .dd-form-grid .ds-field input,
+    .dd-form-grid .ds-field select {
+      width: 100%;
+    }
+    .dd-form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dd-form-row {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 8px 12px;
+      align-items: center;
+    }
+    .dd-form-row label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--dbg-muted, #4b5563);
+      margin: 0;
+    }
+    .dd-form-row input[type="text"] {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--dbg-border, rgba(201, 208, 220, 0.12));
+      border-radius: 5px;
+      background: var(--dbg-input-bg, rgba(201, 208, 220, 0.035));
+      color: var(--dbg-text, #c9d0dc);
+      font-size: var(--fs-sm, 13px);
+      box-sizing: border-box;
+    }
+    .dd-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .dd-status-msg {
+      font-size: 12px;
+      color: var(--dbg-muted, #4b5563);
+    }
+    .dd-status-msg.ok { color: var(--dbg-ok, #0f7b4c); }
+    .dd-status-msg.err { color: var(--dbg-err, #b42318); }
+    .dd-health-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px;
+    }
+    .dd-health-card {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--dbg-border-soft, rgba(201, 208, 220, 0.07));
+      border-radius: 0;
+      padding: 10px 2px;
+    }
+    .dd-health-card.ok { border-bottom-color: var(--dbg-ok-border); }
+    .dd-health-card.bad {
+      border-bottom-color: var(--dbg-err-border);
+      background: transparent;
+    }
+    .dd-health-card.warn {
+      border-bottom-color: var(--dbg-warn-border);
+      background: transparent;
+    }
+    .dd-health-card.muted { opacity: 0.72; }
+    .dd-health-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dd-health-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--dbg-text, #1f2328);
+      word-break: break-all;
+    }
+    .dd-health-meta {
+      margin-top: 4px;
+      font-size: var(--fs-xs, 12px);
+      font-family: var(--font-mono);
+      color: var(--dbg-muted, #4b5563);
+      word-break: break-all;
+    }
+    .dd-health-meta .sep { margin: 0 4px; }
+    .dd-health-err {
+      margin-top: 6px;
+      font-size: var(--fs-xs, 12px);
+      color: var(--dbg-err, #b42318);
+      word-break: break-word;
+    }
+    .dd-health-empty {
+      padding: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--dbg-muted, #4b5563);
+      background: var(--dbg-panel, #f4f5f7);
+      border: 1px dashed var(--dbg-border, #c5cad0);
+      border-radius: 6px;
+    }
+    .ds-badge.warn {
+      border-color: var(--dbg-warn-border, #e6cf9e);
+      background: var(--dbg-warn-bg, #fcf6e8);
+      color: var(--dbg-warn, #9a6700);
+    }
+    .ds-badge.muted {
+      border-color: var(--dbg-border, #c5cad0);
+      background: var(--dbg-panel-alt, #eef0f2);
+      color: var(--dbg-subtle, #5c6570);
+    }
+    @media (max-width: 720px) {
+      .dd-form-row {
+        grid-template-columns: 1fr;
+        gap: 4px;
+      }
+    }
+  </style>
+</head>
+<body class="ds-body">
+  <div id="debug-navbar"></div>
+  <div id="dsApp">
+    <div class="ds-shell">
+      <aside class="ds-col">
+        <section class="ds-conn">
+          <div class="ds-conn-h">
+            <span class="ds-dot" id="dsConnDot"></span>
+            <h1 class="ds-title" id="pageTitle">检测设置调试</h1>
+            <span class="ds-conn-state" id="dsConnState">加载中</span>
+          </div>
+          <div class="ds-dev-item">
+            <span class="ds-dev-name">检测器状态</span>
+            <span class="ds-dev-sub" id="devSummary">detector / pinhole / edge</span>
+          </div>
+          <div class="ds-actions">
+            <button type="button" class="ds-btn primary compact" data-act="refreshDevices">刷新状态</button>
+            <button type="button" class="ds-btn compact" data-act="reloadSettings">重载参数</button>
+          </div>
+          <div class="ds-conn-summary" id="dsConnSummary">/settings/model · machine/status</div>
+        </section>
+
+        <section class="ds-props">
+          <div class="ds-props-h">
+            <span>参数分组</span>
+            <button type="button" class="ds-btn primary compact" data-act="saveDetect">保存检测</button>
+          </div>
+          <div class="ds-props-body">
+            <nav class="ds-groups">
+              <button type="button" class="on" data-ds-group="poll">轮询</button>
+              <button type="button" data-ds-group="version">版本</button>
+              <button type="button" data-ds-group="paths">路径</button>
+              <button type="button" data-ds-group="detect">检测</button>
+              <button type="button" data-ds-group="hint">说明</button>
+            </nav>
+            <div class="ds-kv">
+              <table class="ds-kvtable">
+                <tbody>
+                  <tr data-ds-kv="poll" data-desc="自动刷新检测相关设备状态。">
+                    <td class="k">设备轮询</td>
+                    <td>
+                      <select id="refreshInterval">
+                        <option value="0">暂停</option>
+                        <option value="2000" selected>2s</option>
+                        <option value="5000">5s</option>
+                      </select>
+                    </td>
+                  </tr>
+                  <tr data-ds-kv="version" data-dbkey="YoloApiVersion" data-desc="下次启动加载对应算法 DLL。" hidden>
+                    <td class="k">YoloApiVersion</td>
+                    <td><select id="YoloApiVersion"></select></td>
+                  </tr>
+                  <tr data-ds-kv="paths" data-dbkey="model_path" data-desc="算法文件路径 1，多路径用分号分隔。" hidden>
+                    <td class="k">路径 1</td>
+                    <td><input type="text" id="model_path" list="pathDatalist" /></td>
+                  </tr>
+                  <tr data-ds-kv="paths" data-dbkey="model_path2" data-desc="算法文件路径 2。" hidden>
+                    <td class="k">路径 2</td>
+                    <td><input type="text" id="model_path2" list="pathDatalist" /></td>
+                  </tr>
+                  <tr data-ds-kv="detect" data-dbkey="inference_Method_Version" data-desc="检测算法版本（0 yolov6 / 1 yolov8 等），改后需重启。" hidden>
+                    <td class="k">算法版本</td>
+                    <td><input type="number" id="inference_Method_Version" step="1" min="0" /></td>
+                  </tr>
+                  <tr data-ds-kv="detect" data-dbkey="confidenceThreshold" data-desc="算法内部置信度阈值，默认 0.3。" hidden>
+                    <td class="k">置信度</td>
+                    <td><input type="number" id="confidenceThreshold" step="0.01" min="0" max="1" /></td>
+                  </tr>
+                  <tr data-ds-kv="hint" data-desc="算法版本与模型路径修改后需重启主程序。" hidden>
+                    <td class="k">生效</td>
+                    <td><span class="ro">重启后加载 DLL / 模型</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="ds-kv-desc" id="dsKvDesc">版本与路径保存在各 Tab；写入 sys_SetValue</div>
+        </section>
+      </aside>
+
+      <section class="ds-main">
+        <div class="ds-tests">
+          <button type="button" class="ds-btn compact" data-act="scanPaths">扫描模型</button>
+          <a class="ds-btn compact" href="/views/debugautobrightness">自动调光</a>
+          <a class="ds-btn compact" href="/views/debugmodel">模型设置</a>
+          <a class="ds-btn compact" href="/views/debugyolo">YOLO 设置与测试</a>
+          <a class="ds-btn compact" href="/views/debugdefectmerge">大疵点合并与后处理</a>
+          <a class="ds-btn compact" href="/views/debugdetectrange">检测范围与存图</a>
+          <a class="ds-btn compact" href="/views/debugedgedetect">布边检测</a>
+          <a class="ds-btn compact" href="/views/debugmachineconfig">机型配置</a>
+          <a class="ds-btn compact" href="/views/debugmachine">机器信息</a>
+        </div>
+
+        <section class="ds-detail">
+          <div class="ds-tabs">
+                        <button class="on" type="button" data-ds-tab="devices">设备状态</button>
+                        <button type="button" data-ds-tab="version">算法版本</button>
+                        <button type="button" data-ds-tab="paths">模型路径</button>
+                        <button type="button" data-ds-tab="detect">检测参数</button>
+                        <button type="button" data-ds-tab="save">存图</button>
+                        <button type="button" data-ds-tab="bright">调光</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+          <div class="ds-panel" data-ds-panel="notes" hidden>
+            <div class="ds-notes">
+              <div class="ds-notes-sec">
+                <h3>怎么测</h3>
+                <ul>
+                  <li>参考 <code>CustomUIV3/tuning/detector.html</code> 移植，适配调试面板四套主题（灰 / 蓝 / 暗黑 / 绿）。</li>
+                  <li>左侧各分组调整版本、路径或基础检测阈值；右侧各 Tab 负责对应分组的保存与重读。</li>
+                  <li>顶部「扫描模型」会扫描 <code>D:/models</code> 下的 <code>.trt</code> 与 <code>.xml</code> 文件供路径自动补全。</li>
+                  <li><code>machine/status</code> 中 detector / pinhole / edge 相关项显示在「设备状态」Tab。</li>
+                </ul>
+              </div>
+              <div class="ds-notes-sec">
+                <h3>独立调试页面</h3>
+                <ul>
+                  <li><a href="/views/debugautobrightness">自动调光</a>：光源总开关、调光模式（关闭 / 开机前段 / 持续）与长度配置。</li>
+                  <li><a href="/views/debugmodel">模型设置</a>：<code>YoloApiVersion</code>、<code>inference_Method_Version</code>、模型路径与 <code>D:/models</code> 扫描一键填入。</li>
+                  <li><a href="/views/debugyolo">YOLO 设置与测试</a>：置信度 / NMS / <code>maxOutput</code> 参数，以及单图画框与文件夹批量测速。</li>
+                  <li><a href="/views/debugdefectmerge">大疵点合并与后处理</a>：大破洞跨图合并、Common 跨图/双面合批、单帧相近合并、黑场/停机痕过滤、OpenCV 拼缝抑制与四分制。</li>
+                  <li><a href="/views/debugdetectrange">检测范围与存图</a>：布边 / 布头布尾屏蔽范围、全图 / BMP 存图与 JPG 质量。</li>
+                  <li><a href="/views/debugedgedetect">布边检测</a>：布边算法参数调试与离线检测验证。</li>
+                </ul>
+              </div>
+              <div class="ds-notes-sec">
+                <h3>生效规则</h3>
+                <ul>
+                  <li><code>YoloApiVersion</code> 与 <code>model_path*</code> / <code>ModelFile*</code> / <code>inference_Method_Version</code> 修改后需<strong>重启主程序</strong>生效。</li>
+                  <li>保存接口优先调用 <code>/api/v0/settings/syssetvalue/set</code>（支持自动新建键），失败时回退到 <code>/api/v0/settings/advanced/set</code>，随后触发 <code>/api/v0/settings/reload</code>。</li>
+                  <li>「存图」与「调光」Tab 共用同一组保存参数，点击任意一页的保存都会一起写入。</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="devices">
+            <div class="dd-section-head">
+              <h2>检测相关设备状态</h2>
+              <span class="hint">来源：/api/v0/machine/status（detector / pinhole / edge）</span>
+            </div>
+            <div class="dd-health-grid" id="devicesBox">
+              <div class="dd-health-empty">加载中…</div>
+            </div>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="version" hidden>
+            <div class="dd-section-head">
+              <h2>算法版本</h2>
+              <span class="hint">YoloApiVersion · 来自 model_config.json</span>
+              <a class="ds-btn compact" href="/views/debugmodel" style="margin-left:auto">打开独立页</a>
+            </div>
+            <div class="dd-toolbar">
+              <span class="ds-field">
+                <label>算法版本</label>
+                <span class="ds-hint" style="margin:0">请在左侧「版本」分组选择 <code>YoloApiVersion</code></span>
+              </span>
+              <span class="ds-field">
+                <label>默认版本</label>
+                <span class="ds-mono" id="verDefault">—</span>
+              </span>
+              <div style="margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <button type="button" class="ds-btn compact" data-act="reloadVersions">重新读取</button>
+                <button type="button" class="ds-btn primary compact" data-act="saveVersion">保存版本</button>
+                <span class="dd-status-msg" id="msgVersion"></span>
+              </div>
+            </div>
+            <details style="margin-top:10px">
+              <summary style="cursor:pointer;font-size:12px;color:var(--dbg-muted,#4b5563)">查看 DLL / detect_abi 详情表</summary>
+              <div class="ds-table-wrap" style="margin-top:6px">
+                <table class="ds-table">
+                  <thead>
+                    <tr><th>version</th><th>dll</th><th>prefix</th><th>detect_abi</th></tr>
+                  </thead>
+                  <tbody id="versionBody">
+                    <tr><td colspan="4" class="dd-status-msg">加载中…</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </details>
+            <p class="ds-hint">
+              写入 <code class="ds-code">YoloApiVersion</code>，检测器在<strong>下次启动</strong>加载对应算法 DLL；调试前请确认版本与 <code class="ds-code">D:/models</code> 下的模型匹配。
+            </p>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="paths" hidden>
+            <div class="dd-section-head">
+              <h2>模型路径</h2>
+              <span class="hint" id="scanInfo">扫描 D:/models 下的 .trt 与 .xml</span>
+              <a class="ds-btn compact" href="/views/debugmodel" style="margin-left:auto">打开独立页</a>
+            </div>
+            <datalist id="pathDatalist"></datalist>
+            <p class="ds-hint" style="margin:0 0 8px">路径 1、2 在左侧「路径」分组；以下为扩展路径。</p>
+            <div class="dd-form-stack">
+              <div class="dd-form-row">
+                <label for="model_path3">算法文件路径 3</label>
+                <input type="text" id="model_path3" list="pathDatalist" />
+              </div>
+              <div class="dd-form-row">
+                <label for="ModelFile">检测模型文件（ONNX 兼容）</label>
+                <input type="text" id="ModelFile" list="pathDatalist" />
+              </div>
+              <div class="dd-form-row">
+                <label for="ModelFile2">检测模型文件 2（ONNX 兼容）</label>
+                <input type="text" id="ModelFile2" list="pathDatalist" />
+              </div>
+            </div>
+            <div class="dd-actions">
+              <button type="button" class="ds-btn primary compact" data-act="savePaths">保存路径</button>
+              <button type="button" class="ds-btn compact" data-act="scanPaths">重新扫描</button>
+              <button type="button" class="ds-btn compact" data-act="reloadPaths">重新读取</button>
+              <span class="dd-status-msg" id="msgPaths"></span>
+            </div>
+            <p class="ds-hint">
+              多个模型可用分号分隔；下拉项来自 <code class="ds-code">D:/models</code> 下的 <code class="ds-code">.trt</code> 与 <code class="ds-code">.xml</code>。路径与版本修改后需<strong>重启软件</strong>生效。
+            </p>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="detect" hidden>
+            <div class="dd-section-head">
+              <h2>检测参数</h2>
+              <span class="hint">布边 / 头尾 / 多模型合并 / YOLO 输出</span>
+              <span style="margin-left:auto;display:inline-flex;gap:6px;flex-wrap:wrap">
+                <a class="ds-btn compact" href="/views/debugyolo">YOLO 设置与测试</a>
+                <a class="ds-btn compact" href="/views/debugdetectrange">检测范围与存图</a>
+                <a class="ds-btn compact" href="/views/debugedgedetect">去布边检测</a>
+              </span>
+            </div>
+            <div class="dd-toggle-grid">
+              <label class="dd-check"><input type="checkbox" id="IsEnabledShowEdge" /> 布边检测 <code class="ds-code">IsEnabledShowEdge</code></label>
+              <label class="dd-check"><input type="checkbox" id="IsEnableClothDetectSet" /> 布头布尾不检测</label>
+              <label class="dd-check"><input type="checkbox" id="YoloApi_yolov8_1_EnableCrop" /> YOLO 裁剪布边外结果</label>
+            </div>
+            <div class="dd-form-grid">
+              <div class="ds-field">
+                <label for="NotDetectArea">头尾不检测长度 (mm)</label>
+                <input type="number" id="NotDetectArea" step="1" />
+              </div>
+              <div class="ds-field">
+                <label for="NoClothDetectOffset">无布传感器到相机 (mm)</label>
+                <input type="number" id="NoClothDetectOffset" step="1" />
+              </div>
+              <div class="ds-field">
+                <label for="multi_model_inference_nms_iou_threshold">多模型 NMS IoU</label>
+                <input type="number" id="multi_model_inference_nms_iou_threshold" step="0.01" min="0" max="1" />
+              </div>
+              <div class="ds-field">
+                <label for="YoloApi_yolov8_1_maxOutput">YOLO 每图最大输出</label>
+                <input type="number" id="YoloApi_yolov8_1_maxOutput" step="1" min="1" />
+              </div>
+            </div>
+            <div class="dd-actions">
+              <button type="button" class="ds-btn primary compact" data-act="saveDetect">保存检测参数</button>
+              <button type="button" class="ds-btn compact" data-act="reloadDetect">重新读取</button>
+              <span class="dd-status-msg" id="msgDetect"></span>
+            </div>
+            <p class="ds-hint">
+              <code class="ds-code">IsEnabledShowEdge</code> 关闭后按固定边缘处理；头尾参数需与 <code class="ds-code">IsEnableClothDetectSet</code> 配合。YOLO 输出参数仅对 v8.1 生效。
+            </p>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="save" hidden>
+            <div class="dd-section-head">
+              <h2>存图</h2>
+              <span class="hint">全图、主图和报告</span>
+              <a class="ds-btn compact" href="/views/debugdetectrange" style="margin-left:auto">打开独立页</a>
+            </div>
+            <div class="dd-toggle-grid">
+              <label class="dd-check"><input type="checkbox" id="IsSaveAllImage" /> 保存相机全图</label>
+              <label class="dd-check"><input type="checkbox" id="IsSaveMainBmpImage" /> 主图保存为 BMP</label>
+              <label class="dd-check"><input type="checkbox" id="IsSaveReportPdf" /> 自动打开报告</label>
+            </div>
+            <div class="dd-form-grid">
+              <div class="ds-field">
+                <label for="SaveAllImageQuality">全图 JPG 质量 (1–100)</label>
+                <input type="number" id="SaveAllImageQuality" min="1" max="100" step="1" />
+              </div>
+            </div>
+            <div class="dd-actions">
+              <button type="button" class="ds-btn primary compact" data-act="saveSave">保存存图参数</button>
+              <button type="button" class="ds-btn compact" data-act="reloadSave">重新读取</button>
+              <span class="dd-status-msg" id="msgSave"></span>
+            </div>
+            <p class="ds-hint">存图开关影响检测流水线吞吐，调试时可临时关闭。保存时会连同「调光」页一起写入。</p>
+          </div>
+
+          <div class="ds-panel" data-ds-panel="bright" hidden>
+            <div class="dd-section-head">
+              <h2>调光</h2>
+              <span class="hint">与光源设置页同一组开关</span>
+              <a class="ds-btn compact" href="/views/debugautobrightness" style="margin-left:auto">打开独立页</a>
+            </div>
+            <div class="dd-toggle-grid">
+              <label class="dd-check"><input type="checkbox" id="IsEnableLightSet" /> 启用光源设置</label>
+            </div>
+            <div class="dd-form-grid">
+              <div class="ds-field">
+                <label for="IsAutoAdjustBrightnessMode" id="lblAutoBright">自动调光模式</label>
+                <select id="IsAutoAdjustBrightnessMode">
+                  <option value="0">0 · 关闭</option>
+                  <option value="1">1 · 开机前 5m 自动</option>
+                  <option value="2">2 · 持续自动调整</option>
+                </select>
+              </div>
+            </div>
+            <div class="dd-actions">
+              <button type="button" class="ds-btn primary compact" data-act="saveSave">保存调光参数</button>
+              <button type="button" class="ds-btn compact" data-act="reloadSave">重新读取</button>
+              <span class="dd-status-msg" id="msgBright"></span>
+            </div>
+            <p class="ds-hint">启用光源设置与自动调光成对生效。细项 PI、二分调光请在「光源设置 → 串口光源」左侧调整。</p>
+          </div>
+        </section>
+
+        <footer class="ds-logbar">
+          <div class="ds-loghead">
+            <span>调试日志</span>
+            <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+            <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+            <span class="ds-logmeta">
+              <select id="dsPoll" aria-label="轮询">
+                <option value="0">暂停</option>
+                <option value="2000" selected>2s</option>
+                <option value="5000">5s</option>
+              </select>
+              <button type="button" class="ds-btn compact" data-act="refreshDevices">刷新</button>
+              <span id="dsLastUpdate">—</span>
+            </span>
+          </div>
+          <div class="ds-log-box">
+            <table class="ds-log-table">
+              <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+              <tbody id="dsLog"></tbody>
+            </table>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/debug-navbar.js"></script>
+  <script src="../js/debug-shell.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      function esc(s) {
+        return DebugShell.esc(s);
+      }
+
+      function advVal(data) {
+        return data && data.KeyValue != null ? String(data.KeyValue).trim() : "";
+      }
+
+      function errMsg(e) {
+        return e && e.message ? e.message : String(e);
+      }
+
+      async function apiGetJson(url) {
+        const res = await fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } });
+        const text = await res.text();
+        let data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (_) {
+          data = { raw: text };
+        }
+        if (!res.ok) {
+          throw new Error((data && (data.error || data.message || data.raw)) || ("HTTP " + res.status));
+        }
+        return data || {};
+      }
+
+      async function apiSaveKey(key, val, remark) {
+        const q = new URLSearchParams({
+          key: key,
+          val: String(val),
+          remark: remark || key,
+          source: "debug-detector",
+        });
+        try {
+          const res = await fetch("/api/v0/settings/syssetvalue/set?" + q.toString(), {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { Accept: "application/json" },
+          });
+          if (res.ok) {
+            const text = await res.text();
+            try {
+              const json = text ? JSON.parse(text) : null;
+              if (json && json.success === false) {
+                throw new Error(json.error || json.message || "save failed");
+              }
+              return json || { success: true };
+            } catch (parseErr) {
+              if (parseErr && parseErr.message && parseErr.message !== "save failed") {
+                return { success: true };
+              }
+              throw parseErr;
+            }
+          }
+        } catch (_) {
+          /* fallback to advanced/set */
+        }
+        return DebugShell.setAdv(key, val, remark || key);
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        if (typeof initDebugNavbar === "function") initDebugNavbar("debugdetector");
+
+        const app = document.getElementById("dsApp");
+        const shell = DebugShell.init(app, {});
+        const log = shell.log;
+        const $ = function (id) { return document.getElementById(id); };
+
+        const VERSION_KEYS = [["YoloApiVersion", "YOLO 算法版本"]];
+        const PATH_KEYS = [
+          ["model_path", "算法文件路径1"],
+          ["model_path2", "算法文件路径2"],
+          ["model_path3", "算法文件路径3"],
+          ["ModelFile", "检测模型文件"],
+          ["ModelFile2", "检测模型文件2"],
+        ];
+        const DETECT_KEYS = [
+          ["IsEnabledShowEdge", "布边检测"],
+          ["IsEnableClothDetectSet", "布头布尾不检测"],
+          ["NotDetectArea", "头尾不检测长度"],
+          ["NoClothDetectOffset", "无布传感器偏移"],
+          ["multi_model_inference_nms_iou_threshold", "多模型 NMS IoU"],
+          ["YoloApi_yolov8_1_EnableCrop", "YOLO 裁剪布边外结果"],
+          ["YoloApi_yolov8_1_maxOutput", "YOLO 每图最大输出"],
+          ["inference_Method_Version", "检测算法版本"],
+          ["confidenceThreshold", "算法置信度阈值"],
+        ];
+        const SAVE_KEYS = [
+          ["IsAutoAdjustBrightnessMode", "自动调光模式"],
+          ["IsEnableLightSet", "启用光源设置"],
+          ["IsSaveAllImage", "保存相机全图"],
+          ["IsSaveMainBmpImage", "主图保存为BMP"],
+          ["SaveAllImageQuality", "全图JPG质量"],
+          ["IsSaveReportPdf", "自动打开报告"],
+        ];
+
+        function valOf(key) {
+          const el = $(key);
+          if (!el) return "";
+          if (el.type === "checkbox") return el.checked ? "1" : "0";
+          return String(el.value == null ? "" : el.value).trim();
+        }
+
+        function setVal(key, v) {
+          const el = $(key);
+          if (!el) return;
+          const s = v == null ? "" : String(v);
+          if (el.type === "checkbox") el.checked = s === "1" || s.toLowerCase() === "true";
+          else if (key === "IsAutoAdjustBrightnessMode") el.value = (s === "1" || s === "2") ? s : "0";
+          else el.value = s;
+        }
+
+        function setMsg(ids, text, ok) {
+          const list = Array.isArray(ids) ? ids : [ids];
+          list.forEach(function (id) {
+            const el = id ? $(id) : null;
+            if (!el) return;
+            el.textContent = text || "";
+            el.className = "dd-status-msg" + (text ? (ok ? " ok" : " err") : "");
+          });
+        }
+
+        async function loadKeys(keys, silent, msgIds) {
+          const values = await Promise.all(
+            keys.map(function (item) {
+              return DebugShell.getAdv(item[0]).catch(function () { return {}; });
+            })
+          );
+          keys.forEach(function (item, i) {
+            setVal(item[0], advVal(values[i]));
+          });
+          if (!silent) {
+            setMsg(msgIds, "已重新读取", true);
+            log("已读取 " + keys.length + " 项参数", "ok");
+          }
+        }
+
+        async function saveKeys(keys, label, msgIds) {
+          setMsg(msgIds, "保存中…", true);
+          try {
+            const results = await Promise.all(
+              keys.map(function (item) {
+                return apiSaveKey(item[0], valOf(item[0]), item[1]);
+              })
+            );
+            const ok = results.every(function (r) { return !r || r.success !== false; });
+            if (ok) await DebugShell.reloadSettings();
+            setMsg(msgIds, ok ? "已保存并重载" : "部分保存失败", ok);
+            log(label + (ok ? " 已保存并重载" : " 部分保存失败"), ok ? "ok" : "err");
+            DebugShell.toast(ok ? label + " 已保存" : "保存失败");
+          } catch (e) {
+            setMsg(msgIds, errMsg(e), false);
+            log(label + " 失败：" + errMsg(e), "err");
+            DebugShell.toast(errMsg(e));
+          }
+        }
+
+        function renderVersionDetails(details) {
+          const rows = (details || []).map(function (d) {
+            return (
+              "<tr>" +
+              '<td class="ds-mono">' + esc(d.version) + "</td>" +
+              '<td class="ds-mono">' + esc(d.dll) + "</td>" +
+              '<td class="ds-mono">' + esc(d.prefix) + "</td>" +
+              '<td class="ds-mono">' + esc(d.detect_abi != null ? d.detect_abi : "—") + "</td>" +
+              "</tr>"
+            );
+          });
+          $("versionBody").innerHTML = rows.length
+            ? rows.join("")
+            : '<tr><td colspan="4" class="dd-status-msg">无版本配置</td></tr>';
+        }
+
+        async function loadVersions(silent) {
+          try {
+            const data = await apiGetJson("/api/v0/settings/model/model_api_versions");
+            if (data && data.success === false) {
+              const savedRaw = await DebugShell.getAdv("YoloApiVersion").catch(function () { return {}; });
+              const saved = advVal(savedRaw);
+              const sel = $("YoloApiVersion");
+              sel.innerHTML = "";
+              if (saved) {
+                const opt = document.createElement("option");
+                opt.value = saved;
+                opt.textContent = saved + "（当前）";
+                sel.appendChild(opt);
+                sel.value = saved;
+              } else {
+                const opt = document.createElement("option");
+                opt.value = "";
+                opt.textContent = "（未加载版本表）";
+                sel.appendChild(opt);
+              }
+              $("verDefault").textContent = "—";
+              $("versionBody").innerHTML =
+                '<tr><td colspan="4" class="dd-status-msg err">' + esc(data.error || "catalog not loaded") + "</td></tr>";
+              if (!silent) log("版本表未加载：" + (data.error || "catalog not loaded"), "err");
+              return;
+            }
+            const versions = (Array.isArray(data.versions) ? data.versions : []).map(String);
+            const details = Array.isArray(data.details) ? data.details : [];
+            const savedRaw = await DebugShell.getAdv("YoloApiVersion").catch(function () { return {}; });
+            const saved = advVal(savedRaw) || (data.default_version != null ? String(data.default_version) : "");
+            const sel = $("YoloApiVersion");
+            sel.innerHTML = "";
+            versions.forEach(function (v) {
+              const opt = document.createElement("option");
+              opt.value = v;
+              opt.textContent = v;
+              sel.appendChild(opt);
+            });
+            if (saved && versions.indexOf(saved) < 0) {
+              const opt = document.createElement("option");
+              opt.value = saved;
+              opt.textContent = saved + "（当前）";
+              sel.appendChild(opt);
+            }
+            if (!versions.length && !saved) {
+              const opt = document.createElement("option");
+              opt.value = "";
+              opt.textContent = "（无可用版本）";
+              sel.appendChild(opt);
+            }
+            sel.value = saved || versions[0] || "";
+            $("verDefault").textContent = data.default_version != null ? String(data.default_version) : "—";
+            renderVersionDetails(details);
+            if (!silent) {
+              setMsg("msgVersion", "已重新读取", true);
+              log("模型版本：" + (versions.join(", ") || "—"), "ok");
+            }
+          } catch (e) {
+            $("versionBody").innerHTML =
+              '<tr><td colspan="4" class="dd-status-msg err">' + esc(errMsg(e)) + "</td></tr>";
+            if (!silent) log("读取模型版本失败：" + errMsg(e), "err");
+          }
+        }
+
+        async function scanPaths(silent) {
+          try {
+            const data = await apiGetJson("/api/v0/settings/model/scan_paths");
+            const items = Array.isArray(data.paths) ? data.paths : [];
+            $("pathDatalist").innerHTML = items
+              .map(function (p) {
+                return '<option value="' + esc(p.path) + '">' + esc(p.label || p.path) + "</option>";
+              })
+              .join("");
+            $("scanInfo").textContent =
+              (data.root || "D:/models") + " · " + (data.file || "*.trt;*.xml") + " · " + items.length + " 个";
+            if (!silent) {
+              setMsg("msgPaths", "扫描完成：" + items.length + " 个", true);
+              log("扫描到 " + items.length + " 个模型文件", "ok");
+            }
+          } catch (e) {
+            if (!silent) {
+              setMsg("msgPaths", errMsg(e), false);
+              log("扫描模型路径失败：" + errMsg(e), "err");
+            }
+          }
+        }
+
+        function deviceCard(key, d, isTask) {
+          const err = String(d.error || "").trim();
+          const level = err ? "bad" : d.enabled === false ? "muted" : d.connected === false && !isTask ? "warn" : "ok";
+          const text = err ? "异常" : d.enabled === false ? "未启用" : d.connected === false && !isTask ? "未就绪" : "正常";
+          return (
+            '<div class="dd-health-card ' + level + '">' +
+            '<div class="dd-health-top"><span class="dd-health-name">' + esc(d.name || key) + "</span>" +
+            '<span class="ds-badge ' + level + '">' + esc(text) + "</span></div>" +
+            '<div class="dd-health-meta">' + esc(key) + (d.type ? '<span class="sep">·</span>' + esc(d.type) : "") +
+            (isTask ? '<span class="sep">·</span>task' : "") + "</div>" +
+            (err ? '<div class="dd-health-err">' + esc(err) + "</div>" : "") +
+            "</div>"
+          );
+        }
+
+        async function refreshDevices(silent) {
+          try {
+            const ms = await apiGetJson("/api/v0/machine/status");
+            const cards = [];
+            let count = 0;
+            Object.keys(ms || {}).forEach(function (k) {
+              if (k === "success" || k === "error" || k === "message" || k === "msg" || k === "systemSetting") return;
+              const v = ms[k];
+              if (!v || typeof v !== "object" || Array.isArray(v)) return;
+              const blob = (k + " " + (v.type || "")).toLowerCase();
+              if (!/detector|pinhole|edgedetect|\bedge\b/.test(blob)) return;
+              const isTask = Object.prototype.hasOwnProperty.call(v, "debug");
+              cards.push(deviceCard(k, v, isTask));
+              count++;
+            });
+            $("devicesBox").innerHTML = cards.length
+              ? cards.join("")
+              : '<div class="dd-health-empty">未发现检测器设备</div>';
+            const summary = "检测相关 " + count + " 项";
+            $("devSummary").textContent = summary;
+            shell.setConn(count ? "ok" : "busy", count ? "已就绪" : "无设备", summary);
+            shell.setUpdated();
+            if (!silent) log("已刷新检测设备（" + count + " 项）", "ok");
+          } catch (e) {
+            $("devicesBox").innerHTML = '<div class="dd-health-empty">' + esc(errMsg(e)) + "</div>";
+            shell.setConn("err", "异常", errMsg(e));
+            if (!silent) log("读取设备状态失败：" + errMsg(e), "err");
+          }
+        }
+
+        function syncPollSelects(from) {
+          const v = from.value;
+          $("refreshInterval").value = v;
+          $("dsPoll").value = v;
+        }
+
+        const actions = {
+          saveVersion: function () { return saveKeys(VERSION_KEYS, "算法版本", "msgVersion"); },
+          reloadVersions: function () { return loadVersions(false); },
+          savePaths: function () { return saveKeys(PATH_KEYS, "模型路径", "msgPaths"); },
+          scanPaths: function () { return scanPaths(false); },
+          reloadPaths: function () { return loadKeys(PATH_KEYS, false, "msgPaths"); },
+          saveDetect: function () { return saveKeys(DETECT_KEYS, "检测参数", "msgDetect"); },
+          reloadDetect: function () { return loadKeys(DETECT_KEYS, false, "msgDetect"); },
+          saveSave: function () { return saveKeys(SAVE_KEYS, "存图与调光参数", ["msgSave", "msgBright"]); },
+          reloadSave: function () { return loadKeys(SAVE_KEYS, false, ["msgSave", "msgBright"]); },
+          refreshDevices: function () { return refreshDevices(false); },
+          reloadSettings: function () {
+            return DebugShell.reloadSettings().then(function () {
+              return Promise.all([
+                loadVersions(true),
+                loadKeys(PATH_KEYS, true),
+                loadKeys(DETECT_KEYS, true),
+                loadKeys(SAVE_KEYS, true),
+              ]);
+            }).then(function () {
+              log("系统参数已重载并刷新表单", "ok");
+              DebugShell.toast("参数已重载");
+            });
+          },
+        };
+
+        app.addEventListener("click", function (ev) {
+          const btn = ev.target.closest("[data-act]");
+          if (!btn || !app.contains(btn)) return;
+          const act = btn.getAttribute("data-act");
+          if (actions[act]) {
+            ev.preventDefault();
+            Promise.resolve(actions[act]()).catch(function (e) {
+              log(errMsg(e), "err");
+              DebugShell.toast(errMsg(e));
+            });
+          }
+        });
+
+        loadVersions(true);
+        loadKeys(PATH_KEYS, true);
+        loadKeys(DETECT_KEYS, true);
+        loadKeys(SAVE_KEYS, true);
+        scanPaths(true);
+        const poll = DebugShell.startPoll(function () {
+          return refreshDevices(true);
+        }, $("dsPoll"), 2000);
+        syncPollSelects($("dsPoll"));
+        $("refreshInterval").addEventListener("change", function () {
+          syncPollSelects($("refreshInterval"));
+          poll.restart();
+        });
+        $("dsPoll").addEventListener("change", function () {
+          syncPollSelects($("dsPoll"));
+          poll.restart();
+        });
+        log("检测设置调试已加载", "info");
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>加装有无布传感器</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot ok" id="dsConnDot"></span>
+                        <h1 class="ds-title">加装有无布传感器</h1>
+                        <span class="ds-conn-state" id="dsConnState">PLC 字 75</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="V1Online / V1SpOnline">在线加装 / 分时在线 / 恒天</span>
+                        <span class="ds-dev-sub" title="bit2 / bit3">保持寄存器 75 的第 2、3 位</span>
+                    </div>
+                    <div class="ds-actions">
+                        <a class="ds-btn primary compact" href="/views/plc">PLC 寄存器读写</a>
+                        <button type="button" class="ds-btn compact" id="btnReload">重读配置</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">没有单独串口。信号来自 PLC 周期数据。</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="enable">启用</button>
+                            <button type="button" data-ds-group="thresh">阈值</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <tr data-ds-kv="enable" data-dbkey="IsEnableV1OnlineModeHasClothSensor" data-desc="只有值为 1 时，PLC 才按传感器累计长度、停机任务看有无布、艾科一代无布时丢帧。保存后下一拍周期生效。">
+                                        <td class="k">启用传感器</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnableV1OnlineModeHasClothSensor" data-dd-remark="是否启用加装模式有无布传感器 0:不启用 1:启用" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="thresh" data-dbkey="V1_Online_NO_FABRIC_THRESHOLD" data-desc="无布连续检测次数（间隔 10 ms，默认 100）。在开关打开后的第一次判断读入，之后改动需重启任务。" hidden>
+                                        <td class="k">无布次数</td>
+                                        <td><input type="number" min="1" step="1" value="100" data-dd-key="V1_Online_NO_FABRIC_THRESHOLD" data-dd-remark="加装模式传感器无布信号检测次数，间隔10ms" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="thresh" data-dbkey="V1_Online_HAS_FABRIC_THRESHOLD" data-desc="有布连续检测次数（间隔 10 ms，默认 10）。在开关打开后的第一次判断读入，之后改动需重启任务。" hidden>
+                                        <td class="k">有布次数</td>
+                                        <td><input type="number" min="1" step="1" value="10" data-dd-key="V1_Online_HAS_FABRIC_THRESHOLD" data-dd-remark="加装模式传感器有布信号检测次数，间隔10ms" data-dd-restart="1"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击一行查看键名和说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests">
+                    <a class="ds-btn primary compact" href="/views/plc">打开 PLC 寄存器读写</a>
+                    <a class="ds-btn compact" href="/views/camera-ikap">艾科一代无布日志间隔</a>
+                    <button type="button" class="ds-btn compact" id="btnReloadTop">刷新参数</button>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="notes">调试说明</button>
+                    </div>
+                    <div class="ds-panel" data-ds-panel="notes">
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>适用机型与信号来源</h3>
+                                <ul>
+                                    <li title="V1Online / V1SpOnline">只对在线加装、分时在线和恒天这几类机型生效。两个传感器都为 1 才算有布。</li>
+                                    <li title="保持寄存器 75 / 400076 / 0x4B / HasFabricOnV1onlineMode">没有单独串口。PLC 读保持寄存器 75。周期数据第 151 字节的第 2 位和第 3 位都是 1 时，判为有布。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>防抖计数与相机联动</h3>
+                                <ul>
+                                    <li>停机任务大约每 10 毫秒判断一次。读到有布就清掉无布计数，读到无布就清掉有布计数。</li>
+                                    <li title="V1_Online_NO_FABRIC_THRESHOLD">无布计数只在已经判过有布、并且编码器在动时累加。达到无布次数（默认 100）才停机。</li>
+                                    <li title="IsEnableV1OnlineModeHasClothSensor / IKapCameraV1OnlineNoFabricLogIntervalMs">启用传感器后，在线加装无布时，艾科一代和 DALSA 会丢掉这一帧。无布日志的最小间隔在艾科一代页设置。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta"><span id="dsLastUpdate">—</span></span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('fabricsensor');
+            var app = document.getElementById('dsApp');
+            var shell = DebugShell.init(app);
+            function reloadParams() {
+                var nodes = app.querySelectorAll('[data-dd-key]');
+                Promise.all(Array.prototype.map.call(nodes, function (el) {
+                    var key = el.getAttribute('data-dd-key');
+                    return DebugShell.getAdv(key).then(function (cfg) {
+                        var raw = cfg && cfg.KeyValue != null ? String(cfg.KeyValue).trim() : '';
+                        if (el.type === 'checkbox') {
+                            el.checked = raw === '' ? el.getAttribute('data-dd-default') === '1' : (raw === '1' || raw.toLowerCase() === 'true');
+                        } else if (raw !== '') {
+                            el.value = raw;
+                        }
+                    }).catch(function () {});
+                })).then(function () {
+                    shell.setUpdated();
+                    shell.log('已重新读取传感器参数', 'ok');
+                });
+            }
+            document.getElementById('btnReload').addEventListener('click', reloadParams);
+            document.getElementById('btnReloadTop').addEventListener('click', reloadParams);
+            shell.setUpdated();
+            shell.log('加装有无布传感器配置已加载', 'info');
+        });
+    </script>
+</body>
+</html>

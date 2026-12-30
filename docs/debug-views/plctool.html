@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - PLC 调试</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <style>
+    /* 跟随全局 --dbg-* 主题变量，状态红/绿保留。 */
+    :root {
+        --plc-bg: var(--dbg-bg, #E4E7EB);
+        --plc-panel: var(--dbg-panel, #F4F5F7);
+        --plc-header: var(--dbg-header, #D5D8DC);
+        --plc-border: var(--dbg-border, #C5CAD0);
+        --plc-text: var(--dbg-text, #1F2328);
+        --plc-muted: var(--dbg-muted, #4B5563);
+        --plc-accent: var(--dbg-accent, #4B5563);
+        --plc-accent-text: var(--dbg-accent-contrast, #F5F5F5);
+        --plc-input: var(--dbg-input-bg, #FFFFFF);
+        --plc-ok: var(--dbg-ok, #0F7B4C);
+        --plc-err: var(--dbg-err, #A3100D);
+        --plc-ok-fill: var(--dbg-ok, #0F7B4C);
+        --plc-err-fill: var(--dbg-err, #B42318);
+    }
+
+    body {
+        background-color: var(--plc-bg) !important;
+        color: var(--plc-text) !important;
+        font-family: var(--font);
+        font-size: var(--fs-md, 14px);
+    }
+
+    .container {
+        max-width: none !important;
+        width: 100%;
+        padding: 12px 24px 20px;
+        box-sizing: border-box;
+    }
+
+    /* Header row & inline status pill */
+    .plc-head-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 8px;
+        margin-bottom: 10px;
+        border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+        min-height: 28px;
+    }
+
+    .plc-head-left {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    .plc-head-row h1 {
+        margin: 0 !important;
+        font-size: var(--fs-xl, 18px) !important;
+        font-weight: 700;
+        line-height: 1.3;
+    }
+
+    .plc-conn-indicator {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 24px;
+        padding: 0 10px;
+        border-radius: 999px;
+        border: 1px solid var(--plc-border);
+        background-color: var(--plc-panel);
+        color: var(--plc-muted);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+    }
+
+    .plc-conn-indicator .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: var(--dbg-scroll-thumb, #8C939C);
+        flex: 0 0 auto;
+    }
+
+    .plc-conn-indicator.ok {
+        color: var(--plc-ok);
+        border-color: var(--dbg-ok-border, var(--plc-ok));
+        background-color: var(--dbg-ok-bg, var(--plc-panel));
+    }
+
+    .plc-conn-indicator.ok .dot {
+        background-color: var(--plc-ok);
+    }
+
+    .plc-conn-indicator.err {
+        color: var(--plc-err);
+        border-color: var(--dbg-err-border, var(--plc-err));
+        background-color: var(--dbg-err-bg, var(--plc-panel));
+    }
+
+    .plc-conn-indicator.err .dot {
+        background-color: var(--plc-err);
+    }
+
+    /* Tooltip styles */
+    .form-label {
+        position: relative;
+        cursor: help;
+        display: inline-block;
+        flex: 0 0 138px;
+        width: 138px;
+        min-width: 0;
+        text-align: right;
+        margin: 0;
+        font-size: var(--fs-sm, 13px);
+        line-height: 1.35;
+        color: var(--plc-muted);
+    }
+
+    .form-label::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 8px 12px;
+        background-color: var(--plc-accent);
+        color: var(--plc-accent-text);
+        border-radius: 4px;
+        font-size: 12px;
+        white-space: pre-line;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.2s ease;
+        z-index: 1000;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        min-width: 150px;
+        text-align: left;
+        pointer-events: none;
+        margin-bottom: 8px;
+    }
+
+    .form-label:hover::after {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    /* Add a small arrow to the tooltip */
+    .form-label::before {
+        content: '';
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 6px solid transparent;
+        border-top-color: var(--plc-accent);
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.2s ease;
+        pointer-events: none;
+        margin-bottom: -4px;
+    }
+
+    .form-label:hover::before {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    .title {
+        display: flex;
+        align-items: center;
+    }
+
+    .title img {
+        width: 24px;
+        height: 24px;
+        margin-right: 10px;
+    }
+
+    /* Unified top toolbar */
+    .plc-top-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
+        padding: 6px 0 12px;
+        margin: 0 0 16px;
+        background-color: transparent;
+        border: 0;
+        border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: 0;
+        box-sizing: border-box;
+    }
+
+    .plc-metrics {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        flex: 0 0 auto;
+    }
+
+    .display-box {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        height: var(--ctl-h, 36px);
+        min-width: 116px;
+        padding: 0 12px;
+        margin: 0;
+        background-color: var(--dbg-panel, var(--plc-panel));
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+        color: var(--dbg-text-strong, var(--plc-text));
+        font-family: var(--font-mono);
+        font-size: var(--fs-kpi, 18px);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        border-radius: var(--ctl-radius, 6px);
+        box-sizing: border-box;
+        white-space: nowrap;
+    }
+
+    .display-unit {
+        font-size: var(--fs-xs, 12px);
+        font-weight: 500;
+        margin-left: 5px;
+        color: var(--plc-muted);
+        opacity: 1;
+    }
+
+    .button-group {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        flex: 1 1 auto;
+    }
+
+    .control-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: var(--ctl-h, 36px);
+        min-height: var(--ctl-h, 36px);
+        min-width: 72px;
+        padding: 0 var(--ctl-pad-x, 14px);
+        background-color: transparent;
+        border: 1px solid var(--plc-border);
+        color: var(--plc-text);
+        font-size: var(--fs-md, 14px);
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        border-radius: var(--ctl-radius, 6px);
+        cursor: pointer;
+        box-sizing: border-box;
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .control-btn:hover {
+        background-color: var(--dbg-hover, #3A424C);
+        border-color: var(--dbg-border, #3A424C);
+        color: var(--dbg-text-strong, var(--plc-text));
+    }
+
+    .backup-restore-group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+        padding-left: 12px;
+        border-left: 1px solid var(--plc-border);
+    }
+
+    .file-input-wrapper {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .file-input {
+        display: none;
+    }
+
+    @media (max-width: 960px) {
+        .backup-restore-group {
+            padding-left: 0;
+            border-left: none;
+        }
+    }
+
+    .status-box {
+        border: 1px solid var(--plc-border);
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 5px;
+        background-color: var(--plc-panel);
+    }
+
+    .status-label {
+        font-weight: bold;
+        margin-right: 10px;
+        color: var(--plc-muted);
+    }
+
+    .status-value {
+        font-size: 18px;
+        color: var(--plc-text);
+    }
+
+    /* Responsive panel grid (prevents narrow panel overflow) */
+    .panel-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+        gap: 20px 28px;
+        margin: 0 0 16px;
+    }
+
+    @media (max-width: 440px) {
+        .panel-container {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .panel {
+        min-width: 0;
+        margin: 0;
+        padding: 12px 2px 4px;
+        border: 0;
+        border-top: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: 0;
+        background-color: transparent;
+        color: var(--plc-text);
+        box-sizing: border-box;
+        overflow: visible;
+    }
+
+    .panel-title {
+        font-size: var(--fs-lg, 15px);
+        font-weight: 700;
+        margin: 0 0 12px;
+        border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+        padding-bottom: 8px;
+        color: var(--dbg-text-strong, var(--plc-text));
+    }
+
+    .form-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        min-width: 0;
+    }
+
+    .form-group:last-child {
+        margin-bottom: 0;
+    }
+
+    .input-wrapper {
+        display: flex;
+        align-items: center;
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .correction-field .input-wrapper {
+        flex-wrap: wrap;
+    }
+
+    .form-input {
+        width: 120px;
+        height: var(--ctl-h, 36px);
+        min-height: var(--ctl-h, 36px);
+        padding: 4px 10px;
+        font-family: var(--font-mono);
+        font-size: var(--fs-md, 14px);
+        font-variant-numeric: tabular-nums;
+        box-sizing: border-box;
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: var(--ctl-radius, 6px);
+        background-color: var(--plc-input);
+        color: var(--plc-text);
+    }
+
+    .form-input.display-only {
+        background-color: var(--dbg-panel, var(--plc-header));
+        cursor: pointer;
+        border: 1px solid var(--dbg-border-soft, transparent);
+        color: var(--plc-text);
+    }
+
+    .form-input.display-only:hover {
+        border: 1px solid var(--plc-accent);
+        background-color: var(--dbg-panel, var(--plc-header));
+    }
+
+    .form-input.editing {
+        background-color: var(--plc-input);
+        border: 1px solid var(--plc-accent);
+        box-shadow: 0 0 0 2px rgba(var(--bs-primary-rgb, 74, 83, 96), 0.28);
+        color: var(--plc-text);
+    }
+
+    .enter-icon {
+        cursor: pointer;
+        color: var(--plc-accent);
+        font-weight: bold;
+    }
+
+    .write-status {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        padding: 8px 14px;
+        border-radius: 5px;
+        font-size: 13px;
+        background-color: var(--plc-header);
+        color: var(--plc-text);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        z-index: 2000;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+    }
+
+    .write-status.show {
+        opacity: 1;
+    }
+
+    .write-status.success {
+        background-color: var(--plc-ok-fill);
+        color: var(--plc-accent-text, #fff);
+    }
+
+    .write-status.error {
+        background-color: var(--plc-err-fill);
+        color: var(--plc-accent-text, #fff);
+    }
+
+    .radio-group {
+        color: var(--plc-text);
+    }
+
+    .footer {
+        padding: 10px;
+        background-color: var(--plc-panel);
+        color: var(--plc-muted);
+        border-top: 1px solid var(--plc-border);
+    }
+
+    .emergency-btn,
+    .emergency-btn:hover {
+        background-color: var(--plc-err-fill);
+        border-color: var(--plc-err-fill);
+        color: var(--plc-accent-text, #fff);
+    }
+
+    .reset-btn,
+    .reset-btn:hover {
+        background-color: var(--plc-accent);
+        border-color: var(--plc-accent);
+        color: var(--plc-accent-text);
+    }
+
+    .normal {
+        color: var(--plc-ok);
+    }
+
+    .error {
+        color: var(--plc-err);
+    }
+
+    .status-notification {
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 4px;
+        white-space: nowrap;
+        background-color: var(--plc-accent);
+        color: var(--plc-accent-text);
+        opacity: 0;
+        transition: opacity 0.18s;
+    }
+
+    .status-notification.show {
+        opacity: 1;
+    }
+
+    .status-notification.success {
+        background-color: var(--plc-ok-fill);
+        color: var(--plc-accent-text, #fff);
+    }
+
+    .status-notification.error {
+        background-color: var(--plc-err-fill);
+        color: var(--plc-accent-text, #fff);
+    }
+
+    .status-notification.loading {
+        background-color: var(--plc-accent);
+        color: var(--plc-accent-text);
+    }
+
+    .file-input-btn,
+    .restore-btn,
+    .restore-btn:hover,
+    .backup-btn,
+    .backup-btn:hover,
+    .weight-cal-btn,
+    .weight-cal-btn:hover {
+        background-color: transparent;
+        border-color: var(--plc-border);
+        color: var(--plc-text);
+    }
+
+    .file-input-btn:hover,
+    .restore-btn:hover,
+    .backup-btn:hover,
+    .weight-cal-btn:hover {
+        background-color: var(--dbg-hover, #C5CAD0);
+        color: var(--dbg-text-strong, var(--plc-text));
+    }
+
+    .weight-cal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(47, 54, 64, 0.45);
+        z-index: 3000;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+    }
+
+    .weight-cal-overlay.show {
+        display: flex;
+    }
+
+    .weight-cal-dialog {
+        width: 620px;
+        max-width: 96vw;
+        max-height: 92vh;
+        overflow-y: auto;
+        background: var(--plc-bg);
+        border: 1px solid var(--plc-border);
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(47, 54, 64, 0.25);
+        color: var(--plc-text);
+    }
+
+    .weight-cal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        border-bottom: 1px solid var(--dbg-border-soft, var(--plc-border));
+        background: var(--dbg-panel, var(--plc-header));
+        color: var(--dbg-text-strong, var(--plc-text));
+    }
+
+    .weight-cal-header h3 {
+        margin: 0;
+        font-size: var(--fs-lg, 15px);
+        font-weight: 700;
+        color: var(--plc-text);
+    }
+
+    .weight-cal-close {
+        background: transparent;
+        border: none;
+        color: var(--plc-accent);
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 6px;
+    }
+
+    .weight-cal-body {
+        padding: 14px 16px 18px;
+    }
+
+    .weight-cal-live {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 12px;
+        margin-bottom: 12px;
+    }
+
+    .weight-cal-live .item {
+        background: var(--plc-panel);
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: 5px;
+        padding: 8px 10px;
+    }
+
+    .weight-cal-live .item .k {
+        font-size: 12px;
+        color: var(--plc-muted);
+    }
+
+    .weight-cal-live .item .v {
+        font-size: var(--fs-kpi, 18px);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: var(--plc-accent);
+    }
+
+    .weight-cal-step {
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        background: var(--plc-panel);
+    }
+
+    .weight-cal-step h4 {
+        margin: 0 0 6px;
+        font-size: 14px;
+        color: var(--plc-text);
+    }
+
+    .weight-cal-step p {
+        margin: 0 0 8px;
+        font-size: 13px;
+        color: var(--plc-muted);
+    }
+
+    .weight-cal-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+    }
+
+    .weight-cal-row label {
+        min-width: 140px;
+        color: var(--plc-muted);
+        font-size: 13px;
+    }
+
+    .weight-cal-row input {
+        width: 120px;
+        min-height: var(--ctl-h, 36px);
+        height: var(--ctl-h, 36px);
+        padding: 5px 10px;
+        font-size: var(--fs-md, 14px);
+        font-family: var(--font-mono);
+        border-radius: var(--ctl-radius, 6px);
+        background: var(--plc-input);
+        color: var(--plc-text);
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+    }
+
+    .weight-cal-formula {
+        font-family: var(--font-mono);
+        font-size: var(--fs-xs, 12px);
+        color: var(--plc-muted);
+        margin: 4px 0 8px;
+    }
+
+    .weight-cal-msg {
+        min-height: 22px;
+        font-size: 13px;
+        margin-top: 4px;
+    }
+
+    .weight-cal-msg.ok {
+        color: var(--plc-ok);
+    }
+
+    .weight-cal-msg.err {
+        color: var(--plc-err);
+    }
+
+    .weight-cal-msg.warn {
+        color: var(--dbg-warn, #8A6D1B);
+    }
+    
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+        background-color: var(--plc-input) !important;
+        color: var(--plc-text) !important;
+        border: 1px solid var(--plc-border) !important;
+    }
+    
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+        background-color: var(--plc-input) !important;
+        border-color: var(--plc-accent) !important;
+        outline: none;
+        box-shadow: 0 0 0 0.15rem rgba(var(--bs-primary-rgb, 74, 83, 96), 0.25);
+    }
+    
+    input[type="radio"],
+    input[type="checkbox"] {
+        accent-color: var(--plc-accent);
+    }
+    
+    .connected {
+        color: var(--plc-ok);
+    }
+    
+    .disconnected {
+        color: var(--plc-err);
+    }
+
+    .switch {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+        flex: 0 0 auto;
+    }
+
+    .switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: var(--dbg-scroll-thumb, #8C939C);
+        transition: .3s;
+        border-radius: 24px;
+    }
+
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 3px;
+        bottom: 3px;
+        background-color: var(--dbg-input-bg);
+        transition: .3s;
+        border-radius: 50%;
+    }
+
+    input:checked + .slider {
+        background-color: var(--plc-accent);
+    }
+
+    input:checked + .slider:before {
+        transform: translateX(20px);
+    }
+
+    input.display-only + .slider {
+        cursor: default;
+        opacity: 0.8;
+    }
+
+    .correction-method-toggle {
+        display: inline-flex;
+        align-items: stretch;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+        padding: 0;
+        border: 1px solid var(--dbg-border-soft, var(--plc-border));
+        border-radius: 5px;
+        overflow: hidden;
+        cursor: pointer;
+        background-color: transparent;
+        font-size: 12px;
+        line-height: 1.25;
+    }
+
+    .correction-method-segment {
+        padding: 6px 10px;
+        color: var(--plc-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        transition: background-color 0.2s, color 0.2s;
+    }
+
+    .correction-method-segment.active {
+        background-color: var(--plc-accent);
+        color: var(--plc-accent-text);
+    }
+
+    .correction-method-toggle:hover .correction-method-segment:not(.active) {
+        background-color: var(--dbg-hover, #C5CAD0);
+        color: var(--plc-text);
+    }
+
+    .correction-method-value {
+        flex: 0 0 auto;
+        margin-left: 0;
+        min-width: 24px;
+        padding: 3px 6px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 12px;
+        line-height: 1.25;
+        border: 1px solid var(--plc-border);
+        border-radius: 4px;
+        background-color: var(--plc-input);
+        color: var(--plc-accent);
+    }
+
+    .value-with-unit {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .value-with-unit .form-input {
+        width: 120px;
+        box-sizing: border-box;
+        padding-right: 44px;
+    }
+
+    .param-unit {
+        position: absolute;
+        right: 6px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--plc-muted);
+        font-size: 12px;
+        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+    <div id="debug-navbar"></div>
+    <div class="container">
+    <div class="plc-head-row">
+        <div class="plc-head-left">
+            <h1>PLC 调试</h1>
+            <span id="plc-conn-indicator" class="plc-conn-indicator"><span class="dot" aria-hidden="true"></span><span class="txt">连接中...</span></span>
+        </div>
+        <div id="status-notification" class="status-notification"></div>
+    </div>
+    <div class="plc-top-bar main-display">
+        <div class="plc-metrics">
+            <div class="display-box">
+                <span id="position-value">-64.00</span>
+                <span class="display-unit">m</span>
+            </div>
+            <div class="display-box">
+                <span id="speed-value">0.00</span>
+                <span class="display-unit">m/s</span>
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="control-btn" id="start-btn">启动</button>
+            <button class="control-btn" id="stop-btn">停止</button>
+            <button class="control-btn" id="reset-pos-btn">复位</button>
+            <button class="control-btn" id="pause-btn">暂停</button>
+            <button class="control-btn" id="zero-btn">全部归零</button>
+            <button class="control-btn" id="encoder-reset-btn">编码器归零</button>
+            <button class="control-btn" id="labeller-zero-btn">贴标机归零</button>
+            <button class="control-btn emergency-btn" id="emergency-btn">急停</button>
+            <button class="control-btn reset-btn" id="reset-alarm-btn">报警复位</button>
+        </div>
+        <div class="backup-restore-group">
+            <button class="control-btn backup-btn" id="backup-btn">备份寄存器</button>
+            <div class="file-input-wrapper">
+                <button class="control-btn restore-btn" id="restore-file-btn">导入寄存器</button>
+                <input type="file" id="restore-file" class="file-input" accept=".json">
+            </div>
+            <button class="control-btn weight-cal-btn" id="weight-cal-open-btn">称重标定</button>
+        </div>
+    </div>
+
+    <div id="weight-cal-overlay" class="weight-cal-overlay" role="dialog" aria-modal="true" aria-labelledby="weight-cal-title">
+        <div class="weight-cal-dialog">
+            <div class="weight-cal-header">
+                <h3 id="weight-cal-title">称重标定</h3>
+                <button type="button" class="weight-cal-close" id="weight-cal-close-btn" aria-label="关闭">&times;</button>
+            </div>
+            <div class="weight-cal-body">
+                <div class="weight-cal-live">
+                    <div class="item">
+                        <div class="k">仪表反馈 VW238</div>
+                        <div class="v" id="weight-cal-fb">--</div>
+                    </div>
+                    <div class="item">
+                        <div class="k">换算重量（0～400kg）</div>
+                        <div class="v" id="weight-cal-kg">--</div>
+                    </div>
+                    <div class="item">
+                        <div class="k">标定下限 VW234（0kg）</div>
+                        <div class="v" id="weight-cal-min">--</div>
+                    </div>
+                    <div class="item">
+                        <div class="k">标定上限 VW236（400kg）</div>
+                        <div class="v" id="weight-cal-max">--</div>
+                    </div>
+                </div>
+
+                <div class="weight-cal-step">
+                    <h4>第一步 · 空秤定零点</h4>
+                    <p>秤上清空，确认仪表显示 <strong>0</strong>，读取 VW238 并写入下限 VW234。</p>
+                    <button type="button" class="control-btn backup-btn" id="weight-cal-step1-btn">读取为零点 → 写入 VW234</button>
+                </div>
+
+                <div class="weight-cal-step">
+                    <h4>第二步 · 10kg 采样</h4>
+                    <p>放上 <strong>10kg</strong> 砝码，确认仪表显示 10，读取当时的 VW238 填入电脑端（不直接写 PLC）。</p>
+                    <div class="weight-cal-row">
+                        <label for="weight-cal-f10">仪表 10KG 时反馈值</label>
+                        <input type="number" id="weight-cal-f10" step="1">
+                        <button type="button" class="control-btn" id="weight-cal-step2-btn">读取当前 VW238</button>
+                    </div>
+                </div>
+
+                <div class="weight-cal-step">
+                    <h4>第三步 · 计算 400kg 上限</h4>
+                    <p class="weight-cal-formula">VW236 = (F10 − VW234) / 10 × 400 + VW234</p>
+                    <div class="weight-cal-row">
+                        <label>预览上限 VW236</label>
+                        <input type="text" id="weight-cal-preview" readonly>
+                        <button type="button" class="control-btn restore-btn" id="weight-cal-step3-btn">计算并写入 VW236</button>
+                    </div>
+                </div>
+
+                <div class="weight-cal-msg" id="weight-cal-msg"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dynamic panels will be loaded here -->
+    <div class="panel-container"></div>
+
+    <!-- <footer class="footer">
+        <div class="connection-status">
+            连接状态: <span id="connection-status" class="connected">已连接</span>
+        </div>
+    </footer> -->
+</div>
+
+    <!-- 只加载这一份面板配置，不要再引用 /js/plcconfig.js -->
+<script src="../js/plcconfig.js"></script>
+<script>
+    // Debug mode flag
+    const debugMode = true;
+
+    // Global variables
+    let positionValue = 0;
+    let speedValue = 0;
+    let currentEditingInput = null;
+
+    // Initialize panels when document is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        initializePanels();
+        setupInputHandlers();
+        setupTooltips();
+    });
+
+    // Function to set up tooltips for form labels
+    function setupTooltips() {
+        const formLabels = document.querySelectorAll('.form-label');
+        formLabels.forEach(label => {
+            const fieldId = label.getAttribute('for');
+            if (fieldId) {
+                const fieldInfo = window.getRegisterByFieldId(fieldId);
+                if (fieldInfo) {
+                    const tooltipText = `地址: ${fieldInfo.addr}\n类型: ${fieldInfo.type}${fieldInfo.bit !== undefined ? '\n位: ' + fieldInfo.bit : ''}`;
+                    label.setAttribute('data-tooltip', tooltipText);
+                }
+            }
+        });
+    }
+
+    // Function to set up input handlers
+    function setupInputHandlers() {
+        const allInputs = document.querySelectorAll('.form-input, .switch input[type="checkbox"]');
+        allInputs.forEach(input => {
+            setupInputEventListeners(input);
+        });
+
+        document.querySelectorAll('.correction-method-toggle').forEach(toggle => {
+            toggle.addEventListener('click', function() {
+                const nextValue = this.dataset.value === '1' ? 0 : 1;
+                window.updateCorrectionMethodButton(this, nextValue === 1);
+                writeToPLC(this.id, nextValue);
+            });
+        });
+    }
+
+    // Function to set up event listeners for an input
+    function setupInputEventListeners(input) {
+        const enterIcon = document.getElementById(input.id + '-enter');
+
+        if (input.type === 'checkbox') {
+            // For bit type fields (checkboxes)
+            input.addEventListener('change', function() {
+                writeToPLC(this.id, this.checked ? 1 : 0);
+            });
+        } else {
+            // For other input types
+            input.addEventListener('click', function() {
+                if (currentEditingInput) {
+                    revertInputToDisplayOnly(currentEditingInput);
+                }
+                makeInputEditable(this);
+            });
+
+            input.addEventListener('blur', function() {
+                handleInputBlur(this);
+            });
+
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    this.blur();
+                }
+            });
+        }
+
+        if (enterIcon) {
+            enterIcon.style.display = 'none';
+            enterIcon.addEventListener('click', function() {
+                input.blur();
+            });
+        }
+    }
+
+    // Function to make input editable
+    function makeInputEditable(input) {
+        input.classList.remove('display-only');
+        input.removeAttribute('readonly');
+        input.classList.add('editing');
+        input.focus();
+        currentEditingInput = input;
+
+        const enterIcon = document.getElementById(input.id + '-enter');
+        if (enterIcon) {
+            enterIcon.style.display = 'inline-block';
+        }
+    }
+
+    // Function to revert input to display-only
+    function revertInputToDisplayOnly(input) {
+        input.classList.add('display-only');
+        input.setAttribute('readonly', true);
+        input.classList.remove('editing');
+
+        const enterIcon = document.getElementById(input.id + '-enter');
+        if (enterIcon) {
+            enterIcon.style.display = 'none';
+        }
+    }
+
+    // Function to handle input blur
+    function handleInputBlur(input) {
+        writeToPLC(input.id, input.value);
+        revertInputToDisplayOnly(input);
+        currentEditingInput = null;
+    }
+
+    // Function to write values to PLC based on input ID
+    function writeToPLC(inputId, value) {
+        const registerInfo = window.getRegisterByFieldId(inputId);
+        if (!registerInfo) {
+            if (debugMode) console.log(`No register mapping found for field: ${inputId}`);
+            return;
+        }
+
+        // Show loading notification
+        showNotification(`正在写入寄存器 ${registerInfo.addr}...`, 'loading');
+
+        // Write to PLC register using the address and type from the register info
+        if (registerInfo.type === 'bit') {
+
+            //set input readonly while write is in flight so periodic poll won't overwrite
+            let input = document.getElementById(inputId);
+            if (input) {
+                input.setAttribute('readonly', 'true');
+            }
+
+            writeBit(registerInfo.addr, value, registerInfo.type, registerInfo.bit)
+                .then(result => {
+                    // Find the label for this field
+                    const inputLabel = document.querySelector(`label[for="${inputId}"]`) ||
+                        document.querySelector(`label.form-label:has(+ div > #${inputId})`);
+                    const fieldName = inputLabel ? inputLabel.textContent : inputId;
+                    showWriteStatus(result, `${fieldName}设置 ${value}成功`, `${fieldName}设置 ${value}失败`);
+                })
+                .finally(() => {
+                    setTimeout(() => {
+                        let input = document.getElementById(inputId);
+                        if (input) {
+                            input.setAttribute('readonly', 'false');
+                        }
+                    }, 1500);
+                });
+
+        } else {
+            let input = document.getElementById(inputId);
+            const isCheckbox = input && input.type === 'checkbox';
+            if (isCheckbox) {
+                input.setAttribute('readonly', 'true');
+            }
+            writeRegister(registerInfo.addr, value, registerInfo.type)
+                .then(result => {
+                    // Find the label for this field
+                    const inputLabel = document.querySelector(`label[for="${inputId}"]`) ||
+                        document.querySelector(`label.form-label:has(+ div > #${inputId})`);
+                    const fieldName = inputLabel ? inputLabel.textContent : inputId;
+                    showWriteStatus(result, `${fieldName}设置 ${value}成功`, `${fieldName}设置 ${value}失败`);
+                })
+                .finally(() => {
+                    if (isCheckbox) {
+                        setTimeout(() => {
+                            let el = document.getElementById(inputId);
+                            if (el) {
+                                el.setAttribute('readonly', 'false');
+                            }
+                        }, 1500);
+                    }
+                });
+        }
+    }
+
+    // Function to show write status popup
+    function showWriteStatus(success, successMsg, errorMsg) {
+        // Create write status element if it doesn't exist
+        let writeStatus = document.getElementById('write-status');
+        if (!writeStatus) {
+            writeStatus = document.createElement('div');
+            writeStatus.id = 'write-status';
+            writeStatus.className = 'write-status';
+            document.body.appendChild(writeStatus);
+        }
+
+        // Set message and style based on success
+        writeStatus.textContent = success ? successMsg : errorMsg;
+        writeStatus.className = success ? 'write-status success show' : 'write-status error show';
+
+
+        // Hide after 1 second
+        setTimeout(() => {
+            writeStatus.className = writeStatus.className.replace('show', '');
+        }, 1000);
+    }
+
+    // Function to update the UI with PLC data
+    function updateUI(data) {
+        // Update main display values
+        document.getElementById('position-value').textContent = data['position-value'] !== undefined ? data['position-value'].toFixed(2) : positionValue.toFixed(2);
+        document.getElementById('speed-value').textContent = data['speed-value'] !== undefined ? data['speed-value'].toFixed(2) : speedValue.toFixed(2);
+
+        // Update status indicator
+        if (data['plc-status'] !== undefined) {
+            let statusIndicator = document.getElementById('status-indicator');
+            if (!statusIndicator) {
+                statusIndicator = document.createElement('div');
+                statusIndicator.id = 'status-indicator';
+                statusIndicator.style.position = 'fixed';
+                statusIndicator.style.top = '10px';
+                statusIndicator.style.left = '50%';
+                statusIndicator.style.transform = 'translateX(-50%)';
+                statusIndicator.style.padding = '10px';
+                statusIndicator.style.borderRadius = '5px';
+                statusIndicator.style.zIndex = '1000';
+                document.body.appendChild(statusIndicator);
+            }
+            if (data['plc-status'] === 0) {
+                statusIndicator.className = 'status-indicator normal';
+                statusIndicator.textContent = '正常';
+                statusIndicator.style.backgroundColor = '#28a745';
+                statusIndicator.style.color = '#fff';
+            } else {
+                statusIndicator.className = 'status-indicator error';
+                statusIndicator.textContent = '错误';
+                statusIndicator.style.backgroundColor = '#dc3545';
+                statusIndicator.style.color = '#fff';
+            }
+        }
+
+        // Update all input fields if they're not being edited
+        for (const key in PLC_PANELS) {
+            const panel = PLC_PANELS[key];
+            for (const field of panel.fields) {
+                const fieldId = field.id;
+
+                // Skip if this field is currently being edited
+                if (currentEditingInput && currentEditingInput.id === fieldId) {
+                    if (debugMode) {
+                        console.log(`Skipping update for ${fieldId} because it's being edited`);
+                    }
+                    continue;
+                }
+
+                const element = document.getElementById(fieldId);
+                if (element) {
+                    if (field.type === 'correctionMethod') {
+                        if (data[fieldId] !== undefined) {
+                            const isOn = parseInt(data[fieldId]) === 1;
+                            window.updateCorrectionMethodButton(element, isOn);
+                        }
+                    } else if (field.type === 'bit' || field.type === 'shortSwitch') {
+                        // Handle bit / shortSwitch toggle fields (checkboxes)
+                        if (data[fieldId] !== undefined) {
+
+                            //if input is readonly, skip
+                            if (element.getAttribute('readonly') === 'true') {
+                                continue;
+                            }
+
+                            const value = parseInt(data[fieldId]);
+                            // For bit fields, check if the specific bit is set using the bit field from configuration
+                            const bitValue = value === 1;
+                            if (element.type === 'checkbox') {
+                                element.checked = bitValue;
+                            } else {
+                                element.value = bitValue ? '1' : '0';
+                            }
+                        }
+
+                    } else {
+                        // Handle regular input fields
+                        if (data[fieldId] !== undefined) {
+                            // Format the value based on the register type
+                            let displayValue = data[fieldId];
+                            if (field.type === 'float') {
+                                displayValue = displayValue.toFixed(2);
+                            }
+                            // Update the input value
+                            element.value = displayValue;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Update connection status in footer
+        //document.getElementById('connection-status').textContent = '已连接';
+        //document.getElementById('connection-status').className = 'connected';
+    }
+
+    // Function to fetch PLC register data
+    function fetchPLCData() {
+        // Log current editing state before fetch
+        if (debugMode && currentEditingInput) {
+            console.log(`Before fetch: Currently editing ${currentEditingInput.id}`);
+        }
+
+        fetch('/api/v0/plc/regs')
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Log current editing state before processing data
+                if (debugMode && currentEditingInput) {
+                    console.log(`Before processing: Currently editing ${currentEditingInput.id}`);
+                }
+
+                // Process the data using the new panel configuration
+                const processedData = {};
+
+                // Iterate through all panels and their fields
+                for (const panelKey in PLC_PANELS) {
+                    const panel = PLC_PANELS[panelKey];
+                    for (const field of panel.fields) {
+                        const addr = field.addr.toString();
+                        const addr1 = (field.addr + 1).toString();
+
+                        if (data[addr] !== undefined) {
+                            let value;
+
+                            // Parse the value based on the field type
+                            if (field.type === 'float') {
+                                let value1 = data[addr];
+                                let value2 = data[addr1];
+                                // Combine the two 16-bit values into a single 32-bit value
+                                let combinedValue = (value1 << 16) | value2;
+                                // Parse the combined value as a float
+                                value = new Float32Array(new Uint32Array([combinedValue]).buffer)[0];
+                            } else if (field.type === 'int') {
+                                let value1 = data[addr];
+                                let value2 = data[addr1];
+
+                                //parse 2 value from 2 unsigned short by bit
+                                let fval = (value1 << 16) | value2;
+                                value = fval;
+                            } else if (field.type === 'short') {
+                                value = parseInt(data[addr]); // Convert to boolean for radio buttons
+                            } else if (field.type === 'shortSwitch') {
+                                value = parseInt(data[addr], 10) !== 0 ? 1 : 0;
+                            } else if (field.type === 'bit' || field.type === 'correctionMethod') {
+                                //parse bit value from ushort
+                                let value1 = data[addr];
+                                let bit = field.bit;
+                                value = (value1 & (1 << bit)) > 0 ? 1 : 0;
+                            } else {
+                                value = data[addr];
+                            }
+
+                            // Store in processed data using the field ID as the key
+                            processedData[field.id] = value;
+                        }
+                    }
+                }
+
+                // Update the UI with the processed data
+                updateUI(processedData);
+                if (typeof updateWeightCalModal === 'function') {
+                    updateWeightCalModal(data);
+                }
+
+                // Log current editing state after processing data
+                if (debugMode && currentEditingInput) {
+                    console.log(`After processing: Currently editing ${currentEditingInput.id}`);
+                }
+
+                //update last encoder value
+                let encoderValue = document.getElementById('encoder-value').value;
+                if (encoderValue) {
+                    {
+                        encoderSpeed = (encoderValue - last_encoder_value) * 0.05 / 1000;
+                        //update encoder speed value
+                        let encoderSpeedValue = document.getElementById('encoder-speed');
+                        if (encoderSpeedValue) {
+                            encoderSpeedValue.value = encoderSpeed.toFixed(2);
+                        }
+                    }
+                    last_encoder_value = encoderValue;
+
+                    //update main position value
+                    let mainPositionValue = document.getElementById('main-position-value');
+                    if (mainPositionValue) {
+                        mainPositionValue.value = (encoderValue * 0.05 / 1000).toFixed(2);
+                    }
+
+                    //set position value 
+                    let positionValue = document.getElementById('position-value');
+                    if (positionValue) {
+                        positionValue.innerHTML = (encoderValue * 0.05 / 1000).toFixed(2);
+                    }
+
+                    //set speed value
+                    let speedValue = document.getElementById('speed-value');
+                    if (speedValue) {
+                        speedValue.innerHTML = encoderSpeed.toFixed(2);
+                    }
+                }
+
+                // Update steady connection indicator (do not flash notification every poll)
+                setConnIndicator('ok', '已连接');
+                if (lastNotificationSource === 'poll') {
+                    clearNotification();
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching PLC data:', error);
+                setConnIndicator('err', '连接失败');
+                showNotification('连接失败: ' + error.message, 'error', 'poll');
+            });
+    }
+
+    // Function to read a specific register by address
+    function readRegister(addr, type = 'short') {
+        return fetch(`/api/v0/plc/reg?addr=${addr}&type=${type}`)
+            .then(response => response.json())
+            .then(data => {
+                return data.value;
+            })
+            .catch(error => {
+                console.error(`Error reading register ${addr}:`, error);
+                return null;
+            });
+    }
+
+    // Function to write to a specific register
+    function writeRegister(addr, value, type = 'short') {
+        // Show loading notification
+        showNotification(`正在写入寄存器 ${addr}...`, 'loading');
+
+        return fetch(`/api/v0/plc/reg/set?addr=${addr}&value=${value}&type=${type}`, {
+                method: 'GET'
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(`寄存器 ${addr} 写入${value}成功`, 'success');
+                return data.success === 1;
+            })
+            .catch(error => {
+                console.error(`Error writing to register ${addr}:`, error);
+                showNotification(`寄存器 ${addr} 写入${value}失败: ${error.message}`, 'error');
+                return false;
+            });
+    };
+
+    function writeBit(addr, value, type = 'bit', bit = 0) {
+        return fetch(`/api/v0/plc/bit/set?addr=${addr}&value=${value}&type=do&bit=${bit}`, {
+                method: 'GET'
+            })
+            .then(response => response.json())
+            .then(data => {
+                showNotification(`寄存器 ${addr} 写入${value}成功`, 'success');
+                return data.success === 1;
+
+            })
+            .catch(error => {
+                console.error(`Error writing to bit ${addr}:`, error);
+                showNotification(`寄存器 ${addr} 写入${value}失败: ${error.message}`, 'error');
+                return false;
+            })
+
+    };
+
+
+    // Function to read a register by name
+    function readRegisterByName(name) {
+        return fetch(`/api/v0/plc/reg/name?name=${name}`)
+            .then(response => response.json())
+            .then(data => {
+                return data.value;
+            })
+            .catch(error => {
+                console.error(`Error reading register ${name}:`, error);
+                return null;
+            });
+    }
+
+    // Function to write to a register by name
+    function writeRegisterByName(name, value, type = 'short') {
+        return fetch(`/api/v0/plc/reg/name/set?name=${name}&value=${value}&type=${type}`, {
+                method: 'GET'
+            })
+            .then(response => response.json())
+            .then(data => {
+                return data.success === true;
+            })
+            .catch(error => {
+                console.error(`Error writing to register ${name}:`, error);
+                return false;
+            });
+    }
+
+    // Function to send a command to the PLC
+    function sendCommand(command) {
+        return fetch(`/api/v0/plc/command?command=${command}`, {
+                method: 'GET'
+            })
+            .then(response => response.json())
+            .then(data => {
+                return data.success === true;
+            })
+            .catch(error => {
+                console.error(`Error sending command ${command}:`, error);
+                return false;
+            });
+    }
+
+    // Function to set motor speed
+    function setMotorSpeed(speed) {
+        // Show loading notification
+        showNotification(`正在设置电机速度...`, 'loading');
+
+        return fetch(`/api/v0/plc/motor/speed?value=${speed}`, {
+                method: 'POST'
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! Status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                showNotification(`电机速度设置成功`, 'success');
+                return data.success === true;
+            })
+            .catch(error => {
+                console.error(`Error setting motor speed:`, error);
+                showNotification(`电机速度设置失败: ${error.message}`, 'error');
+                return false;
+            });
+    }
+
+    // Function to get PLC alarms
+    function getPLCAlarms() {
+        return fetch('/api/v0/plc/alarm')
+            .then(response => response.json())
+            .then(data => {
+                // Process alarm data
+                return data;
+            })
+            .catch(error => {
+                console.error('Error getting PLC alarms:', error);
+                return {};
+            });
+    }
+
+    // Set up event listeners for buttons
+    document.getElementById('start-btn').addEventListener('click', function() {
+        sendCommand('Start').then(success => {
+            if (success) {
+                console.log('PLC started successfully');
+            }
+        });
+    });
+
+    document.getElementById('stop-btn').addEventListener('click', function() {
+        sendCommand('Stop').then(success => {
+            if (success) {
+                console.log('PLC stopped successfully');
+            }
+        });
+    });
+
+    document.getElementById('reset-pos-btn').addEventListener('click', function() {
+        sendCommand('Reset').then(success => {
+            if (success) {
+                console.log('PLC reset successfully');
+            }
+        });
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', function() {
+        sendCommand('Pause').then(success => {
+            if (success) {
+                console.log('PLC paused successfully');
+            }
+        });
+    });
+
+    document.getElementById('emergency-btn').addEventListener('click', function() {
+        sendCommand('EmergencyStop').then(success => {
+            if (success) {
+                console.log('Emergency stop executed');
+            }
+        });
+    });
+
+    document.getElementById('reset-alarm-btn').addEventListener('click', function() {
+        // Reset alarms
+        sendCommand('AlarmReset').then(success => {
+            if (success) {
+                console.log('Alarms reset successfully');
+            }
+        });
+    });
+
+    document.getElementById('labeller-zero-btn').addEventListener('click', function() {
+        sendCommand('LabellerZero').then(success => {
+            if (success) {
+                console.log('Label machine zeroed successfully');
+            }
+        });
+    });
+
+    document.getElementById('zero-btn').addEventListener('click', function() {
+        showNotification('正在执行全部归零...', 'loading');
+        sendCommand('Zero').then(success => {
+            if (success) {
+                console.log('PLC zeroed successfully');
+                showNotification('全部归零命令已发送', 'success');
+            } else {
+                showNotification('全部归零命令发送失败', 'error');
+            }
+        });
+    });
+
+    document.getElementById('encoder-reset-btn').addEventListener('click', function() {
+        showNotification('正在执行编码器归零...', 'loading');
+        sendCommand('EncoderReset').then(success => {
+            if (success) {
+                console.log('Encoder reset successfully');
+                showNotification('编码器归零命令已发送', 'success');
+            } else {
+                showNotification('编码器归零命令发送失败', 'error');
+            }
+        });
+    });
+
+    let last_encoder_value = 0;
+    let notificationTimer = null;
+    let lastNotificationSource = '';
+
+
+    // Fetch PLC data periodically
+    fetchPLCData(); // Initial fetch
+    setInterval(fetchPLCData, 1000); // Update every second
+
+    // Fetch PLC alarms periodically
+    getPLCAlarms(); // Initial fetch
+    setInterval(getPLCAlarms, 5000); // Update every 5 seconds
+
+    function setConnIndicator(state, text) {
+        const ind = document.getElementById('plc-conn-indicator');
+        if (!ind) return;
+        ind.className = 'plc-conn-indicator' + (state ? ' ' + state : '');
+        const txt = ind.querySelector('.txt');
+        if (txt) txt.textContent = text || '';
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        ind.title = (text || '') + ' (' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) + ')';
+    }
+
+    function clearNotification() {
+        if (notificationTimer) {
+            clearTimeout(notificationTimer);
+            notificationTimer = null;
+        }
+        lastNotificationSource = '';
+        const notification = document.getElementById('status-notification');
+        if (notification) {
+            notification.className = 'status-notification';
+        }
+    }
+
+    // Function to show status notification
+    function showNotification(message, type, source) {
+        const notification = document.getElementById('status-notification');
+        if (!notification) return;
+        if (notificationTimer) {
+            clearTimeout(notificationTimer);
+            notificationTimer = null;
+        }
+        lastNotificationSource = source || 'action';
+        notification.textContent = message;
+        notification.className = 'status-notification ' + type + ' show';
+
+        // Hide notification after 3 seconds for success messages
+        if (type === 'success') {
+            notificationTimer = setTimeout(() => {
+                notification.className = 'status-notification';
+                lastNotificationSource = '';
+                notificationTimer = null;
+            }, 3000);
+        }
+    }
+
+    // Function to backup PLC registers
+    async function backupRegisters() {
+        try {
+            showNotification('正在获取寄存器数据...', 'loading');
+
+            // Fetch all register data
+            const response = await fetch('/api/v0/plc/regs');
+            if (!response.ok) {
+                throw new Error(`HTTP error! Status: ${response.status}`);
+            }
+            const data = await response.json();
+
+            //back up reg < 1024
+            let backupData = {};
+
+            //backup reg in PLC_PANELS
+            for (const panelKey in PLC_PANELS) {
+                const panel = PLC_PANELS[panelKey];
+                for (const field of panel.fields) {
+                    //get field value from element id
+                    let fieldValue = document.getElementById(field.id).value;
+                    if (field.type === 'bit' || field.type === 'shortSwitch' || field.type === 'correctionMethod') {
+                        continue;
+                    }
+                    backupData[field.addr] = fieldValue;
+                }
+            }
+
+            // Create a JSON file with timestamp
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = `plc_registers_${timestamp}.json`;
+
+            // Create and download the file
+            const blob = new Blob([JSON.stringify(backupData, null, 2)], {
+                type: 'application/json'
+            });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            showNotification('寄存器数据备份成功', 'success');
+        } catch (error) {
+            console.error('Error backing up registers:', error);
+            showNotification('寄存器数据备份失败: ' + error.message, 'error');
+        }
+    }
+
+    // Function to restore PLC registers
+    async function restoreRegisters(file) {
+        try {
+            showNotification('正在读取备份文件...', 'loading');
+
+            // Read the JSON file
+            const fileContent = await file.text();
+            const registers = JSON.parse(fileContent);
+
+            // Confirm with user
+            if (!confirm('确定要恢复寄存器数据吗？这将覆盖当前的所有寄存器值。')) {
+                showNotification('已取消恢复操作', 'loading');
+                return;
+            }
+
+            showNotification('正在恢复寄存器数据...', 'loading');
+
+            // Restore each register value
+            let successCount = 0;
+            let failCount = 0;
+
+            for (const [addr, value] of Object.entries(registers)) {
+                try {
+                    // Get the field info from PLC_PANELS configuration
+                    let fieldType = 'undefined'; // default type
+                    let bit = 0;
+                    for (const panelKey in PLC_PANELS) {
+                        const panel = PLC_PANELS[panelKey];
+                        for (const field of panel.fields) {
+                            if (field.addr.toString() === addr) {
+                                fieldType = field.type;
+                                bit = field.bit;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (fieldType === 'undefined') {
+                        console.error(`未找到寄存器 ${addr} 的配置`);
+                        continue;
+                    }
+                    let v = 0;
+                    if (fieldType === 'float') {
+                        v = parseFloat(value);
+                    } else if (fieldType === 'int') {
+                        v = parseInt(value);
+                    } else if (fieldType === 'short') {
+                        v = parseInt(value);
+                    } else if (fieldType === 'shortSwitch') {
+                        v = parseInt(value) ? 1 : 0;
+                        fieldType = 'short';
+                    } else if (fieldType === 'bit') {
+                        v = parseInt(value);
+                    }
+
+                    if (fieldType === 'bit') {
+                        const success = await writeBit(addr, v, fieldType, bit);
+                        if (success) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } else {
+                        const success = await writeRegister(addr, v, fieldType);
+                        if (success) {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    }
+
+
+                } catch (error) {
+                    console.error(`Error restoring register ${addr}:`, error);
+                    failCount++;
+                }
+            }
+
+            // Show final status
+            if (failCount === 0) {
+                showNotification(`成功恢复 ${successCount} 个寄存器值`, 'success');
+            } else {
+                showNotification(`恢复完成: ${successCount} 成功, ${failCount} 失败`, 'error');
+            }
+
+            // Refresh the display
+            fetchPLCData();
+
+        } catch (error) {
+            console.error('Error restoring registers:', error);
+            showNotification('寄存器数据恢复失败: ' + error.message, 'error');
+        }
+    }
+
+    // Add event listeners for backup and restore buttons
+    document.getElementById('backup-btn').addEventListener('click', backupRegisters);
+
+    //restore file btn
+    document.getElementById('restore-file-btn').addEventListener('click', function() {
+
+        //restore file input
+        let fileInput = document.getElementById('restore-file');
+        fileInput.click();
+    });
+
+    document.getElementById('restore-file').addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            if (file.type === 'application/json' || file.name.endsWith('.json')) {
+                console.log('restore file', file);
+                restoreRegisters(file);
+            } else {
+                showNotification('请选择有效的 JSON 文件', 'error');
+            }
+        }
+    });
+
+    const WEIGHT_CAL_ADDR = {
+        min: 117, // VW234 0x75
+        max: 118, // VW236 0x76
+        fb: 119   // VW238 0x77
+    };
+
+    function parsePlcShort(regs, addr) {
+        const raw = Number(regs[String(addr)]);
+        return Number.isFinite(raw) ? (raw & 0xFFFF) : null;
+    }
+
+    function setWeightCalMsg(text, kind) {
+        const el = document.getElementById('weight-cal-msg');
+        if (!el) return;
+        el.textContent = text || '';
+        el.className = 'weight-cal-msg' + (kind ? ' ' + kind : '');
+    }
+
+    function computeWeightCalMax(f10, vw234) {
+        return Math.round((f10 - vw234) / 10 * 400 + vw234);
+    }
+
+    function updateWeightCalPreview() {
+        const f10 = Number(document.getElementById('weight-cal-f10').value);
+        const vw234Text = document.getElementById('weight-cal-min').textContent;
+        const vw234 = Number(vw234Text);
+        const preview = document.getElementById('weight-cal-preview');
+        if (!Number.isFinite(f10) || !Number.isFinite(vw234) || vw234Text === '--') {
+            preview.value = '';
+            return;
+        }
+        const vw236 = computeWeightCalMax(f10, vw234);
+        preview.value = String(vw236);
+    }
+
+    function updateWeightCalModal(regs) {
+        const overlay = document.getElementById('weight-cal-overlay');
+        if (!overlay || !overlay.classList.contains('show') || !regs) return;
+
+        const fb = parsePlcShort(regs, WEIGHT_CAL_ADDR.fb);
+        const min = parsePlcShort(regs, WEIGHT_CAL_ADDR.min);
+        const max = parsePlcShort(regs, WEIGHT_CAL_ADDR.max);
+
+        document.getElementById('weight-cal-fb').textContent = fb === null ? '--' : String(fb);
+        document.getElementById('weight-cal-min').textContent = min === null ? '--' : String(min);
+        document.getElementById('weight-cal-max').textContent = max === null ? '--' : String(max);
+
+        const kgEl = document.getElementById('weight-cal-kg');
+        if (fb !== null && min !== null && max !== null && max !== min) {
+            const kg = (fb - min) * 400 / (max - min);
+            kgEl.textContent = (Number.isFinite(kg) ? kg.toFixed(2) : '--') + ' kg';
+        } else {
+            kgEl.textContent = '--';
+        }
+        updateWeightCalPreview();
+    }
+
+    function openWeightCalDialog() {
+        const overlay = document.getElementById('weight-cal-overlay');
+        overlay.classList.add('show');
+        setWeightCalMsg('空秤显示 0 后点第一步；放上 10kg 后点第二步读取。', '');
+        fetchPLCData();
+    }
+
+    function closeWeightCalDialog() {
+        document.getElementById('weight-cal-overlay').classList.remove('show');
+    }
+
+    document.getElementById('weight-cal-open-btn').addEventListener('click', openWeightCalDialog);
+    document.getElementById('weight-cal-close-btn').addEventListener('click', closeWeightCalDialog);
+    document.getElementById('weight-cal-overlay').addEventListener('click', function(e) {
+        if (e.target === this) closeWeightCalDialog();
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && document.getElementById('weight-cal-overlay').classList.contains('show')) {
+            closeWeightCalDialog();
+        }
+    });
+    document.getElementById('weight-cal-f10').addEventListener('input', updateWeightCalPreview);
+
+    document.getElementById('weight-cal-step1-btn').addEventListener('click', async function() {
+        const fb = parseInt(document.getElementById('weight-cal-fb').textContent, 10);
+        if (!Number.isFinite(fb)) {
+            setWeightCalMsg('无法读取 VW238，请确认 PLC 已连接。', 'err');
+            return;
+        }
+        if (!confirm('确认仪表显示 0？将把 VW238=' + fb + ' 写入下限 VW234。')) return;
+        const ok = await writeRegister(WEIGHT_CAL_ADDR.min, fb, 'short');
+        if (ok) {
+            document.getElementById('weight-cal-min').textContent = String(fb);
+            setWeightCalMsg('已写入 VW234=' + fb + '（0kg 零点）。请放上 10kg 砝码后执行第二步。', 'ok');
+            updateWeightCalPreview();
+        } else {
+            setWeightCalMsg('写入 VW234 失败。', 'err');
+        }
+    });
+
+    document.getElementById('weight-cal-step2-btn').addEventListener('click', function() {
+        const fb = parseInt(document.getElementById('weight-cal-fb').textContent, 10);
+        if (!Number.isFinite(fb)) {
+            setWeightCalMsg('无法读取 VW238，请确认 PLC 已连接。', 'err');
+            return;
+        }
+        document.getElementById('weight-cal-f10').value = String(fb);
+        updateWeightCalPreview();
+        const vw234 = Number(document.getElementById('weight-cal-min').textContent);
+        if (Number.isFinite(vw234) && fb === vw234) {
+            setWeightCalMsg('10kg 反馈与零点相同，无法标定。请确认已放上 10kg 砝码。', 'warn');
+        } else if (Number.isFinite(vw234) && fb < vw234) {
+            setWeightCalMsg('已记录 F10=' + fb + '。反馈小于零点，方向异常，请核对后再写入上限。', 'warn');
+        } else {
+            setWeightCalMsg('已记录 10kg 反馈 F10=' + fb + '。可点第三步计算并写入 VW236。', 'ok');
+        }
+    });
+
+    document.getElementById('weight-cal-step3-btn').addEventListener('click', async function() {
+        const f10 = Number(document.getElementById('weight-cal-f10').value);
+        const vw234 = Number(document.getElementById('weight-cal-min').textContent);
+        if (!Number.isFinite(vw234) || document.getElementById('weight-cal-min').textContent === '--') {
+            setWeightCalMsg('请先完成第一步，写入 VW234。', 'err');
+            return;
+        }
+        if (!Number.isFinite(f10)) {
+            setWeightCalMsg('请先填写或读取「仪表 10KG 时反馈值」。', 'err');
+            return;
+        }
+        if (f10 === vw234) {
+            setWeightCalMsg('10kg 与 0kg 反馈相同，无法标定。', 'err');
+            return;
+        }
+        if (f10 < vw234) {
+            setWeightCalMsg('10kg 反馈小于零点，方向异常，未写入。', 'err');
+            return;
+        }
+        const vw236 = computeWeightCalMax(f10, vw234);
+        if (vw236 < 0 || vw236 > 65535) {
+            setWeightCalMsg('计算结果 VW236=' + vw236 + ' 超出 0～65535，未写入。', 'err');
+            return;
+        }
+        document.getElementById('weight-cal-preview').value = String(vw236);
+        if (!confirm('将写入上限 VW236=' + vw236 + '\n公式: (' + f10 + ' − ' + vw234 + ') / 10 × 400 + ' + vw234)) return;
+        const ok = await writeRegister(WEIGHT_CAL_ADDR.max, vw236, 'short');
+        if (ok) {
+            document.getElementById('weight-cal-max').textContent = String(vw236);
+            setWeightCalMsg('标定完成：VW234=' + vw234 + '，F10=' + f10 + '，VW236=' + vw236 + '（400kg）。', 'ok');
+        } else {
+            setWeightCalMsg('写入 VW236 失败。', 'err');
+        }
+    });
+</script>
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script>document.addEventListener('DOMContentLoaded', function() { initDebugNavbar('plctool'); });</script>
+</body>
+</html>

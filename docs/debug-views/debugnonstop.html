@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - 不停机贴标模块</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .ns-group-title {
+            font-size: var(--fs-sm, 13px);
+            font-weight: 600;
+            color: var(--dbg-text-strong, var(--dbg-text));
+            margin: 0 0 8px;
+        }
+        .ns-cmd-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        .ns-cmd-row input[type="text"],
+        .ns-cmd-row input[type="number"],
+        .ns-cmd-row input:not([type]) {
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            background: var(--dbg-input-bg);
+            color: var(--dbg-text);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            height: 34px;
+            padding: 0 8px;
+            width: 118px;
+            box-sizing: border-box;
+        }
+        .ns-code {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            background: var(--dbg-panel);
+            border: 1px solid var(--dbg-border-soft);
+            border-radius: 4px;
+            padding: 8px 10px;
+            min-height: 44px;
+            color: var(--dbg-text);
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .ns-code.cmd-fail {
+            border-color: var(--dbg-err-border, var(--dbg-err));
+            color: var(--dbg-err);
+            background: var(--dbg-err-bg);
+        }
+        .ns-kv-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 4px 16px;
+        }
+        .ns-kv {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 5px 0;
+            border-bottom: 1px solid var(--dbg-border-soft);
+            font-size: 12px;
+        }
+        .ns-kv span { color: var(--dbg-muted); }
+        .ns-kv b {
+            font-weight: 600;
+            color: var(--dbg-text-strong, var(--dbg-text));
+            text-align: right;
+            word-break: break-all;
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+        }
+        .ns-status-cols {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px 24px;
+        }
+        .ns-ports {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar" data-debug-active-page="debugnonstop"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">不停机贴标模块</h1>
+                        <span class="ds-conn-state" id="dsConnState">未知</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name" title="NonStopLabeler">不停机贴标器</span>
+                        <span class="ds-dev-sub" id="nsLabelerSub">— · 115200 8N1</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn ok compact" data-cmd="open">打开</button>
+                        <button type="button" class="ds-btn danger compact" data-cmd="close" data-confirm="close 不关闭串口。若当时正在运行并且已经连接，还会关掉灯带并发送 J0 停止对边。继续？">停止</button>
+                        <button type="button" class="ds-btn compact" data-cmd="PING">PING</button>
+                        <button type="button" class="ds-btn compact" id="btnRefresh">刷新</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="conn">连接</button>
+                            <button type="button" data-ds-group="task">任务</button>
+                            <button type="button" data-ds-group="review">复核</button>
+                            <button type="button" data-ds-group="light">灯带</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <!-- 连接 -->
+                                    <tr data-ds-kv="conn" data-dbkey="IsEnabledTicketWithNotStop" data-desc="启用不停机贴标与读码器设备（仅启动时读取装配，改后需重启）。">
+                                        <td class="k">启用不停机</td>
+                                        <td><input type="checkbox" data-dd-key="IsEnabledTicketWithNotStop" data-dd-remark="是否启用不停机贴标" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="NonStopLabelling.ProtocolVersion" data-desc="协议版本：0 为原版，1 为 XOR 校验帧；仅启动时决定装配，改后需重启。">
+                                        <td class="k">协议版本</td>
+                                        <td>
+                                            <select id="nsProtocol" data-dd-key="NonStopLabelling.ProtocolVersion" data-dd-remark="不停机贴标协议版本 0=原版 1=XOR校验版" data-dd-restart="1">
+                                                <option value="0">0 原版</option>
+                                                <option value="1">1 XOR 校验</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="NonStopLabelling.LabelerPortName" data-desc="贴标模块串口名（115200 8N1），下次打开串口时读取。">
+                                        <td class="k">贴标串口</td>
+                                        <td><input id="nsLabelerPort" type="text" placeholder="COM11" data-dd-key="NonStopLabelling.LabelerPortName" data-dd-remark="不停机贴标模块串口名"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="NonStopLabelling.RequireLabelAck" data-desc="发送 B\\r\\n 后是否等待下位机 OK 反馈（0 不等待，1 等待），下次打开或发标读取。">
+                                        <td class="k">等待 OK</td>
+                                        <td>
+                                            <select id="nsRequireAck" data-dd-key="NonStopLabelling.RequireLabelAck" data-dd-remark="不停机贴标是否等待不停机贴标模块下位机OK反馈，1等待，0不等待">
+                                                <option value="0" selected>0 不等待</option>
+                                                <option value="1">1 等待</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="NonStopLabelling.LabelAckTimeoutMs" data-desc="贴标模块响应超时（100～10000 ms），下次打开或发标读取。">
+                                        <td class="k">响应超时 ms</td>
+                                        <td><input id="nsAckTimeout" type="number" min="100" max="10000" step="1" value="1000" data-dd-key="NonStopLabelling.LabelAckTimeoutMs" data-dd-remark="不停机贴标模块响应超时，单位ms"></td>
+                                    </tr>
+                                    <tr data-ds-kv="conn" data-dbkey="NonStopLabelling.CommandRetryCount" data-desc="贴标模块串口重连次数（0～5），下次打开或发标读取。">
+                                        <td class="k">重连次数</td>
+                                        <td><input id="nsRetry" type="number" min="0" max="5" step="1" value="2" data-dd-key="NonStopLabelling.CommandRetryCount" data-dd-remark="不停机贴标模块串口重连次数"></td>
+                                    </tr>
+
+                                    <!-- 任务 -->
+                                    <tr data-ds-kv="task" data-dbkey="NonStopLabelling.TaskMode" data-desc="任务策略：0 按疵点贴标，1 按整数米或码贴标；启动时读取（复核选脚本重读）。" hidden>
+                                        <td class="k">任务模式</td>
+                                        <td>
+                                            <select id="nsTaskMode" data-dd-key="NonStopLabelling.TaskMode" data-dd-remark="不停机贴标任务：0按疵点贴标，1按整数米或码贴标" data-dd-restart="1">
+                                                <option value="0">0 按疵点</option>
+                                                <option value="1">1 按整数米或码</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="task" data-dbkey="NonStopLabelling.MinLabelCommandIntervalMs" data-desc="最小发标命令间隔（1～10000 ms，须大于接触延迟；异常将修正为延迟+1），需重启。 " hidden>
+                                        <td class="k">最小间隔 ms</td>
+                                        <td><input id="nsMinInterval" type="number" min="1" max="10000" step="1" value="401" data-dd-key="NonStopLabelling.MinLabelCommandIntervalMs" data-dd-remark="最小发标命令间隔，单位毫秒；必须大于 LabelActionDelayMs" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="task" data-dbkey="NonStopLabelling.LabelActionDelayMs" data-desc="发标命令到标签落布的延迟（1～10000 ms，越界回退 400），用于提前量，需重启。" hidden>
+                                        <td class="k">接触延迟 ms</td>
+                                        <td><input id="nsActionDelay" type="number" min="0" step="1" value="400" data-dd-key="NonStopLabelling.LabelActionDelayMs" data-dd-remark="发标命令到标签实际落布的延迟，单位毫秒；用于提前量和扫码截止时间" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="task" data-dbkey="NonStopLabelling.ActualSpeedRatio" data-desc="实际布速相对 PLC SpeedValue 的倍率（≤0 回退 1.11），启动时读入，需重启。" hidden>
+                                        <td class="k">布速倍率</td>
+                                        <td><input id="nsSpeedRatio" type="number" min="0" step="0.01" value="1.11" data-dd-key="NonStopLabelling.ActualSpeedRatio" data-dd-remark="实际布速相对 PLC SpeedValue 的倍率，由测速标定" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="task" data-dbkey="NonStopLabelling.ReaderMaxWaitDistanceMm" data-desc="贴标机到 SR-X 的实际布料距离（mm，≤0 回退 250；非标签间距），需重启。" hidden>
+                                        <td class="k">到读码器 mm</td>
+                                        <td><input id="nsWaitMm" type="number" min="1" step="1" value="250" data-dd-key="NonStopLabelling.ReaderMaxWaitDistanceMm" data-dd-remark="贴标机到 SR-X 的实际布料距离，单位毫米；不用于计算标签间距" data-dd-restart="1"></td>
+                                    </tr>
+
+                                    <!-- 复核 -->
+                                    <tr data-ds-kv="review" data-dbkey="NonStopLabelling.ReviewMergeTimeoutMs" data-desc="复核缓存脚本超时时间（1000～600000 ms），复核任务启动时读取，需重启。" hidden>
+                                        <td class="k">复核超时 ms</td>
+                                        <td><input id="nsReviewTimeout" type="number" min="1000" max="600000" step="1000" value="120000" data-dd-key="NonStopLabelling.ReviewMergeTimeoutMs" data-dd-remark="复核缓存脚本超时时间，单位ms" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="review" data-dbkey="NonStopLabelling.ReviewMergeMaxAttempts" data-desc="复核缓存脚本最大重试次数（1～100），复核任务启动时读取，需重启。" hidden>
+                                        <td class="k">复核重试</td>
+                                        <td><input id="nsReviewAttempts" type="number" min="1" max="100" step="1" value="10" data-dd-key="NonStopLabelling.ReviewMergeMaxAttempts" data-dd-remark="复核缓存脚本最大重试次数" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="review" data-dbkey="NonStopLabelling.OutputDir" data-desc="不停机贴标映射输出目录（可留空）。" hidden>
+                                        <td class="k">映射目录</td>
+                                        <td><input id="nsOutputDir" type="text" placeholder="可空" data-dd-key="NonStopLabelling.OutputDir" data-dd-remark="不停机贴标映射输出目录"></td>
+                                    </tr>
+                                    <tr data-ds-kv="review" data-dbkey="NonStopLabelling.ReviewMergeOutputDir" data-desc="不停机贴标复核缓存目录（空则使用应用目录下 review_merge）。" hidden>
+                                        <td class="k">复核缓存</td>
+                                        <td><input id="nsReviewDir" type="text" placeholder="空则 review_merge" data-dd-key="NonStopLabelling.ReviewMergeOutputDir" data-dd-remark="不停机贴标复核缓存目录，空则使用应用目录review_merge"></td>
+                                    </tr>
+
+                                    <!-- 灯带 -->
+                                    <tr data-ds-kv="light" data-dbkey="LightBandColor" data-desc="同串口灯带取色（与灯带 2 共用），走 /api/v0/settings/lightband/set 保存。" hidden>
+                                        <td class="k">取色器</td>
+                                        <td><input id="lightColor" type="color" value="#00000f" title="灯带颜色"></td>
+                                    </tr>
+                                    <tr data-ds-kv="light" data-dbkey="LightBandColor" data-desc="灯带红色分量 R（0～255），修改后自动或点保存参数写入 LightBandColor。" hidden>
+                                        <td class="k">红 R (0-255)</td>
+                                        <td><input id="lightR" type="number" min="0" max="255" step="1" value="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="light" data-dbkey="LightBandColor" data-desc="灯带绿色分量 G（0～255），修改后自动或点保存参数写入 LightBandColor。" hidden>
+                                        <td class="k">绿 G (0-255)</td>
+                                        <td><input id="lightG" type="number" min="0" max="255" step="1" value="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="light" data-dbkey="LightBandColor" data-desc="灯带蓝色分量 B（0～255），修改后自动或点保存参数写入 LightBandColor。" hidden>
+                                        <td class="k">蓝 B (0-255)</td>
+                                        <td><input id="lightB" type="number" min="0" max="255" step="1" value="15"></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests" id="nsTopTests">
+                    <button type="button" class="ds-btn danger compact" data-cmd="trigger" data-confirm="trigger 按当前 RequireLabelAck 配置发送 B。继续？">trigger 生产贴标</button>
+                    <button type="button" class="ds-btn danger compact" data-cmd="B" data-confirm="B 会贴标一次，并等待 EVT LABEL DONE 或无标报警，最长约 30 秒。继续？">B 协议贴标</button>
+                    <button type="button" class="ds-btn compact" data-cmd="Q">Q 状态</button>
+                    <button type="button" class="ds-btn compact" data-cmd="STA">STA</button>
+                    <button type="button" class="ds-btn danger compact" data-cmd="S">S 停止</button>
+                    <button type="button" class="ds-btn compact" data-cmd="WK">WK 清报警</button>
+                    <a class="ds-btn compact" href="/views/debugnonstop_keyence" style="margin-left:auto;">基恩士 SR-X 读码器</a>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="status">运行状态与串口</button>
+                        <button type="button" data-ds-tab="proto">贴标协议</button>
+                        <button type="button" data-ds-tab="light">同串口灯带</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>启用与协议版本</h3>
+                                <ul>
+                                    <li title="IsEnabledTicketWithNotStop / NonStopLabelling.ProtocolVersion">串口固定 115200 8N1。不停机贴标开关和协议版本都在程序启动时装配，改完要重启。</li>
+                                    <li title="nonstop_labeler">协议 0 是原版，协议 1 是带异或校验的帧。设备类型不变，说明里会标出异或。</li>
+                                    <li title="isopen / isconnected / J0">打开和已连接返回同一个标志。停止只做逻辑停止：若正在运行会关灯带并发送 J0，串口不释放。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>反馈超时与任务时序修正</h3>
+                                <ul>
+                                    <li title="RequireLabelAck / B / EVT LABEL DONE">生产贴标发送 B。需要回执时等待下位机 OK，不需要时写出即成功。协议里的 B 按钮会等到贴标完成或无标报警，最长约 30 秒。</li>
+                                    <li title="MinLabelCommandIntervalMs / LabelActionDelayMs / ActualSpeedRatio / ReaderMaxWaitDistanceMm">指令间隔和动作延时不在 1 到 10000 时，分别回到 401 和 400。间隔不大于延时时，自动改成延时加 1。速度比不大于 0 时回到 1.11。读码等待距离不大于 0 时回到 250 毫米。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>同串口灯带与 SR-X 读码器拆分</h3>
+                                <ul>
+                                    <li title="LightBandColor / SS…SS">固件 1.47L 起，同一串口可以发灯带帧。颜色存在系统参数里，和光带 2 共用。生产贴标不再驱动灯带，这里只用于联调。</li>
+                                    <li>基恩士 SR-X 读码器已拆分为独立调试页：<a href="/views/debugnonstop_keyence">基恩士 SR-X 读码器</a>。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="proto" hidden>
+                        <div id="protoPanel">
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">连接与生产贴标</div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn ok compact" data-cmd="open">open 打开串口</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="close" data-confirm="close 不关闭串口。若当时正在运行并且已经连接，还会关掉灯带并发送 J0 停止对边。继续？">close 逻辑停止</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="isopen">isopen</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="isconnected">isconnected</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="trigger" data-confirm="trigger 按当前 RequireLabelAck 配置发送 B。继续？">trigger 生产贴标</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="label" data-confirm="label 与 trigger 相同，会再发送一次 B。继续？">label</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">查询</div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn compact" data-cmd="PING">PING</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="Q">Q 状态</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="STA">STA</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="V">V 版本</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="J">J 查询对边</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="H">H 帮助</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="?">?</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">对边、归零、清零</div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn compact" data-cmd="J1" data-confirm="J1 会启动对边跟随。继续？">J1 启动对边</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="J0" data-confirm="J0 会停止对边。继续？">J0 停止对边</button>
+                                    <input id="homeHz" inputmode="numeric" placeholder="归零 Hz，可空">
+                                    <button type="button" class="ds-btn danger compact" data-action="home" data-confirm="O 会物理归零。对边开启时会先关闭对边，结束后停在原点。当前原版和 XOR 最长都约 30 秒。频率可空，填写时须在 100～150000 Hz。继续？">O 归零</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="Z" data-confirm="Z 会把计数和软件位置清零。继续？">Z 清零</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="C" data-confirm="C 与 Z 相同，会把计数和软件位置清零。继续？">C 清零</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">X 轴运动（距离 ≤ 2000 mm，速度 ≤ 594 mm/s，右为正方向）</div>
+                                <div class="ns-cmd-row">
+                                    <input id="moveMm" inputmode="decimal" placeholder="距离/位置 mm" value="100">
+                                    <input id="moveSpeed" inputmode="decimal" placeholder="速度 mm/s，可空">
+                                    <button type="button" class="ds-btn compact" data-action="move" data-op="L" data-confirm="L 会相对左移。继续？">L 左移</button>
+                                    <button type="button" class="ds-btn compact" data-action="move" data-op="R" data-confirm="R 会相对右移。原点有效时固件会拒绝并回 ERR LIMIT ORIGIN。继续？">R 右移</button>
+                                    <button type="button" class="ds-btn compact" data-action="move" data-op="X" data-confirm="X 会走到绝对位置。向右且原点有效时会回 ERR LIMIT ORIGIN。继续？">X 绝对位置</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="S">S 停止</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">贴标、吹气与报警（WT 2000～60000 ms，YA/YD/RP 0～60000 ms）</div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn danger compact" data-cmd="B" data-confirm="B 会贴标一次，并等待 EVT LABEL DONE 或无标报警，最长约 30 秒。继续？">B 贴标并等待完成</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="WK">WK 清报警</button>
+                                    <input id="alarmMs" inputmode="numeric" placeholder="无标阈值 ms" value="8000">
+                                    <button type="button" class="ds-btn compact" data-action="wt">WT 设置阈值</button>
+                                    <input id="blowMs" inputmode="numeric" placeholder="吹气 ms" value="0">
+                                    <button type="button" class="ds-btn compact" data-action="blow" data-op="YA">YA 提前</button>
+                                    <button type="button" class="ds-btn compact" data-action="blow" data-op="YD">YD 延迟</button>
+                                    <button type="button" class="ds-btn compact" data-action="blow" data-op="RP">RP 延迟兼容</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">灯带快捷 &amp; 厂内联调</div>
+                                <div class="ns-cmd-row" style="margin-bottom:6px;">
+                                    <button type="button" class="ds-btn compact" data-cmd="SS01R255G000B000D1000SS">单点1000红</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="SS01R0G0B0D0SS">全灭</button>
+                                    <button type="button" class="ds-btn compact" data-bs-toggle="collapse" data-bs-target="#factoryCmds">展开/收起厂内联调</button>
+                                </div>
+                                <div class="collapse" id="factoryCmds">
+                                    <div class="ns-cmd-row" style="margin-bottom:6px;">
+                                        <input id="freqHz" inputmode="numeric" placeholder="频率 Hz" value="2000">
+                                        <button type="button" class="ds-btn compact" data-action="freq">F 巡航频率</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="D0">D0 向左</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="D1">D1 向右</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="E0">E0 释放力矩</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="E1">E1 使能力矩</button>
+                                    </div>
+                                    <div class="ns-cmd-row" style="margin-bottom:6px;">
+                                        <input id="pprValue" inputmode="numeric" placeholder="每转脉冲" value="1600">
+                                        <button type="button" class="ds-btn compact" data-action="ppr">K 每转脉冲</button>
+                                        <input id="pulseValue" inputmode="numeric" placeholder="脉冲数" value="340">
+                                        <button type="button" class="ds-btn compact" data-action="preset">N 预置脉冲</button>
+                                        <button type="button" class="ds-btn compact" data-action="runPreset" data-confirm="G 会按预置或指定脉冲运行。继续？">G 运行脉冲</button>
+                                        <input id="mrevValue" inputmode="numeric" placeholder="千分之一圈" value="1000">
+                                        <button type="button" class="ds-btn compact" data-action="mrev" data-confirm="M 会按千分之一圈运行。继续？">M 运行</button>
+                                    </div>
+                                    <div class="ns-cmd-row" style="margin-bottom:6px;">
+                                        <button type="button" class="ds-btn danger compact" data-cmd="GC" data-confirm="GC 会连续运行，不限行程。随后用 S 停止。继续？">GC 连续运行</button>
+                                        <button type="button" class="ds-btn danger compact" data-cmd="A" data-confirm="A 会左右各 500 mm 循环，不会自动结束。随后用 S 停止。继续？">A 演示循环</button>
+                                        <input id="testSpeed" inputmode="decimal" placeholder="往复速度" value="200">
+                                        <input id="testLeft" inputmode="decimal" placeholder="左距离 mm" value="100">
+                                        <input id="testRight" inputmode="decimal" placeholder="右距离 mm" value="100">
+                                        <button type="button" class="ds-btn danger compact" data-action="reciprocate" data-confirm="T 会做左右往复。启动后用 S 停止。继续？">T 往复</button>
+                                    </div>
+                                    <div class="ns-cmd-row">
+                                        <button type="button" class="ds-btn compact" data-cmd="RC1">RC1 加减速开</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="RC0">RC0 加减速关</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="RM1">RM1 模式</button>
+                                        <button type="button" class="ds-btn compact" data-cmd="RM0">RM0 模式</button>
+                                        <input id="accelValue" inputmode="numeric" placeholder="加速度" value="40000">
+                                        <button type="button" class="ds-btn compact" data-action="accel">RA 加速度</button>
+                                        <input id="decelValue" inputmode="numeric" placeholder="减速度" value="40000">
+                                        <button type="button" class="ds-btn compact" data-action="decel">RD 减速度</button>
+                                        <input id="startFreq" inputmode="numeric" placeholder="起跳 Hz" value="800">
+                                        <button type="button" class="ds-btn compact" data-action="startFreq">RS 起跳频率</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">自定义命令</div>
+                                <div class="ns-cmd-row">
+                                    <input id="rawCmd" style="width:320px;" placeholder="例如 L 100 200 或 SS03R125G125B125D1000D1200D2200SS" maxlength="128">
+                                    <button type="button" class="ds-btn danger compact" data-action="raw" data-confirm="自定义命令会按协议规则校验后发到贴标模块。继续？">发送</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">命令返回 &amp; STA 解析</div>
+                                <div class="ns-code" id="labelerCmdResult" style="margin-bottom:8px;">尚未测试</div>
+                                <div class="ns-kv-grid" id="staGrid"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="light" hidden>
+                        <div id="lightPanel">
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">颜色预设（写入 LightBandColor，也可在左侧「灯带」分组精细调整 RGB）</div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn danger compact" data-light-rgb="255,0,0">红</button>
+                                    <button type="button" class="ds-btn ok compact" data-light-rgb="0,255,0">绿</button>
+                                    <button type="button" class="ds-btn compact" data-light-rgb="0,0,255">蓝</button>
+                                    <button type="button" class="ds-btn compact" data-light-rgb="125,125,125">灰</button>
+                                    <button type="button" class="ds-btn compact" data-light-rgb="255,255,255">白</button>
+                                    <button type="button" class="ds-btn primary compact" data-action="light-save-color">保存颜色</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">单点距离（0～65535 mm，滑条 0～3000 mm）</div>
+                                <div class="ns-cmd-row">
+                                    <input id="lightX" inputmode="numeric" placeholder="X mm" value="1000">
+                                    <span class="ds-range-ctl">
+                                        <input id="lightXRange" type="range" min="0" max="3000" value="1000" style="width:180px;">
+                                    </span>
+                                    <button type="button" class="ds-btn primary compact" data-action="light-single">点亮单点</button>
+                                    <button type="button" class="ds-btn compact" data-action="light-single-red">单点红（纯数字）</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">多点距离（最多 16 个，整帧 ≤ 128 字节）</div>
+                                <div class="ns-cmd-row" style="margin-bottom:6px;">
+                                    <input id="lightDistances" style="width:260px;" placeholder="距离 mm，逗号分隔" value="1000,1200,2200">
+                                    <button type="button" class="ds-btn primary compact" data-action="light">发送 SS 帧</button>
+                                    <button type="button" class="ds-btn danger compact" data-action="light-off">全灭</button>
+                                    <button type="button" class="ds-btn compact" data-action="light-preview">仅预览帧</button>
+                                </div>
+                                <div class="ns-cmd-row">
+                                    <button type="button" class="ds-btn compact" data-action="light-example" data-distances="500">示例 500</button>
+                                    <button type="button" class="ds-btn compact" data-action="light-example" data-distances="1000">示例 1000</button>
+                                    <button type="button" class="ds-btn compact" data-action="light-example" data-distances="1000,1200">示例 1000,1200</button>
+                                    <button type="button" class="ds-btn compact" data-action="light-example" data-distances="1000,1200,2200">示例 三点</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <div class="ns-group-title">待发送帧 &amp; 命令结果</div>
+                                <div class="ns-code" id="lightWirePreview" style="margin-bottom:6px;">SS03R125G125B125D1000D1200D2200SS</div>
+                                <div class="ns-code" id="lightCmdResult">尚未测试</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="status">
+                        <div class="ns-status-cols">
+                            <div class="ds-subpanel">
+                                <h3>贴标模块状态</h3>
+                                <div id="labelerFields"></div>
+                            </div>
+                            <div class="ds-subpanel">
+                                <h3>系统参数快照</h3>
+                                <div id="configFields"></div>
+                            </div>
+                            <div class="ds-subpanel">
+                                <h3>运行中的任务</h3>
+                                <div id="taskFields"></div>
+                            </div>
+                        </div>
+                        <div class="ds-subpanel">
+                            <h3>本机串口</h3>
+                            <div class="ns-ports" id="portList">加载中…</div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <select id="nsPoll" aria-label="轮询">
+                                <option value="0">暂停</option>
+                                <option value="1000" selected>1s</option>
+                                <option value="2000">2s</option>
+                                <option value="5000">5s</option>
+                            </select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        const API = '/api/v0/devices/nonstop';
+        let shell = null;
+        let busy = false;
+        let prevConnected = null;
+        let lightColorDirty = false;
+        let lightBandSettings = { x_offset: 0, x_step: 2200, color_hex: '#00000f', port: '', device_type: 1 };
+        let lightColorSaveTimer = null;
+
+        function esc(value) {
+            return DebugShell.esc(value);
+        }
+
+        function kv(label, value) {
+            const text = (value === undefined || value === null || value === '') ? '--' : esc(value);
+            return '<div class="ns-kv"><span>' + esc(label) + '</span><b>' + text + '</b></div>';
+        }
+
+        function renderFields(id, rows) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = rows.join('');
+        }
+
+        function fieldValue(id) {
+            const el = document.getElementById(id);
+            return el ? el.value.trim() : '';
+        }
+
+        const STA_LABELS = {
+            BUSY: '运动中', FREQ: '频率 Hz', PPR: '每转脉冲', PW: '脉宽 us', DIR: '方向',
+            EN: '使能', RAMP: '加减速', MODE: '曲线', ACC: '加速度', DEC: '减速度', FS: '起跳 Hz',
+            TOTAL: '总脉冲', DONE: '已完成', REMAIN: '剩余', POS: '位置 mm',
+            IN1: '标签传感器', IN2: '对边1', R1: '标签上升沿', F1: '标签下降沿',
+            R2: '对边1上升沿', F2: '对边1下降沿', ORG: '原点', LIML: '左极限', LIMR: '右极限',
+            EDGE: '对边', PB15: '对边2', REEL: '卷标电机', ALM: '报警位'
+        };
+
+        function renderSta(text) {
+            const line = String(text || '').split('\n').filter(function (row) {
+                const trimmed = row.trim().toUpperCase();
+                return trimmed.indexOf('STA ') === 0 || trimmed === 'STA';
+            })[0];
+            const grid = document.getElementById('staGrid');
+            if (!line || !grid) return;
+            const pairs = line.trim().split(/\s+/).slice(1).filter(function (item) { return item.indexOf('=') > 0; });
+            if (!pairs.length) {
+                grid.innerHTML = '<span style="color:var(--dbg-muted);font-size:12px;">状态行没有键值</span>';
+                return;
+            }
+            grid.innerHTML = pairs.map(function (item) {
+                const eq = item.indexOf('=');
+                return kv(STA_LABELS[item.slice(0, eq)] ? (item.slice(0, eq) + ' ' + STA_LABELS[item.slice(0, eq)]) : item.slice(0, eq), item.slice(eq + 1));
+            }).join('');
+        }
+
+        function renderStatus(data) {
+            const labeler = data.labeler || {};
+            const keyence = data.keyence || {};
+            const config = data.config || {};
+            const task = data.task || {};
+            const ports = data.ports || [];
+
+            const protoText = config.protocolVersion === 1 ? 'XOR' : '原版';
+            document.getElementById('nsLabelerSub').textContent =
+                (labeler.portname || config.labelerPortName || '—') + ' · 115200 8N1 · ' + protoText;
+
+            const ready = !!(config.enabled && labeler.present);
+            const conn = !!labeler.connected;
+            const mode = !ready ? 'err' : (conn ? 'ok' : '');
+            const stateText = !labeler.present ? '未加载' : (conn ? '已连接' : '未连接');
+            const summaryText = !ready
+                ? '设备未就绪。请先启用不停机贴标，然后重启程序。'
+                : ('状态 ' + (labeler.state || '—') + ' · 最近响应 ' + (labeler.lastResponse || labeler.lastError || '—'));
+
+            if (shell) {
+                shell.setConn(mode, stateText, summaryText);
+                shell.setUpdated();
+            }
+            if (prevConnected !== null && prevConnected !== conn && shell) {
+                shell.log(conn ? '不停机贴标器已连接' : '不停机贴标器未连接或已停止', conn ? 'ok' : 'info');
+            }
+            prevConnected = conn;
+
+            renderFields('labelerFields', [
+                kv('加载', labeler.present ? '已加载' : '未加载'),
+                kv('类型', labeler.type || ''),
+                kv('说明', labeler.description || ''),
+                kv('已初始化', labeler.present ? (labeler.initialized ? '是' : '否') : ''),
+                kv('串口', labeler.portname),
+                kv('波特率', labeler.baudRate),
+                kv('校验', labeler.parity),
+                kv('保持连接', labeler.present ? (labeler.persistentConnection ? '是' : '否') : ''),
+                kv('连接', labeler.connected ? '已连接' : '未连接'),
+                kv('灯带颜色', labeler.lightBandColor),
+                kv('设备错误', labeler.deviceError),
+                kv('逻辑状态', labeler.state),
+                kv('反馈模式', labeler.ackMode || (labeler.requireLabelAck ? 'required' : 'disabled')),
+                kv('最近反馈要求', labeler.lastAckRequired ? '等待OK' : '不等待'),
+                kv('最近已收到反馈', labeler.lastAckReceived ? '是' : '否'),
+                kv('最近命令', labeler.lastCommand),
+                kv('最近响应', labeler.lastResponse),
+                kv('最近错误', labeler.lastError)
+            ]);
+
+            renderFields('configFields', [
+                kv('已保存总开关', config.enabled ? '1 开启' : '0 关闭'),
+                kv('已保存协议', config.protocolVersion === 1 ? '1 XOR' : (config.protocolVersion === 0 ? '0 原版' : config.protocolVersion)),
+                kv('任务模式', config.taskMode === 1 ? '1 按米/码' : (config.taskMode === 0 ? '0 按疵点' : config.taskMode)),
+                kv('贴标串口', config.labelerPortName),
+                kv('SR-X 串口', config.keyencePortName),
+                kv('等待 OK', config.requireLabelAck),
+                kv('响应超时 ms', config.labelAckTimeoutMs),
+                kv('重连次数', config.commandRetryCount),
+                kv('去重窗口 ms', config.readerDuplicateWindowMs)
+            ]);
+
+            renderFields('taskFields', [
+                kv('任务', task.present ? '已加载' : '未加载'),
+                kv('模式', task.mode),
+                kv('候选数', task.candidateCount),
+                kv('等待二维码', task.waitingBarcode),
+                kv('记录数', task.records),
+                kv('提前距离 mm', task.leadDistanceMm),
+                kv('最小间距 mm', task.minimumLabelSpacingMm),
+                kv('实际布速 mm/ms', task.physicalSpeedMPerMs),
+                kv('时序配置', task.labelTimingConfigError ? '异常' : '正常'),
+                kv('输出目录', task.outputDir),
+                kv('到读码器 mm', task.readerMaxWaitDistanceMm),
+                kv('长度单位', task.lengthUnit),
+                kv('下一长度序号', task.nextLengthIndex),
+                kv('下一目标 Y mm', task.nextTargetYmm),
+                kv('最近二维码', task.lastQrCode),
+                kv('最近长度', task.lastLength != null && task.lastLength !== '' ? (task.lastLength + (task.lastLengthUnit ? ' ' + task.lastLengthUnit : '')) : ''),
+                kv('最近发标间隔 ms', task.lastCommandGapMs),
+                kv('孤儿扫码', task.orphanScans),
+                kv('读码超时', task.scanTimeout),
+                kv('扫码乱序', task.scanOutOfOrder),
+                kv('不停机进行中', task.nonStopActive ? '是' : '否'),
+                kv('读码器状态', keyence.present ? (keyence.connected ? '已连接' : '未连接') : '未加载')
+            ]);
+
+            document.getElementById('portList').innerHTML = ports.length
+                ? ports.map(function (p) {
+                    const mark = (p.portName === config.labelerPortName || p.portName === config.keyencePortName) ? ' <b>已配置</b>' : '';
+                    return '<div>' + esc(p.portName) + ' ' + esc(p.description || '') + mark + '</div>';
+                }).join('')
+                : '未发现串口';
+
+            if (labeler.lastResponse) renderSta(labeler.lastResponse);
+        }
+
+        async function refreshStatus(manual) {
+            if (busy && !manual) return;
+            try {
+                const res = await fetch(API + '/status', { cache: 'no-store' });
+                const data = await res.json();
+                if (!data.success) {
+                    if (manual && shell) shell.log('状态失败：' + (data.error || res.status), 'err');
+                    return;
+                }
+                renderStatus(data);
+                if (manual && shell) shell.log('状态已刷新', 'ok');
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                if (shell) {
+                    shell.setConn('err', '异常', msg);
+                    if (manual) shell.log('状态请求失败：' + msg, 'err');
+                }
+            }
+        }
+
+        function showCommandResult(data) {
+            if (!data || (data.cmd === undefined && !data.wire && !data.response && !data.error)) return;
+            const lines = [];
+            if (data.wire) lines.push((data.commandSent ? '发送 ' : '命令 ') + data.wire);
+            else if (data.cmd) lines.push('命令 ' + data.cmd);
+            if (data.response) lines.push(data.response);
+            else if (data.result !== undefined && data.result !== null && data.result !== '') lines.push(String(data.result));
+            if (data.error) lines.push(data.error);
+            const text = lines.join('\n') || '无返回';
+            const failed = data.success === false;
+            ['labelerCmdResult', 'lightCmdResult'].forEach(function (id) {
+                const box = document.getElementById(id);
+                if (!box) return;
+                box.textContent = text;
+                box.classList.toggle('cmd-fail', failed);
+            });
+            if (data.wire) {
+                const preview = document.getElementById('lightWirePreview');
+                if (preview) preview.textContent = data.wire;
+            }
+            if (data.response) renderSta(data.response);
+        }
+
+        async function callAction(path, confirmText) {
+            if (busy) return;
+            if (confirmText && !window.confirm(confirmText)) return;
+            busy = true;
+            try {
+                const res = await fetch(API + path, { cache: 'no-store' });
+                const data = await res.json();
+                showCommandResult(data);
+                if (data.labeler || data.keyence) renderStatus(data);
+                const ok = data && data.success !== false;
+                if (shell) {
+                    const msg = (data.wire || data.cmd || path) + ' => ' + (data.response || data.result || (ok ? 'OK' : (data.error || '失败')));
+                    shell.log(msg, ok ? 'ok' : 'err');
+                    if (!ok) shell.toast(data.error || '命令失败');
+                }
+            } catch (err) {
+                const msg = err && err.message ? err.message : String(err);
+                if (shell) {
+                    shell.log(path + ' 失败：' + msg, 'err');
+                    shell.toast(msg);
+                }
+            } finally {
+                busy = false;
+            }
+        }
+
+        function sendLabeler(cmd, confirmText) {
+            if (!cmd) {
+                const box = document.getElementById('labelerCmdResult');
+                if (box) {
+                    box.textContent = '命令为空';
+                    box.classList.add('cmd-fail');
+                }
+                if (shell) shell.toast('命令为空');
+                return;
+            }
+            callAction('/labeler/exec?cmd=' + encodeURIComponent(cmd), confirmText);
+        }
+
+        function handleLabelerButton(button) {
+            if (!button || button.hasAttribute('data-bs-toggle')) return;
+            const confirmText = button.getAttribute('data-confirm') || '';
+            if (button.dataset.cmd) {
+                sendLabeler(button.dataset.cmd, confirmText);
+                return;
+            }
+            const action = button.dataset.action;
+            if (action === 'home') {
+                sendLabeler(fieldValue('homeHz') ? ('O ' + fieldValue('homeHz')) : 'O', confirmText);
+            } else if (action === 'move') {
+                const parts = [button.dataset.op, fieldValue('moveMm')];
+                if (fieldValue('moveSpeed')) parts.push(fieldValue('moveSpeed'));
+                sendLabeler(parts.join(' '), confirmText);
+            } else if (action === 'wt') {
+                sendLabeler('WT ' + fieldValue('alarmMs'), confirmText);
+            } else if (action === 'blow') {
+                sendLabeler(button.dataset.op + ' ' + fieldValue('blowMs'), confirmText);
+            } else if (action === 'freq') {
+                sendLabeler('F ' + fieldValue('freqHz'), confirmText);
+            } else if (action === 'ppr') {
+                sendLabeler('K ' + fieldValue('pprValue'), confirmText);
+            } else if (action === 'preset') {
+                sendLabeler('N ' + fieldValue('pulseValue'), confirmText);
+            } else if (action === 'runPreset') {
+                const pulses = fieldValue('pulseValue');
+                sendLabeler(pulses ? ('G ' + pulses) : 'G', confirmText);
+            } else if (action === 'mrev') {
+                sendLabeler('M ' + fieldValue('mrevValue'), confirmText);
+            } else if (action === 'reciprocate') {
+                sendLabeler(['T', fieldValue('testSpeed'), fieldValue('testLeft'), fieldValue('testRight')].join(' '), confirmText);
+            } else if (action === 'accel') {
+                sendLabeler('RA ' + fieldValue('accelValue'), confirmText);
+            } else if (action === 'decel') {
+                sendLabeler('RD ' + fieldValue('decelValue'), confirmText);
+            } else if (action === 'startFreq') {
+                sendLabeler('RS ' + fieldValue('startFreq'), confirmText);
+            } else if (action === 'raw') {
+                sendLabeler(fieldValue('rawCmd'), confirmText);
+            }
+        }
+
+        function clampByte(value) {
+            const n = Number(value);
+            if (!Number.isFinite(n)) return 0;
+            return Math.max(0, Math.min(255, Math.round(n)));
+        }
+
+        function padNumber(value, width) {
+            return String(value).padStart(width, '0');
+        }
+
+        function currentLightRgb() {
+            return {
+                r: clampByte(fieldValue('lightR') || '0'),
+                g: clampByte(fieldValue('lightG') || '0'),
+                b: clampByte(fieldValue('lightB') || '0')
+            };
+        }
+
+        function updateLightPreview() {
+            const preview = document.getElementById('lightWirePreview');
+            if (!preview) return;
+            const built = buildLightWire(parseLightDistances(fieldValue('lightDistances')));
+            preview.textContent = built.wire || (built.error || '—');
+            preview.classList.toggle('cmd-fail', !built.wire);
+        }
+
+        function setLightRgb(r, g, b) {
+            document.getElementById('lightR').value = String(clampByte(r));
+            document.getElementById('lightG').value = String(clampByte(g));
+            document.getElementById('lightB').value = String(clampByte(b));
+            const color = document.getElementById('lightColor');
+            if (color) {
+                color.value = '#' + padNumber(clampByte(r).toString(16), 2)
+                    + padNumber(clampByte(g).toString(16), 2)
+                    + padNumber(clampByte(b).toString(16), 2);
+            }
+            updateLightPreview();
+        }
+
+        function parseLightDistances(text) {
+            return String(text || '').split(/[,，\s]+/).map(function (item) {
+                return item.trim();
+            }).filter(Boolean);
+        }
+
+        function buildLightWire(distances, rgb) {
+            const parts = distances.slice(0, 16);
+            if (!parts.length) return { error: '请填写距离 mm' };
+            for (let i = 0; i < parts.length; ++i) {
+                if (!/^\d+$/.test(parts[i])) return { error: '距离必须是非负整数: ' + parts[i] };
+                if (Number(parts[i]) > 65535) return { error: '距离不能超过 65535 mm: ' + parts[i] };
+            }
+            const color = rgb || currentLightRgb();
+            let wire = 'SS' + padNumber(parts.length, 2)
+                + 'R' + padNumber(color.r, 3)
+                + 'G' + padNumber(color.g, 3)
+                + 'B' + padNumber(color.b, 3);
+            for (let i = 0; i < parts.length; ++i) wire += 'D' + parts[i];
+            wire += 'SS';
+            if (wire.length > 128) return { error: '帧超过 128 字节' };
+            return { wire: wire };
+        }
+
+        function showLightLocalError(message) {
+            const box = document.getElementById('lightCmdResult');
+            if (box) {
+                box.textContent = message;
+                box.classList.add('cmd-fail');
+            }
+            if (shell) {
+                shell.log(message, 'err');
+                shell.toast(message);
+            }
+        }
+
+        function sendLightWire(wire, confirmText) {
+            const preview = document.getElementById('lightWirePreview');
+            if (preview) preview.textContent = wire;
+            sendLabeler(wire, confirmText);
+        }
+
+        function applyLoadedLightColor(hex) {
+            const value = String(hex || '#00000f').trim();
+            const normalized = value.charAt(0) === '#' ? value : ('#' + value);
+            const color = document.getElementById('lightColor');
+            if (color) color.value = normalized.length === 7 ? normalized : '#00000f';
+            const picked = fieldValue('lightColor').replace('#', '');
+            if (picked.length !== 6) return;
+            setLightRgb(parseInt(picked.slice(0, 2), 16), parseInt(picked.slice(2, 4), 16), parseInt(picked.slice(4, 6), 16));
+        }
+
+        async function loadLightBandColor() {
+            try {
+                const data = await fetch('/api/v0/settings/lightband', { cache: 'no-store' }).then(function (r) { return r.json(); });
+                if (!data) return;
+                lightBandSettings = {
+                    x_offset: data.x_offset != null ? data.x_offset : 0,
+                    x_step: data.x_step != null ? data.x_step : 2200,
+                    color_hex: data.color_hex || '#00000f',
+                    port: data.port || '',
+                    device_type: data.device_type != null ? data.device_type : 1
+                };
+                applyLoadedLightColor(lightBandSettings.color_hex);
+                if (shell) shell.log('已加载 LightBandColor ' + lightBandSettings.color_hex, 'info');
+            } catch (err) {
+                if (shell) shell.log('加载 LightBandColor 失败：' + err.message, 'err');
+            }
+        }
+
+        async function persistLightBandColor(opts) {
+            const silent = !!(opts && opts.silent);
+            const rgb = currentLightRgb();
+            const colorHex = '#' + padNumber(rgb.r.toString(16), 2)
+                + padNumber(rgb.g.toString(16), 2)
+                + padNumber(rgb.b.toString(16), 2);
+            const url = '/api/v0/settings/lightband/set'
+                + '?x_offset=' + encodeURIComponent(lightBandSettings.x_offset)
+                + '&x_step=' + encodeURIComponent(lightBandSettings.x_step)
+                + '&color_hex=' + encodeURIComponent(colorHex)
+                + '&port=' + encodeURIComponent(lightBandSettings.port || '')
+                + '&device_type=' + encodeURIComponent(lightBandSettings.device_type);
+            try {
+                const data = await fetch(url).then(function (r) { return r.json(); });
+                if (data && data.success) {
+                    lightBandSettings.color_hex = colorHex;
+                    lightColorDirty = false;
+                    if (!silent && shell) {
+                        shell.log('已保存 LightBandColor ' + colorHex, 'ok');
+                        shell.toast('已保存灯带颜色 ' + colorHex);
+                    }
+                    return true;
+                }
+                if (!silent) showLightLocalError('保存 LightBandColor 失败');
+            } catch (err) {
+                if (!silent) showLightLocalError('保存 LightBandColor 失败：' + err.message);
+            }
+            return false;
+        }
+
+        function schedulePersistLightBandColor() {
+            lightColorDirty = true;
+            if (lightColorSaveTimer) clearTimeout(lightColorSaveTimer);
+            lightColorSaveTimer = setTimeout(function () {
+                persistLightBandColor({ silent: true });
+            }, 400);
+        }
+
+        async function sendLightWireAndSave(wire, confirmText) {
+            await persistLightBandColor({ silent: true });
+            sendLightWire(wire, confirmText);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            initDebugNavbar('debugnonstop');
+            const app = document.getElementById('dsApp');
+            shell = DebugShell.init(app, {
+                onSaveParams: async function () {
+                    const r = await DebugShell.saveAllDdKeys(app, { reload: true });
+                    let lightOk = true;
+                    if (lightColorDirty) {
+                        lightOk = await persistLightBandColor({ silent: true });
+                    }
+                    if (r.ok && lightOk) {
+                        shell.log('已保存参数并重载配置（' + r.count + ' 项）', 'ok');
+                        shell.toast('参数已保存');
+                    } else {
+                        shell.log('部分参数保存失败：' + r.errors.join('；'), 'err');
+                        shell.toast('部分参数保存失败');
+                    }
+                }
+            });
+
+            document.querySelector('.ds-conn').addEventListener('click', function (ev) {
+                const btn = ev.target.closest('button[data-cmd]');
+                if (btn) handleLabelerButton(btn);
+            });
+            document.getElementById('nsTopTests').addEventListener('click', function (ev) {
+                const btn = ev.target.closest('button[data-cmd]');
+                if (btn) handleLabelerButton(btn);
+            });
+            document.getElementById('protoPanel').addEventListener('click', function (ev) {
+                const btn = ev.target.closest('button');
+                if (btn) handleLabelerButton(btn);
+            });
+
+            document.getElementById('lightPanel').addEventListener('click', function (ev) {
+                const button = ev.target.closest('button');
+                if (!button) return;
+                const rgbPreset = button.getAttribute('data-light-rgb');
+                if (rgbPreset) {
+                    const parts = rgbPreset.split(',');
+                    setLightRgb(parts[0], parts[1], parts[2]);
+                    schedulePersistLightBandColor();
+                    return;
+                }
+                const action = button.dataset.action;
+                if (action === 'light-save-color') {
+                    persistLightBandColor({ silent: false });
+                } else if (action === 'light-example') {
+                    document.getElementById('lightDistances').value = button.dataset.distances || '';
+                    updateLightPreview();
+                } else if (action === 'light-off') {
+                    sendLightWire('SS01R000G000B000D0SS');
+                } else if (action === 'light-single-red') {
+                    const x = fieldValue('lightX') || '1000';
+                    if (!/^\d+$/.test(x) || Number(x) > 65535) {
+                        showLightLocalError('单点距离必须是 0～65535 的整数');
+                        return;
+                    }
+                    sendLightWire(x);
+                } else if (action === 'light-single') {
+                    const x = fieldValue('lightX') || '1000';
+                    document.getElementById('lightDistances').value = x;
+                    const built = buildLightWire([x]);
+                    if (!built.wire) { showLightLocalError(built.error); return; }
+                    sendLightWireAndSave(built.wire);
+                } else if (action === 'light-preview') {
+                    updateLightPreview();
+                    const built = buildLightWire(parseLightDistances(fieldValue('lightDistances')));
+                    if (!built.wire) { showLightLocalError(built.error); return; }
+                    const box = document.getElementById('lightCmdResult');
+                    box.textContent = '预览\n' + built.wire;
+                    box.classList.remove('cmd-fail');
+                } else if (action === 'light') {
+                    const built = buildLightWire(parseLightDistances(fieldValue('lightDistances')));
+                    if (!built.wire) { showLightLocalError(built.error); updateLightPreview(); return; }
+                    sendLightWireAndSave(built.wire);
+                }
+            });
+
+            document.getElementById('lightColor').addEventListener('input', function () {
+                const hex = fieldValue('lightColor').replace('#', '');
+                if (hex.length !== 6) return;
+                setLightRgb(parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16));
+                schedulePersistLightBandColor();
+            });
+            ['lightR', 'lightG', 'lightB'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('input', function () {
+                    updateLightPreview();
+                    schedulePersistLightBandColor();
+                });
+            });
+            document.getElementById('lightDistances').addEventListener('input', updateLightPreview);
+            document.getElementById('lightX').addEventListener('input', function () {
+                const x = fieldValue('lightX');
+                if (!/^\d+$/.test(x)) return;
+                document.getElementById('lightXRange').value = String(Math.max(0, Math.min(3000, Number(x))));
+            });
+            document.getElementById('lightXRange').addEventListener('input', function () {
+                document.getElementById('lightX').value = fieldValue('lightXRange');
+            });
+            document.getElementById('rawCmd').addEventListener('keydown', function (event) {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    sendLabeler(fieldValue('rawCmd'), '自定义命令会按协议规则校验后发到贴标模块。继续？');
+                }
+            });
+            document.getElementById('btnRefresh').addEventListener('click', function () { refreshStatus(true); });
+
+            updateLightPreview();
+            loadLightBandColor();
+            DebugShell.startPoll(function () { return refreshStatus(false); }, document.getElementById('nsPoll'), 1000);
+        });
+    </script>
+</body>
+</html>

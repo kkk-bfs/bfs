@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>调试面板 - 频闪光源</title>
+  <link href="../css/bootstrap.min.css" rel="stylesheet" />
+  <link href="../css/scada-gray.css" rel="stylesheet" />
+  <link href="../css/debug-navbar.css" rel="stylesheet" />
+  <link href="../css/debug-light.css" rel="stylesheet" />
+</head>
+<body class="dl-body dl-serial">
+  <div id="debug-navbar"></div>
+  <div id="lightApp"></div>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/debug-navbar.js"></script>
+  <script src="../js/debug-light.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      initDebugNavbar("debuglight3");
+      DebugLight.mountStrobe({ mount: "lightApp" });
+    });
+  </script>
+</body>
+</html>

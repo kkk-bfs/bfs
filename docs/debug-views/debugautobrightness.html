@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>调试面板 - 自动调光</title>
+  <link href="../css/bootstrap.min.css" rel="stylesheet" />
+  <link href="../css/scada-gray.css" rel="stylesheet" />
+  <link href="../css/debug-navbar.css" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%; margin: 0; overflow: hidden;
+      background: var(--dbg-bg, #E4E7EB); color: var(--dbg-text, #1F2328);
+      font-family: var(--font);
+      font-size: var(--fs-md, 14px);
+    }
+    body { display: flex; flex-direction: column; padding-top: var(--debug-navbar-height, 56px) !important; }
+    .wb-root { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 12px 24px 0; gap: 10px; overflow: hidden; }
+
+    /* Header bar */
+    .wb-head {
+      flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px;
+      padding: 8px 12px; background: var(--dbg-surface); border: 1px solid var(--dbg-border); border-radius: 6px;
+    }
+    .wb-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--dbg-text); }
+    .wb-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .wb-pill.ok { background: var(--dbg-ok-bg); border: 1px solid var(--dbg-ok-border); color: var(--dbg-ok); }
+    .wb-pill.off { background: var(--dbg-panel); border: 1px solid var(--dbg-border); color: var(--dbg-muted); }
+    .wb-pill.dirty { background: var(--dbg-err-bg); border: 1px solid var(--dbg-err-border); color: var(--dbg-err); }
+    .wb-pill[hidden] { display: none !important; }
+    .wb-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .wb-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+
+    /* Clean flat card */
+    .wb-card { flex: 0 0 auto; background: var(--dbg-surface); border: 1px solid var(--dbg-border); border-radius: 6px; overflow: hidden; }
+    .wb-card-h {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 14px; background: var(--dbg-header); border-bottom: 1px solid var(--dbg-border);
+      font-size: 13px; font-weight: 700; color: var(--dbg-text);
+    }
+    .wb-card-h .sub { font-size: 12px; font-weight: 400; color: var(--dbg-muted); margin-left: 6px; }
+    .wb-card-b { padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
+
+    .sw-flat {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding-bottom: 10px; border-bottom: 1px solid var(--dbg-border-soft);
+    }
+    .sw-flat strong { font-size: var(--fs-sm, 13px); color: var(--dbg-text); }
+    .sw-flat small { display: block; font-size: 12px; color: var(--dbg-muted); margin-top: 2px; }
+
+    .mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; transition: opacity 0.15s; }
+    .mode-grid.dimmed, .f-grid.dimmed, .range-row.dimmed { opacity: 0.45; }
+    @media (max-width: 720px) { .mode-grid { grid-template-columns: 1fr; } }
+    .mode-card {
+      display: flex; flex-direction: column; gap: 3px;
+      padding: 11px 14px; border-radius: 6px;
+      border: 1px solid var(--dbg-border); background: transparent;
+      color: var(--dbg-text); text-align: left; cursor: pointer;
+    }
+    .mode-card:hover { border-color: var(--dbg-accent); background: var(--dbg-hover); }
+    .mode-card.on {
+      background: var(--accent-soft, rgba(107, 154, 255, 0.14)) !important;
+      border-color: var(--dbg-accent) !important;
+      color: var(--dbg-text-strong) !important;
+      box-shadow: none;
+    }
+    .mode-card.on .t, .mode-card.on .s { color: var(--dbg-text-strong) !important; opacity: 1; }
+    .mode-card .t { font-size: 13px; font-weight: 700; }
+    .mode-card .s { font-size: 12px; color: var(--dbg-muted); }
+
+    .range-row {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) 92px; gap: 12px; align-items: center;
+      padding-top: 4px;
+    }
+    .range-row label { font-size: 12px; font-weight: 600; color: var(--dbg-muted); margin: 0; white-space: nowrap; }
+    .range-row .form-range::-webkit-slider-runnable-track { background: var(--dbg-border); height: 6px; border-radius: 3px; }
+    .range-row .form-range::-webkit-slider-thumb { margin-top: -5px; }
+
+    /* Tab bar */
+    .wb-tabs {
+      flex: 0 0 auto; display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+      border-bottom: 1px solid var(--dbg-border); padding: 0 2px;
+    }
+    .wb-tab {
+      position: relative; display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border: 1px solid transparent; border-bottom: 0;
+      border-radius: 6px 6px 0 0; background: transparent; color: var(--dbg-muted);
+      font-size: 13px; font-weight: 600; cursor: pointer; margin-bottom: -1px;
+    }
+    .wb-tab:hover { color: var(--dbg-text); background: var(--dbg-panel); }
+    .wb-tab.on {
+      color: var(--dbg-text-strong, var(--dbg-text)); background: var(--dbg-surface);
+      border-color: var(--dbg-border); border-bottom: 1px solid var(--dbg-surface);
+    }
+    .wb-tab .t-cnt {
+      padding: 1px 6px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--dbg-panel-alt, var(--dbg-panel)); color: var(--dbg-muted);
+    }
+    .wb-tab.on .t-cnt { background: var(--dbg-accent); color: var(--dbg-accent-contrast); }
+    .wb-tab .t-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dbg-err); display: none; }
+    .wb-tab.is-dirty .t-dot { display: inline-block; }
+
+    .wb-panel { display: none; flex: 0 0 auto; }
+    .wb-panel.on { display: block; }
+    .wb-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+    @media (max-width: 960px) { .wb-cols { grid-template-columns: 1fr; } }
+
+    .f-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; transition: opacity 0.15s; }
+    .f-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    @media (max-width: 680px) { .f-grid, .f-grid.cols-3 { grid-template-columns: 1fr; } }
+    .f-item label { display: block; font-size: 12px; font-weight: 600; color: var(--dbg-muted); margin-bottom: 3px; }
+    .f-item .form-control { font-size: var(--fs-sm, 13px); padding: 5px 9px; min-height: 36px; }
+    .f-item .input-group-text { font-size: 12px; padding: 2px 7px; }
+
+    .wb-link { color: var(--dbg-accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+    html[data-debug-theme="dark"] .wb-link,
+
+    .sw-wrap { min-height: 0; padding-left: 0 !important; flex: 0 0 auto; }
+    .form-switch .form-check-input {
+      width: 2.6em; height: 1.35em; cursor: pointer; margin: 0;
+      border-color: var(--dbg-subtle, #5C6570);
+    }
+    .form-switch .form-check-input:checked {
+      background-color: var(--dbg-accent) !important;
+      border-color: var(--dbg-accent) !important;
+    }
+
+    .btn-sm { font-size: 12px; padding: 4px 10px; border-radius: 4px; white-space: nowrap; }
+    .btn-primary { background-color: var(--dbg-accent) !important; border-color: var(--dbg-accent) !important; color: var(--dbg-accent-contrast) !important; }
+    .btn-primary.is-dirty { box-shadow: 0 0 0 2px var(--dbg-err-border); }
+    .btn-outline-secondary { color: var(--dbg-text) !important; border-color: var(--dbg-border) !important; background: var(--dbg-surface) !important; }
+    .btn-outline-secondary:hover { background: var(--dbg-hover) !important; }
+
+    .wb-logbar { flex: 0 0 auto; margin: 0 -24px; border-top: 1px solid var(--dbg-border-soft); background: var(--dbg-panel); }
+    .wb-log-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 12px; border: 0; background: transparent; color: var(--dbg-text); font-size: 12px; text-align: left; cursor: pointer; }
+    .wb-log-toggle:hover { background: var(--dbg-hover); }
+    .wb-log-latest { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dbg-muted); font-family: var(--font-mono); font-size: 12px; }
+    .wb-log-body { max-height: 140px; overflow: auto; padding: 6px 12px; border-top: 1px solid var(--dbg-border-soft); background: var(--dbg-input-bg); font-family: var(--font-mono); font-size: 12px; line-height: 1.5; white-space: pre-wrap; color: var(--dbg-text); }
+    .wb-log-body[hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="debug-navbar" data-debug-active-page="debugautobrightness"></div>
+  <div class="wb-root">
+    <header class="wb-head">
+      <h1 class="wb-title">自动调光</h1>
+      <span class="wb-pill off" id="statePill">加载中…</span>
+      <span class="wb-pill dirty" id="dirtyPill" hidden>● 有未保存修改</span>
+      <span class="wb-pill ok" id="savedPill" hidden>✓ 已保存</span>
+      <div class="wb-actions">
+        <a class="btn btn-sm btn-outline-secondary" href="/views/debuglight">串口光源</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/views/debuglight3">频闪光源</a>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReset">恢复默认(V1)</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnReload">刷新</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnRevert" hidden>放弃修改</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btnSave">保存更改</button>
+      </div>
+    </header>
+
+    <main class="wb-scroll">
+      <!-- Always-visible V1 hero control card -->
+      <section class="wb-card">
+        <div class="wb-card-h">
+          <span>V1 光源总开关与调光模式</span>
+          <span style="font-size: 12px;font-weight:400;color:var(--dbg-muted);">PI 细项见下方「V1 PI 调光细项」标签页；串口硬件测试请前往 <a class="wb-link" href="/views/debuglight">串口光源</a></span>
+        </div>
+        <div class="wb-card-b">
+          <div class="sw-flat">
+            <div>
+              <strong>启用光源设置 (IsEnableLightSet)</strong>
+              <small>关闭后自动调光与光源控制均不会下发亮度指令</small>
+            </div>
+            <div class="form-check form-switch m-0 sw-wrap d-flex align-items-center">
+              <input class="form-check-input ms-0" type="checkbox" role="switch" id="IsEnableLightSet" />
+            </div>
+          </div>
+          <div class="mode-grid" id="modeGrid">
+            <button type="button" class="mode-card" data-mode="0"><span class="t">0 · 关闭</span><span class="s">保持固定亮度，不自动调整</span></button>
+            <button type="button" class="mode-card" data-mode="1"><span class="t">1 · 开机前段自动</span><span class="s">仅在开检前 N 米自动调光</span></button>
+            <button type="button" class="mode-card" data-mode="2"><span class="t">2 · 持续自动调整</span><span class="s">检布全程动态跟随亮度目标</span></button>
+          </div>
+          <div class="range-row" id="lenRow">
+            <label for="AutoAdjustBrightnessLength">前段调光长度 (0–100m)</label>
+            <input type="range" class="form-range m-0" id="lenSlider" min="0" max="100" step="1" value="10" />
+            <div class="input-group input-group-sm">
+              <input type="number" id="AutoAdjustBrightnessLength" class="form-control text-end" min="0" max="100" value="10" />
+              <span class="input-group-text">m</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tabbed advanced parameters -->
+      <nav class="wb-tabs" id="tabBar" role="tablist">
+        <button type="button" class="wb-tab on" data-tab="v2" role="tab">
+          <span>V2 二分调光与曝光辅助</span>
+          <span class="t-cnt" id="cntV2">辅助关</span>
+          <span class="t-dot" title="有未保存修改"></span>
+        </button>
+        <button type="button" class="wb-tab" data-tab="exp" role="tab">
+          <span>自动曝光（双机/双光）</span>
+          <span class="t-cnt">9 项</span>
+          <span class="t-dot" title="有未保存修改"></span>
+        </button>
+        <button type="button" class="wb-tab" data-tab="pi" role="tab">
+          <span>V1 PI 调光细项</span>
+          <span class="t-cnt" id="cntPi">PI</span>
+          <span class="t-dot" title="有未保存修改"></span>
+        </button>
+      </nav>
+
+      <!-- Tab 1: V2 binary brightness + exposure assist -->
+      <section class="wb-panel on" data-panel="v2">
+        <div class="wb-cols">
+          <section class="wb-card">
+            <div class="wb-card-h"><span>V2 二分调光<span class="sub">AutoAdjustBrightness2.*</span></span></div>
+            <div class="wb-card-b">
+              <div class="f-grid">
+                <div class="f-item"><label for="ab2_imageTargetAvgLevel">目标图像平均亮度 (0–255)</label><input type="number" id="ab2_imageTargetAvgLevel" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_brightnessTolerance">亮度容差 tolerance</label><input type="number" id="ab2_brightnessTolerance" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_brightnessbase">初始亮度 brightnessbase</label><input type="number" id="ab2_brightnessbase" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_lowBrightness">亮度下界 lowBrightness</label><input type="number" id="ab2_lowBrightness" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_highBrightness">亮度上界 highBrightness</label><input type="number" id="ab2_highBrightness" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_resetFabricLength">重置亮度布长</label><div class="input-group input-group-sm"><input type="number" id="ab2_resetFabricLength" class="form-control" min="2" /><span class="input-group-text">m</span></div></div>
+                <div class="f-item"><label for="ab2_adjustDelay">调节延迟</label><div class="input-group input-group-sm"><input type="number" id="ab2_adjustDelay" class="form-control" min="0" /><span class="input-group-text">ms</span></div></div>
+                <div class="f-item"><label for="ab2_resetDelay">重置延迟</label><div class="input-group input-group-sm"><input type="number" id="ab2_resetDelay" class="form-control" min="0" /><span class="input-group-text">ms</span></div></div>
+                <div class="f-item"><label for="ab2_blackThreshold">纯黑阈值 blackThreshold</label><input type="number" id="ab2_blackThreshold" class="form-control" min="0" max="255" /></div>
+                <div class="f-item"><label for="ab2_blackResetCooldownMs">黑场重置冷却</label><div class="input-group input-group-sm"><input type="number" id="ab2_blackResetCooldownMs" class="form-control" min="200" /><span class="input-group-text">ms</span></div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="wb-card">
+            <div class="wb-card-h">
+              <span>V2 曝光辅助<span class="sub">exposureAssist*</span></span>
+              <span class="wb-pill off" id="assistBadge">关闭</span>
+            </div>
+            <div class="wb-card-b">
+              <div class="sw-flat">
+                <div><strong>光源极限时自动补偿曝光</strong><small>光源到边界仍不达标时自动增减曝光并重新二分</small></div>
+                <div class="form-check form-switch m-0 sw-wrap d-flex align-items-center">
+                  <input class="form-check-input ms-0" type="checkbox" role="switch" id="ab2_exposureAssistEnable" />
+                </div>
+              </div>
+              <div class="f-grid" id="grpAssist">
+                <div class="f-item"><label for="ab2_exposureAssistStep">补偿步长</label><div class="input-group input-group-sm"><input type="number" id="ab2_exposureAssistStep" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+                <div class="f-item"><label for="ab2_exposureAssistMin">曝光下界</label><div class="input-group input-group-sm"><input type="number" id="ab2_exposureAssistMin" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+                <div class="f-item"><label for="ab2_exposureAssistMax">曝光上界</label><div class="input-group input-group-sm"><input type="number" id="ab2_exposureAssistMax" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+                <div class="f-item"><label for="ab2_exposureAssistBase">基准 (0=沿用)</label><div class="input-group input-group-sm"><input type="number" id="ab2_exposureAssistBase" class="form-control" min="0" /><span class="input-group-text">us</span></div></div>
+                <div class="f-item"><label for="ab2_exposureAssistDelay">稳定等待</label><div class="input-group input-group-sm"><input type="number" id="ab2_exposureAssistDelay" class="form-control" min="0" /><span class="input-group-text">ms</span></div></div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Tab 2: Auto exposure -->
+      <section class="wb-panel" data-panel="exp">
+        <section class="wb-card">
+          <div class="wb-card-h"><span>自动曝光<span class="sub">AutoAdjustExposure.* · 双机/双光</span></span></div>
+          <div class="wb-card-b">
+            <div class="f-grid cols-3">
+              <div class="f-item"><label for="exp_imageTargetAvgLevel">目标亮度</label><input type="number" id="exp_imageTargetAvgLevel" class="form-control" min="0" max="255" /></div>
+              <div class="f-item"><label for="exp_exposureTolerance">曝光容差</label><input type="number" id="exp_exposureTolerance" class="form-control" min="0" /></div>
+              <div class="f-item"><label for="exp_exposureBase">初始曝光</label><div class="input-group input-group-sm"><input type="number" id="exp_exposureBase" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+              <div class="f-item"><label for="exp_lowExposure">曝光下界</label><div class="input-group input-group-sm"><input type="number" id="exp_lowExposure" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+              <div class="f-item"><label for="exp_highExposure">曝光上界</label><div class="input-group input-group-sm"><input type="number" id="exp_highExposure" class="form-control" min="1" /><span class="input-group-text">us</span></div></div>
+              <div class="f-item"><label for="exp_resetFabricLength">重置布长</label><div class="input-group input-group-sm"><input type="number" id="exp_resetFabricLength" class="form-control" min="0" /><span class="input-group-text">m</span></div></div>
+              <div class="f-item"><label for="exp_resetDelay">重置延迟</label><div class="input-group input-group-sm"><input type="number" id="exp_resetDelay" class="form-control" min="0" /><span class="input-group-text">ms</span></div></div>
+              <div class="f-item"><label for="exp_adjustDelay">调节延迟</label><div class="input-group input-group-sm"><input type="number" id="exp_adjustDelay" class="form-control" min="0" /><span class="input-group-text">ms</span></div></div>
+              <div class="f-item"><label for="exp_blackThreshold">纯黑阈值</label><input type="number" id="exp_blackThreshold" class="form-control" min="0" max="255" /></div>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <!-- Tab 3: V1 PI brightness parameters -->
+      <section class="wb-panel" data-panel="pi">
+        <section class="wb-card" id="piDualCard" hidden style="margin-bottom:12px;">
+          <div class="wb-card-h">
+            <span>双路独立目标与比例系数<span class="sub" id="piMachineSub"></span></span>
+          </div>
+          <div class="wb-card-b">
+            <div class="f-grid cols-3" id="piDualGrid"></div>
+          </div>
+        </section>
+
+        <div class="wb-cols" style="margin-bottom:12px;">
+          <section class="wb-card">
+            <div class="wb-card-h">
+              <span>任务、门控与 PI 核心<span class="sub">AutoAdjustBrightness.*</span></span>
+              <span style="font-size: 12px;font-weight:400;color:var(--dbg-muted);" id="piMachineHint">读取机型中…</span>
+            </div>
+            <div class="wb-card-b">
+              <div class="sw-flat">
+                <div><strong>未稳定时跳过图像推理 (SkipDetectionUntilStable)</strong><small>门控范围 target ± N × tolerance，连续三帧达标后放行；实时生效</small></div>
+                <div class="form-check form-switch m-0 sw-wrap d-flex align-items-center">
+                  <input class="form-check-input ms-0" type="checkbox" role="switch" id="pi_SkipDetectionUntilStable" />
+                </div>
+              </div>
+              <div class="f-grid">
+                <div class="f-item"><label for="pi_Task">调光任务类型 (1=PI 2=二分，需重启)</label><input type="number" id="pi_Task" class="form-control" min="1" max="2" step="1" /></div>
+                <div class="f-item"><label for="pi_SkipTolMult">跳过推理容差倍数 N</label><input type="number" id="pi_SkipTolMult" class="form-control" min="1" step="1" /></div>
+                <div class="f-item"><label for="pi_EnableLight">调节光源 EnableLight (0/1)</label><input type="number" id="pi_EnableLight" class="form-control" min="0" max="1" step="1" /></div>
+                <div class="f-item"><label for="pi_EnableCamera">调节相机曝光 EnableCamera (0/1)</label><input type="number" id="pi_EnableCamera" class="form-control" min="0" max="1" step="1" /></div>
+                <div class="f-item"><label for="pi_baseTarget">目标平均灰度 baseTargetBrightness</label><input type="number" id="pi_baseTarget" class="form-control" min="20" max="240" step="1" /></div>
+                <div class="f-item"><label for="pi_tolanrance">亮度容差 tolanrance</label><input type="number" id="pi_tolanrance" class="form-control" min="1" max="30" step="1" /></div>
+                <div class="f-item"><label for="pi_kp">比例系数 kp</label><input type="number" id="pi_kp" class="form-control" min="0.01" max="100" step="0.01" /></div>
+                <div class="f-item"><label for="pi_ki">积分系数 ki</label><input type="number" id="pi_ki" class="form-control" min="0" max="10" step="0.01" /></div>
+                <div class="f-item"><label for="pi_FilterAlpha">一阶滞后滤波 FilterAlpha</label><input type="number" id="pi_FilterAlpha" class="form-control" min="0.01" max="1" step="0.01" /></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="wb-card">
+            <div class="wb-card-h"><span>节流稳定、灯位与曝光边界</span></div>
+            <div class="wb-card-b">
+              <div class="f-grid">
+                <div class="f-item"><label for="pi_HardwareSettleMs">硬件回读延迟 HardwareSettleMs</label><div class="input-group input-group-sm"><input type="number" id="pi_HardwareSettleMs" class="form-control" min="100" max="1000" step="1" /><span class="input-group-text">ms</span></div></div>
+                <div class="f-item"><label for="pi_MinIntervalSec">最小间隔时间 MinIntervalSec</label><div class="input-group input-group-sm"><input type="number" id="pi_MinIntervalSec" class="form-control" min="0.1" max="2" step="0.1" /><span class="input-group-text">s</span></div></div>
+                <div class="f-item"><label for="pi_MinFabricDeltaM">最小间隔距离 MinFabricDeltaM</label><div class="input-group input-group-sm"><input type="number" id="pi_MinFabricDeltaM" class="form-control" min="0.01" max="1" step="0.01" /><span class="input-group-text">m</span></div></div>
+                <div class="f-item"><label for="pi_LightMaxDelta">单次最大灯位步长 LightMaxDelta</label><input type="number" id="pi_LightMaxDelta" class="form-control" min="1" max="45" step="1" /></div>
+                <div class="f-item"><label for="pi_MinLight">光源最小亮度 MinLight</label><input type="number" id="pi_MinLight" class="form-control" min="0" max="255" step="1" /></div>
+                <div class="f-item"><label for="pi_MaxLight">光源最大亮度 MaxLight</label><input type="number" id="pi_MaxLight" class="form-control" min="0" max="255" step="1" /></div>
+                <div class="f-item"><label for="pi_LightLPerStep">每档亮度响应回退值 LightLPerStep</label><input type="number" id="pi_LightLPerStep" class="form-control" min="1" max="80" step="1" /></div>
+                <div class="f-item"><label for="pi_ExposureStepCoefficient">曝光步长系数 ExposureStepCoefficient</label><input type="number" id="pi_ExposureStepCoefficient" class="form-control" min="0" max="100" step="0.01" /></div>
+                <div class="f-item"><label for="pi_minExposureTime">PI 最小曝光 minExposureTime</label><div class="input-group input-group-sm"><input type="number" id="pi_minExposureTime" class="form-control" min="1" step="1" /><span class="input-group-text">us</span></div></div>
+                <div class="f-item"><label for="pi_maxExposureTime">PI 最大曝光 maxExposureTime</label><div class="input-group input-group-sm"><input type="number" id="pi_maxExposureTime" class="form-control" min="1" step="1" /><span class="input-group-text">us</span></div></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="wb-cols">
+          <section class="wb-card">
+            <div class="wb-card-h"><span>ROI 与布面掩码统计</span></div>
+            <div class="wb-card-b">
+              <div class="f-grid">
+                <div class="f-item"><label for="pi_roiWidth">ROI 分析宽度 roiWidth (px)</label><input type="number" id="pi_roiWidth" class="form-control" min="100" max="20000" step="1" /></div>
+                <div class="f-item"><label for="pi_roiLocation">ROI 位置 roiLocation (0右 1中 2左 3全)</label><input type="number" id="pi_roiLocation" class="form-control" min="0" max="3" step="1" /></div>
+                <div class="f-item"><label for="pi_RoiTimeFraction">最新时间带比例 RoiTimeFraction (0=整幅)</label><input type="number" id="pi_RoiTimeFraction" class="form-control" min="0" max="1" step="0.01" /></div>
+                <div class="f-item"><label for="pi_RoiMinRows">最少统计行数 RoiMinRows</label><input type="number" id="pi_RoiMinRows" class="form-control" min="8" max="2000" step="1" /></div>
+                <div class="f-item"><label for="pi_RoiNewestAtTop">最新行在图像上方 RoiNewestAtTop (0/1)</label><input type="number" id="pi_RoiNewestAtTop" class="form-control" min="0" max="1" step="1" /></div>
+                <div class="f-item"><label for="pi_SaveRoiImg">保存统计区域图像 SaveRoiImg (0/1)</label><input type="number" id="pi_SaveRoiImg" class="form-control" min="0" max="1" step="1" /></div>
+                <div class="f-item"><label for="pi_FabricMaskP20P80">启用布面掩膜中央反馈 (0/1)</label><input type="number" id="pi_FabricMaskP20P80" class="form-control" min="0" max="1" step="1" /></div>
+                <div class="f-item"><label for="pi_FabricMaskCenterPct">掩膜横向中央宽度百分比 (%)</label><input type="number" id="pi_FabricMaskCenterPct" class="form-control" min="10" max="100" step="1" /></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="wb-card">
+            <div class="wb-card-h">
+              <span>新布灯位初始化与 10 段 Seed 表</span>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btnSeedDefaults" style="padding:2px 8px;font-size: 12px;">恢复 10 段默认</button>
+            </div>
+            <div class="wb-card-b">
+              <div class="sw-flat">
+                <div><strong>启用新布灯位初始化 (ResetLightOnColorChange)</strong><small>无布/断布后按极端阈值或连续偏差估算首步灯位</small></div>
+                <div class="form-check form-switch m-0 sw-wrap d-flex align-items-center">
+                  <input class="form-check-input ms-0" type="checkbox" role="switch" id="pi_ResetLightOnColorChange" />
+                </div>
+              </div>
+              <div class="f-grid cols-3">
+                <div class="f-item"><label for="pi_ExtremeOverMean">极端过曝阈值 meanL</label><input type="number" id="pi_ExtremeOverMean" class="form-control" min="0" max="255" step="1" /></div>
+                <div class="f-item"><label for="pi_ExtremeDarkMean">极端过暗阈值 meanL</label><input type="number" id="pi_ExtremeDarkMean" class="form-control" min="0" max="255" step="1" /></div>
+                <div class="f-item"><label for="pi_SameClothBand">普通 Seed 偏差 meanL</label><input type="number" id="pi_SameClothBand" class="form-control" min="1" max="100" step="1" /></div>
+              </div>
+              <div class="f-item">
+                <label for="pi_OverSeedTable">过曝 Seed 表 (NewClothOverexposeSeedTable · meanL:灯位，逗号分隔)</label>
+                <input type="text" id="pi_OverSeedTable" class="form-control" style="font-family:ui-monospace,monospace;" />
+              </div>
+              <div class="f-item">
+                <label for="pi_UnderSeedTable">欠曝 Seed 表 (NewClothUnderexposeSeedTable · meanL:灯位，逗号分隔)</label>
+                <input type="text" id="pi_UnderSeedTable" class="form-control" style="font-family:ui-monospace,monospace;" />
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div class="wb-logbar">
+      <button type="button" class="wb-log-toggle" id="logToggle">
+        <strong>日志</strong>
+        <span class="wb-log-latest" id="logLatest">就绪</span>
+        <span id="logArrow" style="font-size: 12px;color:var(--dbg-muted);">▲ 展开</span>
+      </button>
+      <div class="wb-log-body" id="logBody" hidden></div>
+    </div>
+  </div>
+
+  <script src="../js/bootstrap.bundle.min.js"></script>
+  <script src="../js/debug-navbar.js"></script>
+  <script src="../js/debug-shell.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const $ = (id) => document.getElementById(id);
+
+      const ADV_KEYS = [
+        // [domId, key, remark, type, defaultVal, tab]
+        ["ab2_imageTargetAvgLevel", "AutoAdjustBrightness2.imageTargetAvgLevel", "目标图像平均亮度", "num", "125", "v2"],
+        ["ab2_brightnessTolerance", "AutoAdjustBrightness2.brightnessTolerance", "亮度容差", "num", "15", "v2"],
+        ["ab2_brightnessbase", "AutoAdjustBrightness2.brightnessbase", "初始亮度", "num", "200", "v2"],
+        ["ab2_lowBrightness", "AutoAdjustBrightness2.lowBrightness", "亮度下界", "num", "0", "v2"],
+        ["ab2_highBrightness", "AutoAdjustBrightness2.highBrightness", "亮度上界", "num", "255", "v2"],
+        ["ab2_resetFabricLength", "AutoAdjustBrightness2.resetFabricLength", "重置亮度长度m", "num", "2", "v2"],
+        ["ab2_adjustDelay", "AutoAdjustBrightness2.adjustDelay", "调节延迟ms", "num", "300", "v2"],
+        ["ab2_resetDelay", "AutoAdjustBrightness2.resetDelay", "重置延迟ms", "num", "100", "v2"],
+        ["ab2_blackThreshold", "AutoAdjustBrightness2.blackThreshold", "纯黑阈值", "num", "6", "v2"],
+        ["ab2_blackResetCooldownMs", "AutoAdjustBrightness2.blackResetCooldownMs", "黑场重置冷却ms", "num", "3000", "v2"],
+        ["ab2_exposureAssistEnable", "AutoAdjustBrightness2.exposureAssistEnable", "曝光辅助开关", "bool", "1", "v2"],
+        ["ab2_exposureAssistStep", "AutoAdjustBrightness2.exposureAssistStep", "曝光补偿步长us", "num", "20", "v2"],
+        ["ab2_exposureAssistMin", "AutoAdjustBrightness2.exposureAssistMin", "曝光补偿下界us", "num", "30", "v2"],
+        ["ab2_exposureAssistMax", "AutoAdjustBrightness2.exposureAssistMax", "曝光补偿上界us", "num", "1000", "v2"],
+        ["ab2_exposureAssistBase", "AutoAdjustBrightness2.exposureAssistBase", "曝光补偿基准us", "num", "0", "v2"],
+        ["ab2_exposureAssistDelay", "AutoAdjustBrightness2.exposureAssistDelay", "曝光补偿等待ms", "num", "300", "v2"],
+        ["exp_imageTargetAvgLevel", "AutoAdjustExposure.imageTargetAvgLevel", "曝光目标亮度", "num", "200", "exp"],
+        ["exp_exposureTolerance", "AutoAdjustExposure.exposureTolerance", "曝光容差", "num", "5", "exp"],
+        ["exp_exposureBase", "AutoAdjustExposure.exposureBase", "初始曝光时间us", "num", "50", "exp"],
+        ["exp_lowExposure", "AutoAdjustExposure.lowExposure", "曝光下界us", "num", "1", "exp"],
+        ["exp_highExposure", "AutoAdjustExposure.highExposure", "曝光上界us", "num", "1000", "exp"],
+        ["exp_resetFabricLength", "AutoAdjustExposure.resetFabricLength", "重置曝光长度m", "num", "2", "exp"],
+        ["exp_resetDelay", "AutoAdjustExposure.resetDelay", "重置延迟ms", "num", "100", "exp"],
+        ["exp_adjustDelay", "AutoAdjustExposure.adjustDelay", "调节延迟ms", "num", "300", "exp"],
+        ["exp_blackThreshold", "AutoAdjustExposure.blackThreshold", "曝光纯黑阈值", "num", "10", "exp"],
+        // PI fine-tuning parameters (AutoAdjustBrightness.*)
+        ["pi_SkipDetectionUntilStable", "AutoAdjustBrightness.SkipDetectionUntilStable", "自动调光未稳定时跳过图像推理", "bool", "1", "pi"],
+        ["pi_Task", "AutoAdjustBrightnessTask", "自动亮度调节任务 1:PI 2:二分", "num", "1", "pi"],
+        ["pi_EnableLight", "AutoAdjustBrightness_EnableLight", "自动亮度调节是否调整光源", "num", "1", "pi"],
+        ["pi_EnableCamera", "AutoAdjustBrightness_EnableCamera", "自动亮度调节是否调整相机", "num", "0", "pi"],
+        ["pi_baseTarget", "AutoAdjustBrightness.baseTargetBrightness", "亮度基准目标值", "num", "120", "pi"],
+        ["pi_tolanrance", "AutoAdjustBrightness.tolanrance", "自动调光-亮度偏离容差", "num", "10", "pi"],
+        ["pi_SkipTolMult", "AutoAdjustBrightness.SkipDetectionToleranceMultiplier", "跳过推理容差倍数 N，门控范围 target±N×tolerance", "num", "5", "pi"],
+        ["pi_kp", "AutoAdjustBrightness.kp", "自动调光-比例系数", "num", "0.6", "pi"],
+        ["pi_ki", "AutoAdjustBrightness.ki", "自动调光-积分系数", "num", "0.03", "pi"],
+        ["pi_FilterAlpha", "AutoAdjustBrightness.FilterAlpha", "一阶滞后滤波alpha系数", "num", "0.75", "pi"],
+        ["pi_roiWidth", "AutoAdjustBrightness.roiWidth", "自动调光-ROI宽度", "num", "2000", "pi"],
+        ["pi_roiLocation", "AutoAdjustBrightness.roiLocation", "自动调光-roi位置", "num", "1", "pi"],
+        ["pi_minExposureTime", "AutoAdjustBrightness.minExposureTime", "自动调光-最小曝光时间", "num", "50", "pi"],
+        ["pi_maxExposureTime", "AutoAdjustBrightness.maxExposureTime", "自动调光-最大曝光时间", "num", "200", "pi"],
+        ["pi_ExposureStepCoefficient", "AutoAdjustBrightness.ExposureStepCoefficient", "曝光步长系数", "num", "5", "pi"],
+        ["pi_HardwareSettleMs", "AutoAdjustBrightness.HardwareSettleMs", "自动调光硬件回读延迟时间(毫秒)", "num", "100", "pi"],
+        ["pi_MinIntervalSec", "AutoAdjustBrightness.MinIntervalSec", "自动调光最小间隔时间(秒)", "num", "0.3", "pi"],
+        ["pi_MinFabricDeltaM", "AutoAdjustBrightness.MinFabricDeltaM", "自动调光最小间隔距离(米)", "num", "0.12", "pi"],
+        ["pi_MinLight", "AutoAdjustBrightness.MinLight", "自动调光最小光源亮度", "num", "0", "pi"],
+        ["pi_MaxLight", "AutoAdjustBrightness.MaxLight", "自动调光最大光源亮度", "num", "255", "pi"],
+        ["pi_LightLPerStep", "AutoAdjustBrightness.LightLPerStep", "自适应响应未学习时的光源每档亮度初始/回退值", "num", "4", "pi"],
+        ["pi_LightMaxDelta", "AutoAdjustBrightness.LightMaxDelta", "光源亮度调整最大步长", "num", "15", "pi"],
+        ["pi_RoiTimeFraction", "AutoAdjustBrightness.RoiTimeFraction", "调光统计最新段比例(0=整幅)", "num", "0.33", "pi"],
+        ["pi_RoiMinRows", "AutoAdjustBrightness.RoiMinRows", "亮度统计最少行数", "num", "32", "pi"],
+        ["pi_RoiNewestAtTop", "AutoAdjustBrightness.RoiNewestAtTop", "1=上方最新 0=下方最新", "num", "1", "pi"],
+        ["pi_FabricMaskP20P80", "AutoAdjustBrightness.FabricMaskP20P80Enabled", "启用布面掩膜中央区域反馈（0=否 1=是）", "num", "0", "pi"],
+        ["pi_FabricMaskCenterPct", "AutoAdjustBrightness.FabricMaskCenterWidthPercent", "布面掩膜横向中央宽度百分比", "num", "50", "pi"],
+        ["pi_SaveRoiImg", "AutoAdjustBrightness.SaveRoiImg", "保存自动调光统计区域图像", "num", "0", "pi"],
+        ["pi_ResetLightOnColorChange", "AutoAdjustBrightness.ResetLightOnColorChange", "是否启用新布灯位初始化 0=关 1=开", "bool", "0", "pi"],
+        ["pi_ExtremeOverMean", "AutoAdjustBrightness.NewClothExtremeOverMean", "新布极端过曝 Seed 阈值", "num", "200", "pi"],
+        ["pi_ExtremeDarkMean", "AutoAdjustBrightness.NewClothExtremeDarkMean", "新布极端过暗 Seed 阈值", "num", "50", "pi"],
+        ["pi_SameClothBand", "AutoAdjustBrightness.NewClothSameClothBand", "普通 Seed 目标亮度偏差(meanL)", "num", "30", "pi"],
+        ["pi_OverSeedTable", "AutoAdjustBrightness.NewClothOverexposeSeedTable", "新布过曝 seed 表 meanL:灯位，默认 10 段", "text", "170:45,180:40,188:36,196:32,204:28,212:24,220:20,228:16,236:12,250:5", "pi"],
+        ["pi_UnderSeedTable", "AutoAdjustBrightness.NewClothUnderexposeSeedTable", "新布欠曝 seed 表 meanL:灯位，默认 10 段", "text", "5:245,11:239,17:233,23:227,29:221,35:215,41:209,47:203,53:197,60:190", "pi"],
+      ];
+
+      let dynamicPiKeys = [];
+      function allAdvKeys() { return ADV_KEYS.concat(dynamicPiKeys); }
+
+      function validateSeedTable(text) {
+        const s = String(text || "").trim();
+        if (!s) return false;
+        const items = s.split(/[,;\s]+/).filter(Boolean);
+        if (items.length < 2) return false;
+        return items.every((item) => {
+          const m = item.match(/^(\d{1,3})\s*:\s*(\d{1,3})$/);
+          if (!m) return false;
+          const a = Number(m[1]), b = Number(m[2]);
+          return a >= 0 && a <= 255 && b >= 0 && b <= 255;
+        });
+      }
+
+      async function buildDynamicPiFields() {
+        const names = { 0: "单线", 1: "分时频闪", 11: "分时频闪加装", 12: "四路拼接", 23: "单线加装", 24: "手工贴标", 26: "双面", 25: "恒田双线" };
+        const [mpCfg, proCfg] = await Promise.all([
+          DebugShell.getAdv("MachineProject").catch(() => ({})),
+          DebugShell.getAdv("use_machine_pro").catch(() => ({})),
+        ]);
+        const project = mpCfg && mpCfg.KeyValue != null && String(mpCfg.KeyValue).trim() !== "" ? Number(mpCfg.KeyValue) : NaN;
+        const pro = !!proCfg && Number(proCfg.KeyValue) === 1;
+        const title = Object.prototype.hasOwnProperty.call(names, project)
+          ? names[project] + (pro && (project === 0 || project === 1) ? " Pro" : "")
+          : "未识别机型";
+        const dual = project === 1 || project === 11 || project === 26;
+        $("piMachineHint").textContent = Number.isFinite(project) ? (`当前机型: ${title} (#${project})` + (dual ? " · 双路调光" : "")) : "未读到 MachineProject";
+        $("cntPi").textContent = dual ? "双路" : "单路";
+        const grid = $("piDualGrid");
+        grid.innerHTML = "";
+        dynamicPiKeys = [];
+        if (!dual) {
+          $("piDualCard").hidden = true;
+          return;
+        }
+        $("piDualCard").hidden = false;
+        $("piMachineSub").textContent = title + " · 第二路开关 IsEnableLightSet2 / IsAutoAdjustBrightnessMode2";
+        const ds = project === 26;
+        [false, true].forEach((back) => {
+          const chName = ds ? (back ? "反面" : "正面") : (back ? "背光 CH1" : "正光 CH0");
+          const prefix = "AutoAdjustBrightness_" + (back ? "Back_" : "Front_");
+          const defTarget = String(back ? (ds || (project === 1 && pro) ? 120 : 160) : (project === 11 ? 128 : 125));
+          const defKp = String(!back && project === 11 ? 0.8 : 0.5);
+          const defs = [
+            [`pi_dyn_${back ? "b" : "f"}_target`, prefix + "Target", `${chName} 目标亮度 (${prefix}Target)`, "num", defTarget],
+            [`pi_dyn_${back ? "b" : "f"}_kp`, prefix + "Kp", `${chName} 比例系数 (${prefix}Kp)`, "num", defKp],
+          ];
+          if (back && ds) {
+            defs.push(["pi_dyn_b_top", "AutoAdjustBrightness.Back.RoiNewestAtTop", "反面最新行在上方 (0/1)", "num", "1"]);
+            defs.push(["pi_dyn_b_save", "AutoAdjustBrightness.Back.SaveRoiImg", "反面保存统计图像 (0/1)", "num", "0"]);
+          } else if (back) {
+            defs.push(["pi_dyn_b_minl", "AutoAdjustBrightness.StrobeBack.MinLight", "背光最小灯位 (StrobeBack.MinLight)", "num", "10"]);
+          }
+          defs.forEach((d) => {
+            const wrap = document.createElement("div");
+            wrap.className = "f-item";
+            wrap.innerHTML = `<label for="${d[0]}">${d[2]}</label><input type="number" id="${d[0]}" class="form-control" step="any" />`;
+            grid.appendChild(wrap);
+            const entry = [d[0], d[1], d[2], d[3], d[4], "pi"];
+            dynamicPiKeys.push(entry);
+            $(d[0]).addEventListener("change", () => { syncUI(); checkDirty(); });
+            $(d[0]).addEventListener("input", () => { syncUI(); checkDirty(); });
+          });
+        });
+      }
+
+      let v1Mode = 0;
+      let snapshot = {};
+      let savedTimer = null;
+
+      function switchTab(name) {
+        document.querySelectorAll("#tabBar .wb-tab").forEach((b) => b.classList.toggle("on", b.getAttribute("data-tab") === name));
+        document.querySelectorAll(".wb-panel").forEach((p) => p.classList.toggle("on", p.getAttribute("data-panel") === name));
+      }
+      function log(msg) {
+        const line = `[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${msg}`;
+        $("logLatest").textContent = line;
+        const b = $("logBody");
+        b.textContent = (b.textContent ? b.textContent + "\n" : "") + line;
+        b.scrollTop = b.scrollHeight;
+      }
+      function clampLen(v) { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 10; }
+      function valOf(it) { return it[3] === "bool" ? ($(it[0]).checked ? "1" : "0") : String($(it[0]).value || "").trim(); }
+
+      function syncUI() {
+        const on = $("IsEnableLightSet").checked;
+        const len = clampLen($("AutoAdjustBrightnessLength").value);
+        $("lenSlider").value = String(len);
+        document.querySelectorAll("#modeGrid .mode-card").forEach((c) => c.classList.toggle("on", Number(c.getAttribute("data-mode")) === v1Mode));
+        $("modeGrid").classList.toggle("dimmed", !on);
+        $("lenRow").classList.toggle("dimmed", !on || v1Mode !== 1);
+        const pill = $("statePill");
+        if (!on) { pill.textContent = "光源未启用"; pill.className = "wb-pill off"; }
+        else if (v1Mode === 0) { pill.textContent = "已启用 · 固定亮度"; pill.className = "wb-pill ok"; }
+        else { pill.textContent = v1Mode === 1 ? `已启用 · 前 ${len}m 自动` : "已启用 · 持续自动"; pill.className = "wb-pill ok"; }
+
+        const assistOn = $("ab2_exposureAssistEnable").checked;
+        $("grpAssist").classList.toggle("dimmed", !assistOn);
+        $("assistBadge").textContent = assistOn ? "开启" : "关闭";
+        $("assistBadge").className = "wb-pill " + (assistOn ? "ok" : "off");
+        $("cntV2").textContent = assistOn ? "辅助开" : "辅助关";
+      }
+
+      function checkDirty() {
+        const v1Dirty =
+          ($("IsEnableLightSet").checked ? "1" : "0") !== snapshot.__en ||
+          String(v1Mode) !== snapshot.__mode ||
+          String(clampLen($("AutoAdjustBrightnessLength").value)) !== snapshot.__len;
+        const dirtyTab = { v2: false, exp: false, pi: false };
+        allAdvKeys().forEach((it) => { if ($(it[0]) && valOf(it) !== (snapshot[it[0]] || "")) dirtyTab[it[5]] = true; });
+        const dirty = v1Dirty || dirtyTab.v2 || dirtyTab.exp || dirtyTab.pi;
+        document.querySelectorAll("#tabBar .wb-tab").forEach((b) => b.classList.toggle("is-dirty", !!dirtyTab[b.getAttribute("data-tab")]));
+        $("dirtyPill").hidden = !dirty;
+        $("btnRevert").hidden = !dirty;
+        $("btnSave").classList.toggle("is-dirty", dirty);
+        return { dirty, v1Dirty };
+      }
+
+      async function upsertKey(key, val, remark) {
+        const q = new URLSearchParams({ key, val: String(val), remark: remark || key, source: "debug-autobrightness" });
+        try {
+          const r = await fetch("/api/v0/settings/syssetvalue/set?" + q.toString(), { method: "POST", credentials: "same-origin" });
+          if (r.ok) return r.json().catch(() => ({ success: true }));
+        } catch (_) { /* fallback */ }
+        return DebugShell.setAdv(key, val, remark || key);
+      }
+
+      async function loadAll(silent) {
+        try {
+          await buildDynamicPiFields();
+          const keysList = allAdvKeys();
+          const [v1Res, ...vals] = await Promise.all([
+            fetch("/api/v0/settings/autobrightness", { credentials: "same-origin" }).then((r) => r.json()).catch(() => ({})),
+            ...keysList.map((it) => DebugShell.getAdv(it[1]).catch(() => ({}))),
+          ]);
+          const en = Number(v1Res.IsEnableLightSet) === 1;
+          v1Mode = (v1Res.IsAutoAdjustBrightnessMode === 1 || v1Res.IsAutoAdjustBrightnessMode === 2) ? v1Res.IsAutoAdjustBrightnessMode : 0;
+          const len = clampLen(v1Res.AutoAdjustBrightnessLength != null ? v1Res.AutoAdjustBrightnessLength : 10);
+          $("IsEnableLightSet").checked = en;
+          $("AutoAdjustBrightnessLength").value = String(len);
+          snapshot = { __en: en ? "1" : "0", __mode: String(v1Mode), __len: String(len) };
+          keysList.forEach((it, i) => {
+            const raw = vals[i] && vals[i].KeyValue != null ? String(vals[i].KeyValue).trim() : "";
+            const v = raw !== "" ? raw : it[4];
+            if (it[3] === "bool") $(it[0]).checked = v === "1" || v.toLowerCase() === "true";
+            else $(it[0]).value = it[3] === "text" ? v : v.replace(/,/g, ".");
+            snapshot[it[0]] = valOf(it);
+          });
+          syncUI();
+          checkDirty();
+          if (!silent) log("已刷新全部自动调光与曝光参数");
+        } catch (e) {
+          log("刷新失败: " + e.message);
+        }
+      }
+
+      async function saveAll() {
+        const { v1Dirty } = checkDirty();
+        const advChanged = allAdvKeys().filter((it) => $(it[0]) && valOf(it) !== (snapshot[it[0]] || ""));
+        if (!v1Dirty && !advChanged.length) { log("无待保存修改"); return; }
+        if (!validateSeedTable($("pi_OverSeedTable").value) || !validateSeedTable($("pi_UnderSeedTable").value)) {
+          alert("新布 Seed 表格式错误：应为 meanL:灯位，逗号分隔，至少 2 组且数值在 0~255 之间");
+          switchTab("pi");
+          return;
+        }
+        const lenVal = clampLen($("AutoAdjustBrightnessLength").value);
+        $("AutoAdjustBrightnessLength").value = String(lenVal);
+        try {
+          const jobs = [];
+          if (v1Dirty) {
+            const qs = new URLSearchParams({ IsEnableLightSet: $("IsEnableLightSet").checked ? "1" : "0", IsAutoAdjustBrightnessMode: String(v1Mode), AutoAdjustBrightnessLength: String(lenVal) });
+            jobs.push(fetch("/api/v0/settings/autobrightness/set?" + qs.toString(), { credentials: "same-origin" }).then((r) => { if (!r.ok) throw new Error("V1 HTTP " + r.status); }));
+          }
+          advChanged.forEach((it) => jobs.push(upsertKey(it[1], valOf(it), it[2])));
+          await Promise.all(jobs);
+          if (advChanged.length) await DebugShell.reloadSettings();
+          snapshot.__en = $("IsEnableLightSet").checked ? "1" : "0";
+          snapshot.__mode = String(v1Mode);
+          snapshot.__len = String(lenVal);
+          advChanged.forEach((it) => { snapshot[it[0]] = valOf(it); });
+          checkDirty();
+          $("savedPill").hidden = false;
+          clearTimeout(savedTimer);
+          savedTimer = setTimeout(() => { $("savedPill").hidden = true; }, 2200);
+          log("已保存修改并重载参数");
+        } catch (e) {
+          log("保存失败: " + e.message);
+          alert("保存失败: " + e.message);
+        }
+      }
+
+      async function resetV1() {
+        if (!confirm("确定将 V1 自动调光恢复默认（启用=0，模式=0，长度=10m）？")) return;
+        try {
+          const r = await fetch("/api/v0/settings/autobrightness/reset", { credentials: "same-origin" });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          await loadAll(true);
+          log("已恢复 V1 默认值");
+        } catch (e) { log("重置失败: " + e.message); }
+      }
+
+      $("tabBar").addEventListener("click", (ev) => {
+        const b = ev.target.closest("[data-tab]");
+        if (b) switchTab(b.getAttribute("data-tab"));
+      });
+      $("modeGrid").addEventListener("click", (ev) => {
+        const c = ev.target.closest("[data-mode]");
+        if (!c) return;
+        v1Mode = Number(c.getAttribute("data-mode"));
+        syncUI();
+        checkDirty();
+      });
+      $("IsEnableLightSet").addEventListener("change", () => { syncUI(); checkDirty(); });
+      $("lenSlider").addEventListener("input", () => { $("AutoAdjustBrightnessLength").value = $("lenSlider").value; syncUI(); checkDirty(); });
+      $("AutoAdjustBrightnessLength").addEventListener("input", () => { syncUI(); checkDirty(); });
+      ADV_KEYS.forEach((it) => {
+        $(it[0]).addEventListener("change", () => { syncUI(); checkDirty(); });
+        $(it[0]).addEventListener("input", () => { syncUI(); checkDirty(); });
+      });
+      $("btnReload").addEventListener("click", () => loadAll(false));
+      $("btnReset").addEventListener("click", resetV1);
+      $("btnRevert").addEventListener("click", () => {
+        $("IsEnableLightSet").checked = snapshot.__en === "1";
+        v1Mode = Number(snapshot.__mode) || 0;
+        $("AutoAdjustBrightnessLength").value = snapshot.__len || "10";
+        allAdvKeys().forEach((it) => {
+          if (!$(it[0])) return;
+          const v = snapshot[it[0]] || it[4];
+          if (it[3] === "bool") $(it[0]).checked = v === "1";
+          else $(it[0]).value = v;
+        });
+        syncUI();
+        checkDirty();
+        log("已放弃未保存修改");
+      });
+      $("btnSave").addEventListener("click", saveAll);
+      $("btnSeedDefaults").addEventListener("click", () => {
+        $("pi_ExtremeOverMean").value = "200";
+        $("pi_ExtremeDarkMean").value = "50";
+        $("pi_OverSeedTable").value = "170:45,180:40,188:36,196:32,204:28,212:24,220:20,228:16,236:12,250:5";
+        $("pi_UnderSeedTable").value = "5:245,11:239,17:233,23:227,29:221,35:215,41:209,47:203,53:197,60:190";
+        syncUI();
+        checkDirty();
+        log("已填入 10 段 Seed 默认值，点击右上“保存更改”生效");
+      });
+      $("logToggle").addEventListener("click", () => {
+        const open = $("logBody").hidden;
+        $("logBody").hidden = !open;
+        $("logArrow").textContent = open ? "▼ 收起" : "▲ 展开";
+      });
+
+      loadAll(true).then(() => log("自动调光工作台已就绪"));
+    })();
+  </script>
+</body>
+</html>

@@ -1780,7 +1780,7 @@
 
   <div class="toast-host" id="toastHost"></div>
 
-  <script src="./v1-db-params.js?v=2026123003"></script>
+  <script src="./v1-db-params.js?v=2026123004"></script>
   <script>
     (function () {
       "use strict";
@@ -3613,7 +3613,7 @@
       };
       $("btnHelp").onclick = () => {
         const spxPreset = state.theme === "white" ? "light" : "dark";
-        const helpUrl = `./v1-help.html?lang=${state.lang === "zh" ? "zh" : "en"}&spxPreset=${spxPreset}`;
+        const helpUrl = `./v1-help.html?lang=${state.lang === "zh" ? "zh" : "en"}&spxPreset=${spxPreset}&v=2026123004`;
         openModal({
           title: "系统帮助文档与功能配置 (newhelp.html)",
           cls: "full",
@@ -4537,7 +4537,7 @@
       $("btnPlcDebug").onclick = () => {
         const dbgTheme = state.theme === "white" ? "light" : (state.theme === "gray" ? "gray" : "dark");
         const dbgLang = state.lang === "zh" ? "zh" : "en";
-        const dbgUrl = `./v1-debug.html?hideNavbar=1&lang=${dbgLang}&theme=${dbgTheme}`;
+        const dbgUrl = `./v1-debug.html?hideNavbar=1&lang=${dbgLang}&theme=${dbgTheme}&v=2026123004`;
         openModal({
           title: "调试面板 (PLCTestHead · debug.html)",
           cls: "full",

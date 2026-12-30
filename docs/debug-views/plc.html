@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <script src="../v1-db-params.js?v=2026123004"></script>
+  <script src="../v1-static-api-mock.js?v=2026123004"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试面板 - PLC 寄存器读写</title>
+    <link href="../css/bootstrap.min.css" rel="stylesheet">
+    <link href="../css/scada-gray.css" rel="stylesheet">
+    <link href="../css/debug-navbar.css" rel="stylesheet">
+    <link href="../css/debug-shell.css" rel="stylesheet">
+    <style>
+        .ds-panel.plc-regs-panel:not([hidden]) {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            gap: 8px;
+            padding-top: 8px;
+        }
+        .reg-msg {
+            flex: 0 0 auto;
+            margin: 0;
+            font-size: 12px;
+            color: var(--dbg-muted, #4b5563);
+            min-height: 18px;
+        }
+        .reg-msg.ok { color: var(--dbg-ok, #0f7b4c); }
+        .reg-msg.err { color: var(--dbg-err, #b42318); }
+        .reg-table-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            border: 0;
+            border-top: 1px solid var(--dbg-border-soft, #e4e7eb);
+            border-radius: 0;
+            background: transparent;
+        }
+        .reg-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1140px;
+            width: 100%;
+            font-size: 12px;
+            color: var(--dbg-text, #1f2328);
+        }
+        .reg-table th, .reg-table td {
+            border-bottom: 1px solid var(--dbg-border-soft, #e4e7eb);
+            border-right: 0;
+            padding: 6px 8px;
+            vertical-align: middle;
+            background: var(--dbg-bg, #0B0E12);
+            color: var(--dbg-text, #1f2328);
+        }
+        .reg-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 3;
+            background: var(--dbg-panel, #f4f5f7);
+            color: var(--dbg-text-strong, #1f2328);
+            border-bottom: 1px solid var(--dbg-border, #c5cad0);
+            font-weight: 600;
+            padding: 8px 8px;
+            white-space: nowrap;
+        }
+        .reg-table .col-addr { width: 72px; min-width: 72px; position: sticky; left: 0; z-index: 1; background: var(--dbg-bg, #0B0E12); border-right: 1px solid var(--dbg-border-soft, #e4e7eb); }
+        .reg-table .col-name { width: 192px; min-width: 192px; position: sticky; left: 72px; z-index: 1; background: var(--dbg-bg, #0B0E12); border-right: 1px solid var(--dbg-border-soft, #e4e7eb); }
+        .reg-table thead .col-addr, .reg-table thead .col-name { z-index: 4; background: var(--dbg-panel, #f4f5f7); }
+        .reg-table tbody tr.reg-row:nth-child(4n+3) td { background: var(--dbg-surface, #fff); }
+        .reg-table tbody tr.reg-row:nth-child(4n+3) .col-addr,
+        .reg-table tbody tr.reg-row:nth-child(4n+3) .col-name { background: var(--dbg-surface, #fff); }
+        .addr-dec { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dbg-text-strong, #1f2328); }
+        .addr-hex, .addr-vw { display: block; font-size: var(--fs-xs, 12px); color: var(--dbg-subtle, #5c6570); font-variant-numeric: tabular-nums; }
+        .name-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            width: 100%;
+            padding: 2px 4px;
+            border: none;
+            background: transparent;
+            text-align: left;
+            cursor: pointer;
+        }
+        .name-line { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
+        .chev { width: 12px; color: var(--dbg-subtle, #5c6570); flex-shrink: 0; }
+        .name-text { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dbg-text, #1f2328); }
+        .name-sub { margin-left: 16px; font-size: var(--fs-xs, 12px); color: var(--dbg-subtle, #5c6570); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+        .val-cell { width: 132px; min-width: 132px; }
+        .reg-val {
+            display: block;
+            width: 100%;
+            margin-bottom: 4px;
+            padding: 4px 6px;
+            border: 1px solid var(--dbg-border-soft, #e4e7eb);
+            border-radius: 4px;
+            background: var(--dbg-surface, #e4e7eb);
+            color: var(--dbg-text-strong, #1f2328);
+            font-family: var(--font-mono);
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            cursor: pointer;
+        }
+        .reg-val.flash { background: var(--dbg-warn-bg, #FFF6DE); color: var(--dbg-warn, #9A6700); border-color: var(--dbg-warn-border, #E6D08A); }
+        .reg-edit { display: flex; gap: 4px; }
+        .reg-edit input {
+            width: 100%;
+            min-width: 0;
+            height: 30px;
+            border: 1px solid var(--dbg-border-soft, #c5cad0);
+            border-radius: 4px;
+            padding: 0 6px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            background: var(--dbg-input-bg, #fff);
+            color: var(--dbg-text, #1f2328);
+        }
+        .reg-edit input:focus { border-color: var(--dbg-accent, #4b5563); outline: none; }
+        .reg-edit input.bad { border-color: var(--dbg-err, #b42318); }
+        .reg-set {
+            flex-shrink: 0;
+            height: 30px;
+            min-width: 36px;
+            padding: 0 8px;
+            border: 1px solid var(--dbg-border, #c5cad0);
+            border-radius: 4px;
+            background: transparent;
+            color: var(--dbg-text, #1f2328);
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .reg-set:hover { background: var(--dbg-accent, #4b5563); border-color: var(--dbg-accent, #4b5563); color: var(--dbg-accent-contrast, #f5f5f5); }
+        .reg-set:disabled { opacity: 0.5; cursor: default; }
+        .reg-bits { display: flex; align-items: center; gap: 2px; min-width: 344px; }
+        .reg-bit {
+            width: 20px;
+            height: 24px;
+            padding: 0;
+            border: 1px solid var(--dbg-border-soft, transparent);
+            border-radius: 3px;
+            background: var(--dbg-panel, #d5d8dc);
+            color: var(--dbg-subtle, #5c6570);
+            font-size: var(--fs-xs, 12px);
+            line-height: 22px;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+        }
+        .reg-bit.on { background: var(--dbg-accent, #4b5563); border-color: var(--dbg-accent, #4b5563); color: var(--dbg-accent-contrast, #f5f5f5); }
+        .reg-bit.gap { margin-left: 6px; }
+        .reg-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .detail-row[hidden] { display: none; }
+        .detail-row td { background: var(--dbg-panel, #e8eaed); padding: 10px 12px 12px 78px; }
+        .detail-meta { margin-bottom: 6px; color: var(--dbg-subtle, #5c6570); white-space: pre-wrap; }
+        .bit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px 14px; }
+        .bit-line { display: grid; grid-template-columns: 32px 1fr auto; gap: 6px; align-items: center; min-height: 28px; }
+        .bit-line .mini { height: 24px; min-width: 28px; border: 1px solid var(--dbg-border-soft, transparent); border-radius: 3px; background: var(--dbg-surface, #d5d8dc); color: var(--dbg-subtle, #5c6570); font-size: var(--fs-xs, 12px); cursor: pointer; }
+        .bit-line.on .mini { background: var(--dbg-accent, #4b5563); border-color: var(--dbg-accent, #4b5563); color: var(--dbg-accent-contrast, #f5f5f5); }
+        .bit-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dbg-text, #1f2328); }
+        .bit-addr { color: var(--dbg-subtle, #5c6570); font-size: var(--fs-xs, 12px); }
+        tr.filtered { display: none; }
+    </style>
+</head>
+<body class="ds-body">
+    <div id="debug-navbar"></div>
+    <div id="dsApp">
+        <div class="ds-shell">
+            <aside class="ds-col">
+                <section class="ds-conn">
+                    <div class="ds-conn-h">
+                        <span class="ds-dot" id="dsConnDot"></span>
+                        <h1 class="ds-title">PLC 寄存器读写</h1>
+                        <span class="ds-conn-state" id="dsConnState">等待</span>
+                    </div>
+                    <div class="ds-dev-item">
+                        <span class="ds-dev-name">共享内存缓存 (0–219)</span>
+                        <span class="ds-dev-sub" id="plcRttSub">RTT - ms</span>
+                    </div>
+                    <div class="ds-actions">
+                        <button type="button" class="ds-btn primary compact" id="reg-refresh">刷新</button>
+                        <button type="button" class="ds-btn compact" id="plcFastLoad">读取设定</button>
+                        <button type="button" class="ds-btn ok compact" id="plcFastSave">写入设定</button>
+                    </div>
+                    <div class="ds-conn-summary" id="dsConnSummary">—</div>
+                </section>
+
+                <section class="ds-props">
+                    <div class="ds-props-h">
+                        <span>参数设置</span>
+                        <button type="button" class="ds-btn primary compact" data-ds-act="saveParams">保存参数</button>
+                    </div>
+                    <div class="ds-props-body">
+                        <nav class="ds-groups">
+                            <button type="button" class="on" data-ds-group="driver">驱动</button>
+                            <button type="button" data-ds-group="fast">运行设定</button>
+                            <button type="button" data-ds-group="filter">表格筛选</button>
+                        </nav>
+                        <div class="ds-kv">
+                            <table class="ds-kvtable">
+                                <tbody>
+                                    <!-- 驱动 -->
+                                    <tr data-ds-kv="driver" data-dbkey="PLCDeviceType" data-desc="PLC 驱动类型编号，修改后需重启程序生效。">
+                                        <td class="k">PLC 驱动</td>
+                                        <td><input id="ddPlcType" type="number" step="1" data-dd-key="PLCDeviceType" data-dd-remark="PLC驱动类型" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="driver" data-dbkey="PLCRegisterCount" data-desc="验布主循环轮询寄存器数量（1～220，缺省 120），本页固定显示 0–219；改后需重启。">
+                                        <td class="k">轮询长度</td>
+                                        <td><input id="ddPlcCount" type="number" min="1" max="220" step="1" value="120" data-dd-key="PLCRegisterCount" data-dd-remark="PLC寄存器读取数量" data-dd-restart="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="driver" data-dbkey="PLCEncoderFastReadEnabled" data-desc="独立 503 端口编码器快速读取开关（模拟 PLC 或测试 Modbus 时不启动），改后需重启。">
+                                        <td class="k">503 口快读</td>
+                                        <td><input type="checkbox" data-dd-key="PLCEncoderFastReadEnabled" data-dd-remark="独立503端口编码器快速读取开关；重启生效" data-dd-restart="1" data-dd-default="0"></td>
+                                    </tr>
+                                    <tr data-ds-kv="driver" data-dbkey="PLCEncoderFastReadIntervalMs" data-desc="503 端口编码器读取周期（5～1000 ms，缺省 10），改后需重启。">
+                                        <td class="k">快读周期 ms</td>
+                                        <td><input type="number" min="5" max="1000" step="1" value="10" data-dd-key="PLCEncoderFastReadIntervalMs" data-dd-remark="独立503端口编码器读取周期，单位ms；重启生效" data-dd-restart="1"></td>
+                                    </tr>
+
+                                    <!-- 运行设定（不走自动保存，需点击左上「写入设定」或行内「写入」） -->
+                                    <tr data-ds-kv="fast" data-desc="电机速度（0～0.5 m/s），排队写入 PLC；需点击左上「写入设定」确认下发。" hidden>
+                                        <td class="k">电机速度 m/s</td>
+                                        <td><input id="plcSpeed" type="number" min="0" max="0.5" step="0.1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="fast" data-desc="验布张力（0～50），排队写入 PLC；需点击左上「写入设定」确认下发。" hidden>
+                                        <td class="k">验布张力</td>
+                                        <td><input id="plcFabric" type="number" min="0" max="50" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="fast" data-desc="收卷张力（N），按输入值排队写入 PLC；需点击左上「写入设定」确认下发。" hidden>
+                                        <td class="k">收卷张力 N</td>
+                                        <td><input id="plcRoll" type="number" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="fast" data-desc="摆布值（0～100），接口换算为 0.5～1.5 排队写入 PLC；需点击左上「写入设定」确认下发。" hidden>
+                                        <td class="k">摆布 0–100</td>
+                                        <td><input id="plcSwing" type="number" min="0" max="100" step="1"></td>
+                                    </tr>
+                                    <tr data-ds-kv="fast" data-dbkey="ShaftRotationReverse" data-desc="卷轴方向写寄存器 0x29（0 正转 / 1 反转）；读取自 ShaftRotationReverse，点击行内「写入」下发。" hidden>
+                                        <td class="k">卷轴方向</td>
+                                        <td>
+                                            <span class="ds-kvctl">
+                                                <select id="plcRollMode">
+                                                    <option value="0">0 正转</option>
+                                                    <option value="1">1 反转</option>
+                                                </select>
+                                                <button type="button" class="ds-btn compact" id="plcRollModeSave">写入</button>
+                                            </span>
+                                        </td>
+                                    </tr>
+
+                                    <!-- 表格筛选 -->
+                                    <tr data-ds-kv="filter" data-desc="按十进制地址、0x十六进制、VW 地址、名称、类型或说明关键字过滤寄存器行。" hidden>
+                                        <td class="k">搜索关键字</td>
+                                        <td><input id="reg-q" type="search" placeholder="地址、名称、说明" autocomplete="off"></td>
+                                    </tr>
+                                    <tr data-ds-kv="filter" data-desc="按寄存器配置里的模块/类型过滤（来源 /api/v0/plc/registers/config）。" hidden>
+                                        <td class="k">类型筛选</td>
+                                        <td>
+                                            <select id="type-filter" aria-label="类型">
+                                                <option value="">全部类型</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr data-ds-kv="filter" data-desc="勾选后只显示在寄存器配置中已定义名称、说明或位定义的地址行。" hidden>
+                                        <td class="k">仅显示有名称</td>
+                                        <td><input type="checkbox" id="named-only"></td>
+                                    </tr>
+                                    <tr data-ds-kv="filter" data-desc="当前筛选条件下的可见寄存器行数 / 总数（只读）。" hidden>
+                                        <td class="k">当前可见</td>
+                                        <td><span class="ro" id="st-count">220 / 220</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="ds-kv-desc" id="dsKvDesc">点击参数行查看数据库 Key 与设置说明</div>
+                </section>
+            </aside>
+
+            <section class="ds-main">
+                <div class="ds-tests" id="plcTopTests">
+                    <button type="button" class="ds-btn ok compact" data-cmd="Start" data-confirm="启动主流程。继续？">启动</button>
+                    <button type="button" class="ds-btn danger compact" data-cmd="Stop" data-confirm="停止主流程。继续？">停止</button>
+                    <button type="button" class="ds-btn compact" data-cmd="Pause">暂停</button>
+                    <button type="button" class="ds-btn compact" data-cmd="Continue" data-confirm="继续运行。继续？">继续</button>
+                    <button type="button" class="ds-btn danger compact" data-cmd="AlarmReset" data-confirm="先等 PLC 全部归零，写 0x2F 的 16。灯带 2 若在初始化时贴标开关不是 0，接着会 ZH、ABORT、XH，并先保住当前 X/Z。不停机贴标模块只要已创建，还会发 O。继续？">全部归零</button>
+                    <button type="button" class="ds-btn danger compact" data-cmd="EmergencyStop" data-confirm="急停会停下设备。继续？">急停</button>
+                    <a class="ds-btn compact" href="/views/debugplcregisters" style="margin-left:auto;">寄存器配置</a>
+                </div>
+
+                <section class="ds-detail">
+                    <div class="ds-tabs">
+                        <button type="button" class="on" data-ds-tab="cmds">常用命令</button>
+                        <button type="button" data-ds-tab="regs">寄存器 0–219</button>
+                        <button type="button" data-ds-tab="notes">调试说明</button>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="notes" hidden>
+                        <div class="ds-notes">
+                            <div class="ds-notes-sec">
+                                <h3>缓存读写与连接状态</h3>
+                                <ul>
+                                    <li><code>/api/v0/plc/regs</code> 读取的是拷入共享内存的缓存（0–219，共 220 个），读成功不代表 PLC 套接字仍连接；套接字状态来自 <code>/api/v0/realtime/plc/status</code> 的 <code>is_connected</code>。</li>
+                                    <li>写入走 <code>/api/v0/plc/reg/set</code>，Int32 / Float32 的高 16 位在当前地址、低 16 位在下一地址；寄存器名称与位定义来自 <a href="/views/debugplcregisters">PLC 寄存器配置</a>。</li>
+                                    <li><code>PLCEncoderFastReadEnabled</code> 使用独立 503 端口读取编码器，周期钳位 <code>5～1000 ms</code>（缺省 10），模拟或测试 Modbus 不启动；驱动与轮询参数修改后需重启。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>运行设定与卷轴方向</h3>
+                                <ul>
+                                    <li>速度（<code>0～0.5 m/s</code>）、验布张力（<code>0～50</code>）、收卷张力、摆布（<code>0～100</code> 换算为 <code>0.5～1.5</code>）均为排队写入，读取值为 PLC 周期回传的设定寄存器而非 PID 实时值。</li>
+                                    <li>卷轴方向读写 <code>ShaftRotationReverse</code> 并写寄存器 <code>0x29</code>（<code>0</code> 正转 / <code>1</code> 反转）；模拟模式下正转/反转命令仅改 <code>IsReversal</code>，下拉框不跟随变化。</li>
+                                </ul>
+                            </div>
+                            <div class="ds-notes-sec">
+                                <h3>PLC 命令与整字覆盖注意</h3>
+                                <ul>
+                                    <li><code>AlarmReset</code> 等待 PLC 写完 <code>0x2F=16</code>（并联动灯带 2 <code>ZH/ABORT/XH</code> 及不停机贴标 <code>O</code>）；<code>Reset</code> 写 <code>0x20=1</code>，<code>EncoderReset</code> 写 <code>0x21=1</code>；<code>XZZero</code> 写 <code>0x2E=0</code> 仅清手动 X/Z 功能位而非回原点。</li>
+                                    <li><code>0x2D</code> 每次为<strong>整字写入</strong>（主电机进 1 / 退 2、开直流分边 128、开气缸 256、开真空 512、开卷标 1024；对应关闭或主电机停写 <code>0</code> 会清掉同字其它位）。</li>
+                                    <li><code>OpenEnableManual</code> / <code>CloseEnableManual</code> 写 <code>0x2C</code> 的 1 / 0；<code>OpenShieldDetection</code> / <code>CloseShieldDetection</code> 写 <code>0x3A</code> 的 96 / 0；<code>Labelling</code> 不改 X 直接触发。</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel plc-regs-panel" data-ds-panel="regs" hidden>
+                        <p class="reg-msg" id="st-msg">单击数值填入输入框，回车或「写」下发整字。点名称展开位定义，再按位写入；筛选条件在左侧「表格筛选」分组。</p>
+                        <div class="reg-table-wrap">
+                            <table class="reg-table">
+                                <thead>
+                                    <tr>
+                                        <th class="col-addr">地址</th>
+                                        <th class="col-name">名称</th>
+                                        <th>UShort</th>
+                                        <th>Int32</th>
+                                        <th>Float32</th>
+                                        <th>位 15–0</th>
+                                        <th>二进制</th>
+                                        <th>Hex</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reg-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="ds-panel" data-ds-panel="cmds">
+                        <div id="plcCmdPanel">
+                            <div class="ds-subpanel">
+                                <h3>系统与安全</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn danger compact" data-cmd="AlarmReset" data-confirm="先等 PLC 全部归零，写 0x2F 的 16。灯带 2 若在初始化时贴标开关不是 0，接着会 ZH、ABORT、XH，并先保住当前 X/Z。不停机贴标模块只要已创建，还会发 O。继续？">全部归零</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="EncoderReset" data-confirm="向 0x21 写 1，并等这次调用返回。只有仿真会把编码器、计长、X、Y、Z 清成 0。继续？">编码器清零</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="Reset" data-confirm="向 0x20 写 1，并等这次调用返回。仿真里还会停机，并把计长、X、Y、Z 清成 0。继续？">复位</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="EmergencyStop" data-confirm="急停会停下设备。继续？">急停</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <h3>流程与主电机</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn ok compact" data-cmd="Start" data-confirm="启动主流程。继续？">启动</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="Stop" data-confirm="停止主流程。继续？">停止</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="Pause">暂停</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="Continue" data-confirm="继续运行。继续？">继续</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="MainMotoradvance" data-confirm="主电机前进。继续？">主电机进</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="MainMotorBack" data-confirm="主电机后退。继续？">主电机退</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="MainMotorStop">主电机停</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <h3>X / Z 轴运动</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn compact" data-cmd="XLeftMove" data-confirm="X 轴向左。继续？">X 左</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="XRightMove" data-confirm="X 轴向右。继续？">X 右</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="XStop">X 停</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="XBack" data-confirm="X 回原点，向 0x2E 写 1。继续？">X 回原点</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="ZUp" data-confirm="Z 上升。继续？">Z 上</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="ZDown" data-confirm="Z 下降。继续？">Z 下</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="ZStop">Z 停</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="ZBack" data-confirm="Z 回原点，向 0x2E 写 16。继续？">Z 回原点</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="XZZero" data-confirm="向 0x2E 写 0，清掉手动 X/Z 功能位，不是回原点。继续？">清手动 X/Z</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <h3>贴标、气缸与辅助输出（整字写入注意：同字其它位会被清零）</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn compact" data-cmd="LabellerZero" data-confirm="贴标开关不是 0 时只执行 ZH、ABORT、XH，不写 PLC 全部归零。开关为 0 时只等 PLC 写 0x2F 的 16，不会再让其它设备回零。继续？">贴标归零</button>
+                                    <button type="button" class="ds-btn danger compact" data-cmd="Labelling" data-confirm="不改 X。灯带 2 时用当前贴标 X 发单点 RL，不自动归零。PLC 时会在函数里等应答。接口不看这次是否成功，命令名被接受就返回成功。继续？">贴标</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenAirCylinder">开气缸</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseAirCylinder">关气缸</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenBuzzer">开蜂鸣</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseBuzzer">关蜂鸣</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenVacuumValve">开真空阀</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseVacuumValve">关真空阀</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenDCMotor" data-confirm="向 0x2D 写 128。寄存器注释把这一位叫直流分边停止。这一写会换掉 0x2D 上的其它位。继续？">开直流分边</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseDCMotor">关直流分边</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenWindingMotor" data-confirm="向 0x2D 写 1024，卷标电机。这一写会换掉 0x2D 上的其它位。继续？">开卷标电机</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseWindingMotor">关卷标电机</button>
+                                </div>
+                            </div>
+
+                            <div class="ds-subpanel">
+                                <h3>使能、屏蔽与模式</h3>
+                                <div class="ds-actions">
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenEnableManual" data-confirm="打开手动使能。继续？">开手动使能</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseEnableManual">关手动使能</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="OpenShieldDetection" data-confirm="打开屏蔽检测。继续？">开屏蔽检测</button>
+                                    <button type="button" class="ds-btn compact" data-cmd="CloseShieldDetection">关屏蔽检测</button>
+                                    <button type="button" class="ds-btn primary compact" data-cmd="SetForwardMode" data-confirm="切到正转模式。继续？">正转模式</button>
+                                    <button type="button" class="ds-btn primary compact" data-cmd="SetReverseMode" data-confirm="切到反转模式。继续？">反转模式</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <footer class="ds-logbar">
+                    <div class="ds-loghead">
+                        <span>调试日志</span>
+                        <button type="button" class="ds-btn compact" data-ds-act="copyLog">复制</button>
+                        <button type="button" class="ds-btn compact" data-ds-act="clearLog">清空</button>
+                        <span class="ds-logmeta">
+                            <label class="ds-field"><input type="checkbox" id="reg-auto" checked>自动</label>
+                            <select id="reg-interval" aria-label="刷新间隔">
+                                <option value="500">0.5s</option>
+                                <option value="1000" selected>1s</option>
+                                <option value="2000">2s</option>
+                            </select>
+                            <span id="dsLastUpdate">—</span>
+                        </span>
+                    </div>
+                    <div class="ds-log-box">
+                        <table class="ds-log-table">
+                            <thead><tr><th class="ds-log-lv">类别</th><th class="ds-log-tm">时间</th><th class="ds-log-msg">消息</th></tr></thead>
+                            <tbody id="dsLog"></tbody>
+                        </table>
+                    </div>
+                </footer>
+            </section>
+        </div>
+    </div>
+
+    <script src="../js/bootstrap.bundle.min.js"></script>
+    <script src="../js/debug-navbar.js"></script>
+    <script src="../js/debug-device.js"></script>
+    <script src="../js/debug-shell.js"></script>
+    <script>
+        (function () {
+            let shell = null;
+            let prevConnected = null;
+
+            window.onPlcPollStatus = function (st) {
+                if (!st) return;
+                const rttEl = document.getElementById('plcRttSub');
+                if (rttEl) rttEl.textContent = 'RTT ' + (st.rttMs != null ? st.rttMs : '-') + ' ms';
+                const countEl = document.getElementById('st-count');
+                const countText = countEl ? countEl.textContent : '220 / 220';
+                if (shell) {
+                    const mode = st.ok ? (st.connected ? 'ok' : '') : 'err';
+                    const summary = st.ok
+                        ? (st.link + ' · 缓存已更新 · 显示 ' + countText)
+                        : ('读取失败：' + (st.error || ''));
+                    shell.setConn(mode, st.link, summary);
+                    shell.setUpdated();
+                }
+                if (prevConnected !== null && prevConnected !== st.connected && shell) {
+                    shell.log(st.connected ? 'PLC 套接字已连接' : 'PLC 套接字未连接', st.connected ? 'ok' : 'info');
+                }
+                prevConnected = st.connected;
+            };
+
+            window.onPlcLog = function (text, level) {
+                if (shell && text) {
+                    shell.log(text, level || 'info');
+                }
+            };
+
+            function fillFast(data) {
+                if (!data) return;
+                if (data.speed != null) document.getElementById('plcSpeed').value = data.speed;
+                if (data.fabricTension != null) document.getElementById('plcFabric').value = data.fabricTension;
+                if (data.rollTension != null) document.getElementById('plcRoll').value = data.rollTension;
+                if (data.swingTension != null) document.getElementById('plcSwing').value = data.swingTension;
+            }
+
+            function loadRollMode() {
+                return fetch('/api/v0/debug/plc/rollmode/get', { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        const sel = document.getElementById('plcRollMode');
+                        if (data && (data.mode === 0 || data.mode === 1) && document.activeElement !== sel) {
+                            sel.value = String(data.mode);
+                        }
+                    });
+            }
+
+            function loadFast(manual) {
+                return Promise.all([
+                    fetch('/api/v0/plc/fastsetting', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(fillFast),
+                    loadRollMode()
+                ]).then(function () {
+                    if (manual && shell) {
+                        shell.log('已读取速度/张力/卷轴方向设定', 'ok');
+                        shell.toast('已读取设定');
+                    }
+                }).catch(function (err) {
+                    const msg = err && err.message ? err.message : String(err);
+                    if (shell) {
+                        shell.log('读取设定失败：' + msg, 'err');
+                        if (manual) shell.toast('读取失败');
+                    }
+                });
+            }
+
+            function writeFast(url, value) {
+                return fetch(url + '?value=' + encodeURIComponent(value), { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        if (data && data.success === false) throw new Error(data.error || '失败');
+                        return data;
+                    });
+            }
+
+            function sendPlcCommand(btn) {
+                const cmd = btn.getAttribute('data-cmd');
+                if (!cmd) return;
+                const confirmText = btn.getAttribute('data-confirm');
+                if (confirmText && !window.confirm(confirmText)) return;
+                fetch('/api/v0/plc/command?command=' + encodeURIComponent(cmd), { cache: 'no-store' })
+                    .then(function (r) { return r.json(); })
+                    .then(function (data) {
+                        const ok = !!(data && data.success);
+                        const msg = ok ? ('命令名已接受 ' + cmd) : ('下发失败 ' + cmd + (data && data.error ? ('：' + data.error) : ''));
+                        if (shell) {
+                            shell.log(msg, ok ? 'ok' : 'err');
+                            shell.toast(ok ? ('已发送 ' + cmd) : ('下发失败 ' + cmd));
+                        }
+                    })
+                    .catch(function (err) {
+                        const msg = '命令请求失败（' + cmd + '）：' + (err && err.message ? err.message : String(err));
+                        if (shell) {
+                            shell.log(msg, 'err');
+                            shell.toast('请求失败');
+                        }
+                    });
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                initDebugNavbar('plc');
+                const app = document.getElementById('dsApp');
+                shell = DebugShell.init(app, {
+                    onSaveParams: async function () {
+                        const r = await DebugShell.saveAllDdKeys(app, { reload: true });
+                        if (r.ok) {
+                            shell.log('已保存驱动/轮询参数（' + r.count + ' 项，需重启生效）', 'ok');
+                            shell.toast('参数已保存');
+                        } else {
+                            shell.log('部分参数保存失败：' + r.errors.join('；'), 'err');
+                            shell.toast('部分参数保存失败');
+                        }
+                    }
+                });
+
+                document.getElementById('plcFastLoad').addEventListener('click', function () {
+                    loadFast(true);
+                });
+
+                document.getElementById('plcRollModeSave').addEventListener('click', function () {
+                    const mode = document.getElementById('plcRollMode').value;
+                    if (mode !== '0' && mode !== '1') return;
+                    if (!window.confirm(mode === '1' ? '卷轴改为反转。继续？' : '卷轴改为正转。继续？')) return;
+                    fetch('/api/v0/debug/plc/rollmode/set?mode=' + mode, { cache: 'no-store' })
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) {
+                            if (data && data.success === false) throw new Error(data.error || '失败');
+                            const msg = mode === '1'
+                                ? '反转已写入内存（寄存器 0x29 排队发送）'
+                                : '正转已写入内存（寄存器 0x29 排队发送）';
+                            shell.log(msg, 'ok');
+                            shell.toast('方向已写入');
+                        })
+                        .catch(function (err) {
+                            const msg = '方向写入失败：' + (err && err.message ? err.message : String(err));
+                            shell.log(msg, 'err');
+                            shell.toast('方向写入失败');
+                        });
+                });
+
+                document.getElementById('plcFastSave').addEventListener('click', function () {
+                    const speed = Number(document.getElementById('plcSpeed').value);
+                    const fabric = Number(document.getElementById('plcFabric').value);
+                    const roll = Number(document.getElementById('plcRoll').value);
+                    const swing = Number(document.getElementById('plcSwing').value);
+                    if (!(speed >= 0 && speed <= 0.5) || !(fabric >= 0 && fabric <= 50) || !Number.isFinite(roll) || !(swing >= 0 && swing <= 100)) {
+                        const warn = '参数越界：速度 0–0.5，验布张力 0–50，摆布 0–100（收卷按输入值写）';
+                        shell.log(warn, 'err');
+                        shell.toast('参数超出允许范围');
+                        return;
+                    }
+                    if (!window.confirm('写入速度和张力到 PLC。继续？')) return;
+                    Promise.all([
+                        writeFast('/api/v0/plc/motor/speed', speed),
+                        writeFast('/api/v0/plc/tension/fabric', fabric),
+                        writeFast('/api/v0/plc/tension/roll', roll),
+                        writeFast('/api/v0/plc/tension/swing', swing)
+                    ]).then(function () {
+                        shell.log('速度与张力四项设定已排队写入（速度=' + speed + ', 验布=' + fabric + ', 收卷=' + roll + ', 摆布=' + swing + '）', 'ok');
+                        shell.toast('四个设定已排队');
+                    }).catch(function (err) {
+                        const msg = '设定写入失败：' + (err && err.message ? err.message : String(err));
+                        shell.log(msg, 'err');
+                        shell.toast('写入失败');
+                    });
+                });
+
+                ['plcTopTests', 'plcCmdPanel'].forEach(function (id) {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    el.addEventListener('click', function (ev) {
+                        const btn = ev.target.closest('button[data-cmd]');
+                        if (btn) sendPlcCommand(btn);
+                    });
+                });
+
+                loadFast(false);
+            });
+        })();
+    </script>
+    <script src="../js/debugplc.js"></script>
+</body>
+</html>
