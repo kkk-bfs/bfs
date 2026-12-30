@@ -10,6 +10,12 @@
 - **疵点分布图与 CEF 页面统一：** `DefectMapWidget2` 改为共用 `DefectMapSet`（`data/defectMap.ini`）疵点色表并新增主题高对比描边与边缘标签防裁切；统一 `apple-hig-cef.js` 默认主题回退，修复 `v1_colordiff.html`「保存/刷新」按钮三主题轮廓与 `v1_plcstatus.html` 导航栏防重叠及子标签栏滚动条残留；优化工业触控最小点击高度与滚动条热区。
 - **样式架构与打包脚本完善：** 将 `Linguist::buildAppStyleOverlay` 独立拆分至 `LinguistStyleOverlay.cpp` 降低维护耦合；补齐 `updateviews.bat` 遗漏的 `StyleSheet_gray.css` 同步。
 
+### 面阵机型与自动调光更新
+
+- **自动调光与相机曝光统一：** 自动调光支持按通道统一选择光源亮度或相机曝光调节；设置面板按调光通道显示和保存相机曝光（运行中锁定自动曝光滑块，避免中间值覆盖稳定值）；IKap 面阵相机写入曝光时逐台核对结果。
+- **面阵 LED 常亮灯（VW148）：** 新增通过 PLC `VW148`（Modbus 字地址 `0x4A`）控制的面阵 LED 常亮灯，支持初始化点亮、反初始化关闭、开关单保持灯态及寄存器回读校验。
+- **面阵机型模块重构：** 将 `bfsmAreaV1` 迁移至独立子模块 `PublicFabricScannerArea` 并更新主程序与单测引用，保留原机型编号与实现。
+
 ## 1.26.1229.154400（2026-12-29）
 
 ### PLC 调试与面阵光源控制
